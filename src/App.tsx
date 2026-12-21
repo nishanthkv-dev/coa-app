@@ -19,6 +19,7 @@ import { loadManifest, loadQuestionsByIds, loadQuizQuestions } from './lib/bankL
 import {
   addStudySeconds,
   mergeCloudScores,
+  mergeCompletedTheory,
   readProgress,
   recordAttempt,
   savePdfPage,
@@ -26,6 +27,7 @@ import {
   saveProfile,
   saveUnlockedModules,
   toggleBookmark,
+  toggleTheoryCompleted,
 } from './lib/storage';
 import { pullCoaCloudData, syncCoaProfileToCloud } from './lib/firebaseService';
 import {
@@ -37,6 +39,7 @@ import {
 import { BottomNav } from './components/BottomNav';
 import { HomeDashboard } from './components/HomeDashboard';
 import { QuizzesTab, type QuizSection } from './components/QuizzesTab';
+import { TheoryNotesTab } from './components/TheoryNotesTab';
 import { MyCoursesTab } from './components/MyCoursesTab';
 import { PerformanceTab } from './components/PerformanceTab';
 import { PdfReaderTab } from './components/PdfReaderTab';
@@ -49,6 +52,7 @@ export const App: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<AppTab>('home');
   const [activePdf, setActivePdf] = useState<PdfViewerKind | null>(null);
+  const [selectedTheoryId, setSelectedTheoryId] = useState<string | null>(null);
   const [initialQuizSection, setInitialQuizSection] = useState<QuizSection | null>(null);
   const [progress, setProgress] = useState<StoredProgress>(() => readProgress());
   const [exitModalOpen, setExitModalOpen] = useState(false);
@@ -150,7 +154,7 @@ export const App: React.FC = () => {
         setPaymentError(null);
         setPaymentMessage('Payment verified! Your course module is now unlocked.');
         if (modKey === 'practical') setActiveTab('practical');
-        else if (modKey === 'theory') setActiveTab('theory');
+        else if (modKey === 'theory_quiz_combo') setActiveTab('theory');
         else if (modKey === 'quiz') setActiveTab('quizzes');
       } else if (res.payment?.status === 'FAILED') {
         setProgress(savePendingPayment(null));
@@ -192,7 +196,7 @@ export const App: React.FC = () => {
           const txnId = (parsed.searchParams.get('txnId') || '').trim();
           const modParam = (parsed.searchParams.get('moduleKey') || '').trim().toLowerCase();
           const modKey =
-            modParam === 'practical' || modParam === 'theory' || modParam === 'quiz'
+            modParam === 'practical' || modParam === 'theory_quiz_combo' || modParam === 'quiz'
               ? (modParam as CoaModuleKey)
               : undefined;
           const statusParam = (parsed.searchParams.get('status') || '').trim().toUpperCase();
@@ -211,6 +215,9 @@ export const App: React.FC = () => {
               if (cloud?.unlockedModules) {
                 setProgress(saveUnlockedModules(cloud.unlockedModules, true));
               }
+              if (cloud?.completedTheorySubtopics?.length) {
+                setProgress(mergeCompletedTheory(cloud.completedTheorySubtopics));
+              }
             });
           }
         } catch {
@@ -223,6 +230,9 @@ export const App: React.FC = () => {
         if (cloud?.unlockedModules) {
           // Server is authoritative — prevents tampered localStorage from self-unlocking
           setProgress(saveUnlockedModules(cloud.unlockedModules, true));
+        }
+        if (cloud?.completedTheorySubtopics?.length) {
+          setProgress(mergeCompletedTheory(cloud.completedTheorySubtopics));
         }
       });
     }
@@ -364,6 +374,20 @@ export const App: React.FC = () => {
         unitStats: updated.unitStats,
         mistakes: updated.mistakes,
         streak: updated.streak,
+        completedTheorySubtopics: updated.completedTheorySubtopics,
+      });
+    }
+  };
+
+  const handleToggleTheoryComplete = (subtopicId: string) => {
+    const updated = toggleTheoryCompleted(subtopicId);
+    setProgress(updated);
+    if (updated.profile?.uid) {
+      void syncCoaProfileToCloud(updated.profile, updated.bestScores, {
+        unitStats: updated.unitStats,
+        mistakes: updated.mistakes,
+        streak: updated.streak,
+        completedTheorySubtopics: updated.completedTheorySubtopics,
       });
     }
   };
@@ -385,8 +409,7 @@ export const App: React.FC = () => {
     setProgress(mergeCloudScores(scores));
   };
 
-  const showBrandHeader =
-    !activePdf && activeTab !== 'practical' && activeTab !== 'theory';
+  const showBrandHeader = !activePdf && activeTab !== 'practical';
 
   const handleOpenPdf = (kind: PdfViewerKind) => {
     setPaymentError(null);
@@ -520,8 +543,9 @@ export const App: React.FC = () => {
                     ) : (
                       <div className="flex min-h-full items-center justify-center p-4">
                         <PaywallCard
-                          moduleKey={activePdf}
-                          busy={paymentBusyKey === activePdf}
+                          moduleKey={activePdf === 'practical' ? 'practical' : 'theory_quiz_combo'}
+                          unlockedModules={progress.unlockedModules}
+                          busyKey={paymentBusyKey}
                           error={paymentError}
                           onBuy={(k) => void handleBuyModule(k)}
                         />
@@ -551,6 +575,10 @@ export const App: React.FC = () => {
                       initialSection={initialQuizSection}
                       onClearInitialSection={() => setInitialQuizSection(null)}
                       onStartQuiz={handleStartQuiz}
+                      onOpenTheorySubtopic={(subtopicId) => {
+                        setSelectedTheoryId(subtopicId);
+                        setActiveTab('theory');
+                      }}
                       onRequestUnlockQuiz={() => {
                         setPaymentError(null);
                         setQuizPaywallOpen(true);
@@ -573,34 +601,28 @@ export const App: React.FC = () => {
                       <div className="flex min-h-full items-center justify-center p-4">
                         <PaywallCard
                           moduleKey="practical"
-                          busy={paymentBusyKey === 'practical'}
+                          unlockedModules={progress.unlockedModules}
+                          busyKey={paymentBusyKey}
                           error={paymentError}
                           onBuy={(k) => void handleBuyModule(k)}
                         />
                       </div>
                     ))}
 
-                  {activeTab === 'theory' &&
-                    (isPdfUnlocked('theory', progress.unlockedModules) ? (
-                      <PdfReaderTab
-                        kind="theory"
-                        title="COA Theory Book"
-                        pdfUrl="./pdfs/coa_theory.pdf"
-                        dropPathHint="public/pdfs/coa_theory.pdf"
-                        initialPage={progress.pdfPages.theory}
-                        onPageChange={(p) => setProgress(savePdfPage('theory', p))}
-                        registerBackHandler={registerBackHandler}
-                      />
-                    ) : (
-                      <div className="flex min-h-full items-center justify-center p-4">
-                        <PaywallCard
-                          moduleKey="theory"
-                          busy={paymentBusyKey === 'theory'}
-                          error={paymentError}
-                          onBuy={(k) => void handleBuyModule(k)}
-                        />
-                      </div>
-                    ))}
+                  {activeTab === 'theory' && (
+                    <TheoryNotesTab
+                      manifest={manifest}
+                      progress={progress}
+                      selectedSubtopicId={selectedTheoryId}
+                      onSelectSubtopic={setSelectedTheoryId}
+                      onToggleComplete={handleToggleTheoryComplete}
+                      onOpenQuiz={(entry) => void handleStartQuiz(entry, false)}
+                      onOpenFullPdf={() => setActivePdf('theory')}
+                      paymentBusyKey={paymentBusyKey}
+                      paymentError={paymentError}
+                      onBuyModule={(k) => void handleBuyModule(k)}
+                    />
+                  )}
 
                   {activeTab === 'courses' && (
                     <MyCoursesTab
@@ -653,14 +675,15 @@ export const App: React.FC = () => {
                 Close ✕
               </button>
               <PaywallCard
-                moduleKey="quiz"
-                busy={paymentBusyKey === 'quiz'}
+                moduleKey="theory_quiz_combo"
+                unlockedModules={progress.unlockedModules}
+                busyKey={paymentBusyKey}
                 error={paymentError}
                 onBuy={(k) => void handleBuyModule(k)}
-                onTryFreeQuiz={() => {
-                  const freeEntry = manifest.modules.units.find((q) => q.quiz_id === 'U1-ST1');
+                onTryFreePreview={() => {
                   setQuizPaywallOpen(false);
-                  if (freeEntry) void handleStartQuiz(freeEntry, false);
+                  setSelectedTheoryId('U1-ST1');
+                  setActiveTab('theory');
                 }}
               />
             </div>

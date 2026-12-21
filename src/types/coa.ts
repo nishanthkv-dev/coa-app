@@ -5,12 +5,13 @@ export type Difficulty = 'easy' | 'moderate' | 'difficult';
 export type QuizMode = 'practice' | 'exam';
 export type AppTab = 'home' | 'quizzes' | 'practical' | 'theory' | 'courses' | 'performance' | 'profile';
 export type PdfViewerKind = 'practical' | 'theory';
-export type CoaModuleKey = 'quiz' | 'theory' | 'practical';
+export type CoaModuleKey = 'theory_quiz_combo' | 'quiz' | 'practical';
 
 export interface UnlockedModules {
   practical: boolean;
   theory: boolean;
   quiz: boolean;
+  theory_quiz_combo: boolean;
 }
 
 export interface PendingPaymentRef {
@@ -164,6 +165,7 @@ export interface StoredProgress {
   studySeconds: number;
   totalCorrectCount: number;
   totalWrongCount: number;
+  completedTheorySubtopics: string[];
 }
 
 export const UNIT_NAMES: Record<number, string> = {

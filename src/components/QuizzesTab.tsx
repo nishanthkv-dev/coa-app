@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   ArrowLeft,
+  BookMarked,
   Building2,
   CheckCircle2,
   ChevronDown,
@@ -46,6 +47,7 @@ interface QuizzesTabProps {
   onClearInitialSection: () => void;
   onStartQuiz: (entry: QuizEntry, openReview?: boolean) => void;
   onRequestUnlockQuiz: () => void;
+  onOpenTheorySubtopic?: (subtopicId: string) => void;
 }
 
 export const QuizzesTab: React.FC<QuizzesTabProps> = ({
@@ -55,6 +57,7 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
   onClearInitialSection,
   onStartQuiz,
   onRequestUnlockQuiz,
+  onOpenTheorySubtopic,
 }) => {
   const [selectedSection, setSelectedSection] = useState<QuizSection | null>(initialSection);
   const [expandedUnit, setExpandedUnit] = useState<number | null>(1);
@@ -77,6 +80,8 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
     const passed = rec ? rec.score >= passMark : false;
     const isFree = FREE_QUIZ_IDS.has(entry.quiz_id);
     const unlocked = isQuizUnlocked(entry.quiz_id, progress.unlockedModules);
+    const isSubtopic = entry.quiz_type === 'subtopic';
+    const isTheoryDone = (progress.completedTheorySubtopics || []).includes(entry.quiz_id);
 
     return (
       <div
@@ -142,16 +147,30 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
           </div>
         </div>
 
-        {/* Action buttons: Unlock OR Start OR View Answers + Retake */}
+        {/* Action buttons: Read Theory (subtopics) + Unlock OR Start OR View Answers + Retake */}
         <div className="mt-3 flex gap-2">
+          {isSubtopic && onOpenTheorySubtopic && (
+            <button
+              type="button"
+              onClick={() => onOpenTheorySubtopic(entry.quiz_id)}
+              className={`inline-flex shrink-0 items-center justify-center gap-1 rounded-xl border px-3 py-2 text-xs font-bold ${
+                isTheoryDone
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                  : 'border-indigo-200 bg-indigo-50 text-[#05166E]'
+              }`}
+            >
+              <BookMarked className="h-3.5 w-3.5" />
+              {isTheoryDone ? 'Revised' : 'Theory'}
+            </button>
+          )}
           {!unlocked ? (
             <button
               type="button"
               onClick={onRequestUnlockQuiz}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#05166E] to-indigo-700 py-2.5 text-xs font-extrabold text-white shadow-xs active:opacity-90"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#05166E] to-indigo-700 py-2.5 text-xs font-extrabold text-white shadow-xs active:opacity-90"
             >
               <Lock className="h-3.5 w-3.5 text-amber-300" />
-              Unlock Quiz Pack — ₹49
+              Unlock — ₹99 Combo / ₹49
             </button>
           ) : rec ? (
             <>

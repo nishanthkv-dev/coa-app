@@ -1,7 +1,8 @@
 /**
  * PhonePe Payment Gateway integration for COA Exam DoTE Prep.
  * Calls the isolated COA backend endpoints (`/api/coa/payments/*`), which enforce
- * exact server-side pricing and route through the whitelisted Sri Kalaimagal bridge.
+ * exact server-side pricing (theory_quiz_combo: ₹99 / ₹50 upgrade, quiz: ₹49, practical: ₹99)
+ * and route through the whitelisted Sri Kalaimagal bridge.
  */
 import type { CoaModuleKey, UnlockedModules } from '../types/coa';
 import { COA_API_BASE, getCurrentFirebaseIdToken } from './firebaseService';
@@ -9,42 +10,50 @@ import { COA_API_BASE, getCurrentFirebaseIdToken } from './firebaseService';
 export const COA_PAYMENTS_ENABLED = true;
 
 export const FREE_QUIZ_IDS = new Set<string>(['U1-ST1']);
+export const FREE_THEORY_IDS = new Set<string>(['U1-ST1']);
 
 export interface CoaModuleSpec {
   key: CoaModuleKey;
   title: string;
   shortTitle: string;
   priceInr: number;
+  upgradePriceInr?: number;
   subtitle: string;
   highlights: string[];
+  missing?: string[];
+  isHero?: boolean;
 }
 
-export const COA_MODULE_ORDER: CoaModuleKey[] = ['quiz', 'theory', 'practical'];
+export const COA_MODULE_ORDER: CoaModuleKey[] = ['theory_quiz_combo', 'quiz', 'practical'];
 
 export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = {
-  quiz: {
-    key: 'quiz',
-    title: 'COA Complete Quiz Pack',
-    shortTitle: 'Complete Quiz Pack',
-    priceInr: 49,
-    subtitle: 'All Units, 14 Unit Exams, 5 PYQs, 7 Govt Model Sets & 5 Full Mocks',
+  theory_quiz_combo: {
+    key: 'theory_quiz_combo',
+    title: 'COA Theory Reading + Complete Quiz Combo',
+    shortTitle: 'Theory + Quiz Combo',
+    priceInr: 99,
+    upgradePriceInr: 50,
+    isHero: true,
+    subtitle: 'Master every June 2025 concept before you test — best value for clearing Paper I.',
     highlights: [
-      'All 2,000+ MCQs, Two-Statement, Match & T/F questions',
-      'All 5 Feb 2026 Previous Year Papers (PYQ)',
-      'All 7 Govt Model Sets & 5 Full-Syllabus Model Tests',
-      'Full Answer Explanations, Mistake Bank & Unlimited Retakes',
+      'All 31 High-Yield Study & Revision Notes',
+      'Mark-as-Complete Revision Tracker',
+      'Full Theory Book PDF',
+      'All 2,000+ Quizzes, 14 Unit Exams, 5 PYQs & 5 Full Mocks',
     ],
   },
-  theory: {
-    key: 'theory',
-    title: 'COA Theory Book',
-    shortTitle: 'Theory Book',
+  quiz: {
+    key: 'quiz',
+    title: 'COA Complete Quiz Pack Only',
+    shortTitle: 'Quiz Pack Only',
     priceInr: 49,
-    subtitle: 'Complete COA theory e-book inside the smooth PDF reader',
+    subtitle: 'Practice questions, exams & mock tests without unit-wise theory notes.',
     highlights: [
-      'Complete June 2025 pattern theory notes',
-      'Units 1–7 quick-jump & offline reading',
-      'Instant access inside your Theory reader',
+      'All 2,000+ Quizzes, 14 Unit Exams, 5 PYQs & 5 Full Mocks',
+    ],
+    missing: [
+      'No Unit-Wise Theory & Revision Notes',
+      'No Theory Book PDF',
     ],
   },
   practical: {
@@ -52,7 +61,7 @@ export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = {
     title: 'COA Practical Book',
     shortTitle: 'Practical Book',
     priceInr: 99,
-    subtitle: 'Full 112-page practical exercises PDF with quick-jump & zoom',
+    subtitle: 'All 38 Practical Exercises & DoTE Model Forms inside the smooth PDF reader.',
     highlights: [
       'All 38 official TN DoTE practical exercises',
       'Unit-wise quick-jump drawer & pinch-to-zoom',
@@ -70,6 +79,7 @@ export interface CoaInitiatePaymentResponse {
     moduleKey: CoaModuleKey;
     amount: number;
     status: string;
+    isUpgrade?: boolean;
   };
   gateway?: {
     configured: boolean;
@@ -99,15 +109,30 @@ export interface CoaPaymentStatusResponse {
   unlockedModules?: UnlockedModules;
 }
 
+export function getEffectiveComboPrice(unlocked?: UnlockedModules): {
+  price: number;
+  isUpgrade: boolean;
+} {
+  const isUpgrade = Boolean(unlocked?.quiz && !unlocked?.theory);
+  return { price: isUpgrade ? 50 : 99, isUpgrade };
+}
+
 export function isQuizUnlocked(quizId: string, unlocked?: UnlockedModules): boolean {
   if (!COA_PAYMENTS_ENABLED) return true;
   if (FREE_QUIZ_IDS.has(quizId)) return true;
-  return Boolean(unlocked?.quiz);
+  return Boolean(unlocked?.quiz || unlocked?.theory_quiz_combo);
+}
+
+export function isTheoryUnlocked(subtopicId: string, unlocked?: UnlockedModules): boolean {
+  if (!COA_PAYMENTS_ENABLED) return true;
+  if (FREE_THEORY_IDS.has(subtopicId)) return true;
+  return Boolean(unlocked?.theory || unlocked?.theory_quiz_combo);
 }
 
 export function isPdfUnlocked(kind: 'practical' | 'theory', unlocked?: UnlockedModules): boolean {
   if (!COA_PAYMENTS_ENABLED) return true;
-  return Boolean(unlocked?.[kind]);
+  if (kind === 'theory') return Boolean(unlocked?.theory || unlocked?.theory_quiz_combo);
+  return Boolean(unlocked?.practical);
 }
 
 export async function initiateCoaPhonePeCheckout(params: {

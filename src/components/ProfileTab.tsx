@@ -56,6 +56,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
     unitStats: progress.unitStats,
     mistakes: progress.mistakes,
     streak: progress.streak,
+    completedTheorySubtopics: progress.completedTheorySubtopics,
   };
 
   const handleGoogleSignIn = async () => {

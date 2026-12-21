@@ -12,7 +12,12 @@ import type {
 const STORAGE_KEY = 'coa_prep_progress_v2';
 
 const DEFAULT_STREAK: StreakState = { current: 0, best: 0, lastStudyDate: null };
-const DEFAULT_UNLOCKED: UnlockedModules = { practical: false, theory: false, quiz: false };
+const DEFAULT_UNLOCKED: UnlockedModules = {
+  practical: false,
+  theory: false,
+  quiz: false,
+  theory_quiz_combo: false,
+};
 
 const DEFAULT_PROGRESS: StoredProgress = {
   bestScores: {},
@@ -29,6 +34,7 @@ const DEFAULT_PROGRESS: StoredProgress = {
   studySeconds: 0,
   totalCorrectCount: 0,
   totalWrongCount: 0,
+  completedTheorySubtopics: [],
 };
 
 function todayKey(): string {
@@ -61,13 +67,20 @@ export function readProgress(): StoredProgress {
       profile: parsed.profile ?? null,
       unlockedModules: {
         practical: Boolean(parsed.unlockedModules?.practical),
-        theory: Boolean(parsed.unlockedModules?.theory),
-        quiz: Boolean(parsed.unlockedModules?.quiz),
+        theory: Boolean(parsed.unlockedModules?.theory || parsed.unlockedModules?.theory_quiz_combo),
+        quiz: Boolean(parsed.unlockedModules?.quiz || parsed.unlockedModules?.theory_quiz_combo),
+        theory_quiz_combo: Boolean(
+          parsed.unlockedModules?.theory_quiz_combo ||
+            (parsed.unlockedModules?.theory && parsed.unlockedModules?.quiz),
+        ),
       },
       pendingPayment: parsed.pendingPayment ?? null,
       studySeconds: Number(parsed.studySeconds ?? 0) || 0,
       totalCorrectCount: Number(parsed.totalCorrectCount ?? 0) || 0,
       totalWrongCount: Number(parsed.totalWrongCount ?? 0) || 0,
+      completedTheorySubtopics: Array.isArray(parsed.completedTheorySubtopics)
+        ? parsed.completedTheorySubtopics
+        : [],
     };
   } catch {
     return DEFAULT_PROGRESS;
@@ -198,20 +211,45 @@ export function saveUnlockedModules(
   authoritative = false,
 ): StoredProgress {
   const cur = readProgress();
+  const rawTheory = authoritative
+    ? Boolean(mods.theory || mods.theory_quiz_combo)
+    : Boolean((mods.theory ?? cur.unlockedModules.theory) || mods.theory_quiz_combo);
+  const rawQuiz = authoritative
+    ? Boolean(mods.quiz || mods.theory_quiz_combo)
+    : Boolean((mods.quiz ?? cur.unlockedModules.quiz) || mods.theory_quiz_combo);
   const next: StoredProgress = {
     ...cur,
-    unlockedModules: authoritative
-      ? {
-          practical: Boolean(mods.practical),
-          theory: Boolean(mods.theory),
-          quiz: Boolean(mods.quiz),
-        }
-      : {
-          practical: Boolean(mods.practical ?? cur.unlockedModules.practical),
-          theory: Boolean(mods.theory ?? cur.unlockedModules.theory),
-          quiz: Boolean(mods.quiz ?? cur.unlockedModules.quiz),
-        },
+    unlockedModules: {
+      practical: authoritative
+        ? Boolean(mods.practical)
+        : Boolean(mods.practical ?? cur.unlockedModules.practical),
+      theory: rawTheory,
+      quiz: rawQuiz,
+      theory_quiz_combo: Boolean(mods.theory_quiz_combo || (rawTheory && rawQuiz)),
+    },
   };
+  writeProgress(next);
+  return next;
+}
+
+export function toggleTheoryCompleted(subtopicId: string): StoredProgress {
+  const cur = readProgress();
+  const set = new Set(cur.completedTheorySubtopics || []);
+  if (set.has(subtopicId)) set.delete(subtopicId);
+  else set.add(subtopicId);
+  const next: StoredProgress = {
+    ...cur,
+    completedTheorySubtopics: [...set].sort(),
+    streak: advanceStreak(cur.streak),
+  };
+  writeProgress(next);
+  return next;
+}
+
+export function mergeCompletedTheory(cloudIds: string[]): StoredProgress {
+  const cur = readProgress();
+  const merged = [...new Set([...(cur.completedTheorySubtopics || []), ...cloudIds])].sort();
+  const next: StoredProgress = { ...cur, completedTheorySubtopics: merged };
   writeProgress(next);
   return next;
 }

@@ -218,6 +218,7 @@ export async function syncCoaProfileToCloud(
     unitStats?: Record<string, UnitAccuracyRecord>;
     mistakes?: Record<string, MistakeRecord>;
     streak?: StreakState;
+    completedTheorySubtopics?: string[];
   },
 ): Promise<boolean> {
   if (!profile.uid) return false;
@@ -278,6 +279,9 @@ export async function syncCoaProfileToCloud(
           topMistakes,
           currentStreak: extra?.streak?.current ?? 0,
           bestStreak: extra?.streak?.best ?? 0,
+          ...(extra?.completedTheorySubtopics
+            ? { completedTheorySubtopics: extra.completedTheorySubtopics }
+            : {}),
         }),
       });
       if (resp.ok) return true;
@@ -316,6 +320,7 @@ export async function pullCoaCloudData(uid: string): Promise<{
   profile?: Partial<StudentProfile>;
   bestScores?: Record<string, QuizScoreRecord>;
   unlockedModules?: UnlockedModules;
+  completedTheorySubtopics?: string[];
 } | null> {
   if (!uid) return null;
 
@@ -362,9 +367,13 @@ export async function pullCoaCloudData(uid: string): Promise<{
             ),
             unlockedModules: {
               practical: Boolean(um.practical),
-              theory: Boolean(um.theory),
-              quiz: Boolean(um.quiz),
+              theory: Boolean(um.theory || um.theory_quiz_combo),
+              quiz: Boolean(um.quiz || um.theory_quiz_combo),
+              theory_quiz_combo: Boolean(um.theory_quiz_combo || (um.theory && um.quiz)),
             },
+            completedTheorySubtopics: Array.isArray(st.completedTheorySubtopics)
+              ? (st.completedTheorySubtopics as string[])
+              : [],
           };
         }
       }
