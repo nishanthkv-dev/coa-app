@@ -1,5 +1,6 @@
 import type {
   MistakeRecord,
+  NotificationPreference,
   PendingPaymentRef,
   QuizAttempt,
   StoredProgress,
@@ -18,6 +19,10 @@ const DEFAULT_UNLOCKED: UnlockedModules = {
   quiz: false,
   theory_quiz_combo: false,
 };
+const DEFAULT_NOTIFICATION_PREF: NotificationPreference = {
+  enabled: true,
+  slot: 'evening',
+};
 
 const DEFAULT_PROGRESS: StoredProgress = {
   bestScores: {},
@@ -35,6 +40,7 @@ const DEFAULT_PROGRESS: StoredProgress = {
   totalCorrectCount: 0,
   totalWrongCount: 0,
   completedTheorySubtopics: [],
+  notificationPref: DEFAULT_NOTIFICATION_PREF,
 };
 
 function todayKey(): string {
@@ -81,6 +87,10 @@ export function readProgress(): StoredProgress {
       completedTheorySubtopics: Array.isArray(parsed.completedTheorySubtopics)
         ? parsed.completedTheorySubtopics
         : [],
+      notificationPref: {
+        enabled: parsed.notificationPref?.enabled ?? true,
+        slot: parsed.notificationPref?.slot === 'morning' ? 'morning' : 'evening',
+      },
     };
   } catch {
     return DEFAULT_PROGRESS;
@@ -250,6 +260,13 @@ export function mergeCompletedTheory(cloudIds: string[]): StoredProgress {
   const cur = readProgress();
   const merged = [...new Set([...(cur.completedTheorySubtopics || []), ...cloudIds])].sort();
   const next: StoredProgress = { ...cur, completedTheorySubtopics: merged };
+  writeProgress(next);
+  return next;
+}
+
+export function saveNotificationPref(pref: NotificationPreference): StoredProgress {
+  const cur = readProgress();
+  const next: StoredProgress = { ...cur, notificationPref: pref };
   writeProgress(next);
   return next;
 }

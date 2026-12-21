@@ -7,6 +7,7 @@ import type {
   AppTab,
   BankManifest,
   CoaModuleKey,
+  NotificationPreference,
   PdfViewerKind,
   QuestionItem,
   QuizAttempt,
@@ -22,6 +23,7 @@ import {
   mergeCompletedTheory,
   readProgress,
   recordAttempt,
+  saveNotificationPref,
   savePdfPage,
   savePendingPayment,
   saveProfile,
@@ -30,6 +32,10 @@ import {
   toggleTheoryCompleted,
 } from './lib/storage';
 import { pullCoaCloudData, syncCoaProfileToCloud } from './lib/firebaseService';
+import {
+  registerNotificationTapListener,
+  syncDailyStudyNotification,
+} from './lib/notificationService';
 import {
   checkCoaPaymentStatus,
   initiateCoaPhonePeCheckout,
@@ -91,6 +97,22 @@ export const App: React.FC = () => {
     }
   }, []);
 
+  // Smart once-a-day local notifications: tap routing + non-intrusive delayed permission request
+  useEffect(() => {
+    const cleanupTap = registerNotificationTapListener((tab) => {
+      setActiveQuiz(null);
+      setActivePdf(null);
+      setActiveTab(tab);
+    });
+    const timer = window.setTimeout(() => {
+      void syncDailyStudyNotification(readProgress(), { requestPermission: true });
+    }, 2500);
+    return () => {
+      window.clearTimeout(timer);
+      cleanupTap();
+    };
+  }, []);
+
   // Track study time while reading PDFs (every 15s)
   useEffect(() => {
     if (!activePdf) return;
@@ -147,7 +169,10 @@ export const App: React.FC = () => {
     try {
       const res = await checkCoaPaymentStatus(txnId);
       if (res.unlockedModules) {
-        setProgress(saveUnlockedModules(res.unlockedModules, true));
+        const updated = saveUnlockedModules(res.unlockedModules, true);
+        setProgress(updated);
+        // Instant auto-switch: paying students immediately switch off Buy Course reminders
+        void syncDailyStudyNotification(updated);
       }
       if (res.payment?.status === 'PAID' && res.verified !== false) {
         setProgress(savePendingPayment(null));
@@ -214,7 +239,9 @@ export const App: React.FC = () => {
           if (progress.profile?.uid) {
             void pullCoaCloudData(progress.profile.uid).then((cloud) => {
               if (cloud?.unlockedModules) {
-                setProgress(saveUnlockedModules(cloud.unlockedModules, true));
+                const updated = saveUnlockedModules(cloud.unlockedModules, true);
+                setProgress(updated);
+                void syncDailyStudyNotification(updated);
               }
               if (cloud?.completedTheorySubtopics?.length) {
                 setProgress(mergeCompletedTheory(cloud.completedTheorySubtopics));
@@ -230,7 +257,9 @@ export const App: React.FC = () => {
       void pullCoaCloudData(progress.profile.uid).then((cloud) => {
         if (cloud?.unlockedModules) {
           // Server is authoritative — prevents tampered localStorage from self-unlocking
-          setProgress(saveUnlockedModules(cloud.unlockedModules, true));
+          const updated = saveUnlockedModules(cloud.unlockedModules, true);
+          setProgress(updated);
+          void syncDailyStudyNotification(updated);
         }
         if (cloud?.completedTheorySubtopics?.length) {
           setProgress(mergeCompletedTheory(cloud.completedTheorySubtopics));
@@ -298,7 +327,18 @@ export const App: React.FC = () => {
   };
 
   const handleUpdateUnlockedModules = (mods: Partial<UnlockedModules>) => {
-    setProgress(saveUnlockedModules(mods));
+    const updated = saveUnlockedModules(mods);
+    setProgress(updated);
+    void syncDailyStudyNotification(updated);
+  };
+
+  const handleUpdateNotificationPref = (pref: NotificationPreference) => {
+    const updated = saveNotificationPref(pref);
+    setProgress(updated);
+    void syncDailyStudyNotification(updated, {
+      requestPermission: pref.enabled,
+      forcePrompt: pref.enabled,
+    });
   };
 
   const handleStartQuiz = async (entry: QuizEntry, openReview = false) => {
@@ -370,6 +410,7 @@ export const App: React.FC = () => {
   const handleCompleteQuiz = (attempt: QuizAttempt) => {
     const updated = recordAttempt(attempt);
     setProgress(updated);
+    void syncDailyStudyNotification(updated);
     if (updated.profile?.uid) {
       void syncCoaProfileToCloud(updated.profile, updated.bestScores, {
         unitStats: updated.unitStats,
@@ -383,6 +424,7 @@ export const App: React.FC = () => {
   const handleToggleTheoryComplete = (subtopicId: string) => {
     const updated = toggleTheoryCompleted(subtopicId);
     setProgress(updated);
+    void syncDailyStudyNotification(updated);
     if (updated.profile?.uid) {
       void syncCoaProfileToCloud(updated.profile, updated.bestScores, {
         unitStats: updated.unitStats,
@@ -696,6 +738,7 @@ export const App: React.FC = () => {
                       onSaveProfile={handleSaveProfile}
                       onMergeCloudScores={handleMergeCloudScores}
                       onUpdateUnlockedModules={handleUpdateUnlockedModules}
+                      onUpdateNotificationPref={handleUpdateNotificationPref}
                     />
                   )}
                 </>

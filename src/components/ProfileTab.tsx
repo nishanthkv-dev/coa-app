@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import {
+  Bell,
+  BellOff,
   CheckCircle2,
   Edit3,
   Loader2,
@@ -7,12 +9,15 @@ import {
   LogOut,
   Mail,
   MapPin,
+  Moon,
   Phone,
   ShieldCheck,
+  Sun,
   User,
   X,
 } from 'lucide-react';
 import type {
+  NotificationPreference,
   StoredProgress,
   StudentProfile,
   UnlockedModules,
@@ -29,6 +34,7 @@ interface ProfileTabProps {
   onSaveProfile: (profile: StudentProfile | null) => void;
   onMergeCloudScores: (scores: StoredProgress['bestScores']) => void;
   onUpdateUnlockedModules: (mods: Partial<UnlockedModules>) => void;
+  onUpdateNotificationPref: (pref: NotificationPreference) => void;
 }
 
 export const ProfileTab: React.FC<ProfileTabProps> = ({
@@ -36,6 +42,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
   onSaveProfile,
   onMergeCloudScores,
   onUpdateUnlockedModules,
+  onUpdateNotificationPref,
 }) => {
   const existing = progress.profile;
   const isSignedIn = Boolean(existing?.email);
@@ -308,6 +315,86 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
             </div>
           </div>
         )}
+
+        {/* Daily Study Reminder Controls (strict once-a-day, user controlled) */}
+        {(() => {
+          const pref: NotificationPreference = progress.notificationPref ?? {
+            enabled: true,
+            slot: 'evening',
+          };
+          return (
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                      pref.enabled
+                        ? 'bg-indigo-100 text-[#05166E]'
+                        : 'bg-slate-100 text-slate-400'
+                    }`}
+                  >
+                    {pref.enabled ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-extrabold text-slate-900">
+                      Daily Study Reminder
+                    </div>
+                    <div className="text-[10.5px] font-medium text-slate-500">
+                      {pref.enabled
+                        ? `Once a day at ${pref.slot === 'morning' ? '8:00 AM' : '7:00 PM'}`
+                        : 'Reminders paused'}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={pref.enabled}
+                  aria-label="Toggle daily study reminder"
+                  onClick={() =>
+                    onUpdateNotificationPref({ ...pref, enabled: !pref.enabled })
+                  }
+                  className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
+                    pref.enabled ? 'bg-[#05166E]' : 'bg-slate-300'
+                  }`}
+                >
+                  <span
+                    className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-xs transition-all ${
+                      pref.enabled ? 'left-[22px]' : 'left-0.5'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {pref.enabled && (
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onUpdateNotificationPref({ ...pref, slot: 'morning' })}
+                    className={`flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-bold transition-all ${
+                      pref.slot === 'morning'
+                        ? 'border-[#05166E] bg-indigo-50 text-[#05166E]'
+                        : 'border-slate-200 bg-slate-50 text-slate-600'
+                    }`}
+                  >
+                    <Sun className="h-3.5 w-3.5 text-amber-500" /> Morning 8 AM
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onUpdateNotificationPref({ ...pref, slot: 'evening' })}
+                    className={`flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-bold transition-all ${
+                      pref.slot === 'evening'
+                        ? 'border-[#05166E] bg-indigo-50 text-[#05166E]'
+                        : 'border-slate-200 bg-slate-50 text-slate-600'
+                    }`}
+                  >
+                    <Moon className="h-3.5 w-3.5 text-indigo-600" /> Evening 7 PM
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })()}
       </div>
 
       <footer className="flex flex-col items-center gap-1 pt-8 text-center text-[11px] text-slate-400">

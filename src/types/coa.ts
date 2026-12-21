@@ -147,6 +147,13 @@ export interface StudentProfile {
   updatedAt: string;
 }
 
+export type NotificationSlot = 'morning' | 'evening';
+
+export interface NotificationPreference {
+  enabled: boolean;
+  slot: NotificationSlot; // morning = 8:00 AM, evening = 7:00 PM
+}
+
 export interface StoredProgress {
   bestScores: Record<string, QuizScoreRecord>;
   unitStats: Record<string, UnitAccuracyRecord>; // keyed by U1..U7
@@ -166,6 +173,7 @@ export interface StoredProgress {
   totalCorrectCount: number;
   totalWrongCount: number;
   completedTheorySubtopics: string[];
+  notificationPref: NotificationPreference;
 }
 
 export const UNIT_NAMES: Record<number, string> = {
