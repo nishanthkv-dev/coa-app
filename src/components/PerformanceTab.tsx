@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   AlertTriangle,
+  BookMarked,
   CheckCircle2,
   ChevronRight,
   Clock,
@@ -12,12 +13,14 @@ import {
 } from 'lucide-react';
 import { UNIT_SHORT_NAMES, type BankManifest, type StoredProgress } from '../types/coa';
 import { formatStudyTime, getUnitInsights } from '../lib/storage';
+import { THEORY_NOTES } from '../data/theoryNotes';
 
 interface PerformanceTabProps {
   manifest: BankManifest;
   progress: StoredProgress;
   onStartWeakestUnit: (unitNum: number) => void;
   onRetryMistakes: () => void;
+  onOpenTheoryTab?: () => void;
 }
 
 export const PerformanceTab: React.FC<PerformanceTabProps> = ({
@@ -25,6 +28,7 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
   progress,
   onStartWeakestUnit,
   onRetryMistakes,
+  onOpenTheoryTab,
 }) => {
   const allQuizzes = [
     ...manifest.modules.units,
@@ -49,6 +53,10 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
   const mistakeList = Object.values(progress.mistakes).sort(
     (a, b) => b.wrongCount - a.wrongCount,
   );
+  const revisedCount = THEORY_NOTES.filter((n) =>
+    (progress.completedTheorySubtopics || []).includes(n.id),
+  ).length;
+  const revisedPct = Math.round((revisedCount / THEORY_NOTES.length) * 100);
 
   return (
     <div className="space-y-4 px-4 pb-6 pt-4">
@@ -106,6 +114,36 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
             Best streak: {progress.streak.best}d
           </div>
         </div>
+      </div>
+
+      {/* Theory Revision Progress */}
+      <div className="rounded-2xl border border-indigo-200 bg-white p-4 shadow-xs">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <BookMarked className="h-4 w-4 text-[#05166E]" />
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+              Theory Revision Progress
+            </h2>
+          </div>
+          <span className="text-xs font-extrabold text-[#05166E]">
+            {revisedCount} / {THEORY_NOTES.length} ({revisedPct}%)
+          </span>
+        </div>
+        <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-[#05166E] to-emerald-500 transition-all"
+            style={{ width: `${revisedPct}%` }}
+          />
+        </div>
+        {onOpenTheoryTab && (
+          <button
+            type="button"
+            onClick={onOpenTheoryTab}
+            className="mt-3 flex w-full items-center justify-center gap-1 rounded-xl bg-indigo-50 py-2 text-xs font-extrabold text-[#05166E] active:bg-indigo-100"
+          >
+            Continue Theory Notes <ChevronRight className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
 
       {/* Strongest & Weakest Units */}

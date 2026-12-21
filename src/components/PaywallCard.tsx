@@ -34,9 +34,14 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
       <div className="mx-auto w-full max-w-md space-y-3">
         {/* HERO: ₹99 Theory + Quiz Combo (or ₹50 Smart Upgrade) */}
         <div className="rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-900 p-5 text-white shadow-xl shadow-blue-950/25">
-          <div className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-slate-950">
-            <Sparkles className="h-3 w-3" />
-            {comboInfo.isUpgrade ? 'Smart Upgrade' : 'Recommended • Most Popular'}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-slate-950">
+              <Sparkles className="h-3 w-3" />
+              {comboInfo.isUpgrade ? 'Smart Upgrade' : 'Recommended • Most Popular'}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-200 ring-1 ring-emerald-300/40">
+              + FREE Full Theory Book PDF Included!
+            </span>
           </div>
 
           <h2 className="mt-2.5 text-lg font-extrabold leading-snug">
@@ -44,8 +49,8 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
           </h2>
           <p className="mt-1.5 rounded-xl bg-white/10 px-3 py-2 text-[11.5px] font-semibold leading-snug text-amber-200">
             {comboInfo.isUpgrade
-              ? 'You already own Quizzes! Pay only ₹50 more to unlock all 31 Revision Notes + Full Theory Book PDF.'
-              : 'For just ₹50 extra, study crisp June 2025 revision notes before every quiz and clear COA Paper I with confidence.'}
+              ? 'You already own Quizzes! Pay only ₹50 more to unlock all 31 Study Notes + FREE Full Theory Book PDF immediately.'
+              : 'For just ₹50 extra, get all 31 June 2025 revision notes + the FREE Full Theory Book PDF — clear COA Paper I with confidence.'}
           </p>
 
           <ul className="mt-3.5 space-y-1.5 text-xs font-semibold text-blue-50">
@@ -77,8 +82,8 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
             {comboBusy
               ? 'Opening PhonePe...'
               : comboInfo.isUpgrade
-                ? 'Upgrade to Add Theory Notes — ₹50'
-                : 'Unlock Theory + All Quizzes — ₹99'}
+                ? 'Upgrade: Add Notes + Free PDF — ₹50'
+                : 'Unlock Theory + Quizzes + Free PDF — ₹99'}
           </button>
 
           {showQuizOnlyOption && (
@@ -94,12 +99,12 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
           )}
 
           {showQuizOnlyOption && (
-            <div className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[10px] text-blue-200/80">
+            <div className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[10px] text-blue-200/85">
               <span className="inline-flex items-center gap-1">
-                <XCircle className="h-3 w-3" /> ₹49 excludes Theory Notes
+                <XCircle className="h-3 w-3" /> No Theory Study Notes
               </span>
               <span className="inline-flex items-center gap-1">
-                <XCircle className="h-3 w-3" /> ₹49 excludes Theory PDF
+                <XCircle className="h-3 w-3" /> No Free Theory Book PDF
               </span>
             </div>
           )}

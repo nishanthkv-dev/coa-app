@@ -121,12 +121,27 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
                 {entry.title.replace(/^U\d\s+—\s+/, '')}
               </span>
             </div>
-            <div className="mt-1 flex flex-wrap items-center gap-x-2.5 text-[11px] font-medium text-slate-500">
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-slate-500">
               <span>{entry.max_marks} Marks</span>
               <span className="inline-flex items-center gap-0.5">
                 • <Clock className="h-3 w-3" /> {entry.duration_minutes} min
               </span>
-              {rec && (
+            </div>
+            {/* Unified Subtopic Progress: Theory Read + Best Quiz Score side-by-side */}
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              {isSubtopic && (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    isTheoryDone
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : 'bg-slate-200/80 text-slate-600'
+                  }`}
+                >
+                  <BookMarked className="h-3 w-3" />
+                  {isTheoryDone ? 'Theory Read ✓' : 'Theory Unread'}
+                </span>
+              )}
+              {rec ? (
                 <span
                   className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                     passed
@@ -137,7 +152,11 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
                   <CheckCircle2 className="h-3 w-3" />
                   Best: {rec.score}/{rec.maxMarks}
                 </span>
-              )}
+              ) : isSubtopic ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
+                  Quiz Pending
+                </span>
+              ) : null}
             </div>
             {rec && rec.attempts > 1 && (
               <div className="mt-1 text-[10px] text-slate-500">
@@ -160,7 +179,7 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
               }`}
             >
               <BookMarked className="h-3.5 w-3.5" />
-              {isTheoryDone ? 'Revised' : 'Theory'}
+              {isTheoryDone ? 'Revise' : 'Read Theory'}
             </button>
           )}
           {!unlocked ? (
@@ -179,7 +198,7 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
                 onClick={() => onStartQuiz(entry, true)}
                 className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-white py-2 text-xs font-bold text-blue-800 active:bg-blue-50"
               >
-                <Eye className="h-3.5 w-3.5" /> View Answers
+                <Eye className="h-3.5 w-3.5" /> Answers
               </button>
               <button
                 type="button"
@@ -193,13 +212,13 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
             <button
               type="button"
               onClick={() => onStartQuiz(entry, false)}
-              className={`inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold text-white ${
+              className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold text-white ${
                 isExamStyle
                   ? 'bg-blue-800 active:bg-blue-900'
                   : 'bg-slate-900 active:bg-slate-800'
               }`}
             >
-              Start {isExamStyle ? '50-Mark Exam' : isFree ? 'Free Quiz' : 'Practice Quiz'}
+              {isExamStyle ? 'Start 50M Exam' : isFree ? 'Free Quiz' : 'Take Quiz'}
               <ChevronRight className="h-3.5 w-3.5" />
             </button>
           )}
@@ -267,9 +286,11 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
         <div>
           <h1 className="text-lg font-extrabold text-slate-900">Choose Practice Mode</h1>
           <p className="text-xs text-slate-500">
-            {progress.unlockedModules.quiz
-              ? 'Quiz Pack unlocked — full access to all exams, PYQs & explanations.'
-              : 'Unit 1 Subtopic 1 is free to try. Unlock all quizzes, PYQs & mocks for ₹49.'}
+            {progress.unlockedModules.quiz && progress.unlockedModules.theory
+              ? 'Full Theory + Quizzes + FREE Theory PDF unlocked — study & test seamlessly.'
+              : progress.unlockedModules.quiz
+                ? 'Quiz Pack unlocked. Upgrade for ₹50 anytime to add 31 Notes + FREE Theory PDF!'
+                : 'U1-ST1 Theory + Quiz is FREE. Unlock Theory + Quizzes + FREE PDF for ₹99 (or Quizzes Only ₹49).'}
           </p>
         </div>
 

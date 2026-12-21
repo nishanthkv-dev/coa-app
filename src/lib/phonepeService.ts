@@ -18,6 +18,7 @@ export interface CoaModuleSpec {
   shortTitle: string;
   priceInr: number;
   upgradePriceInr?: number;
+  bonusBadge?: string;
   subtitle: string;
   highlights: string[];
   missing?: string[];
@@ -33,12 +34,12 @@ export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = {
     shortTitle: 'Theory + Quiz Combo',
     priceInr: 99,
     upgradePriceInr: 50,
+    bonusBadge: '+ FREE Full Theory Book PDF Included!',
     isHero: true,
-    subtitle: 'Master every June 2025 concept before you test — best value for clearing Paper I.',
+    subtitle: 'Master every June 2025 concept, revise with the FREE Theory Book PDF & test yourself.',
     highlights: [
-      'All 31 High-Yield Study & Revision Notes',
-      'Mark-as-Complete Revision Tracker',
-      'Full Theory Book PDF',
+      'Study Theory → Mark Complete → Attend Quiz (31 Subtopics)',
+      'Full COA Theory Book PDF — FREE Included',
       'All 2,000+ Quizzes, 14 Unit Exams, 5 PYQs & 5 Full Mocks',
     ],
   },
@@ -47,13 +48,13 @@ export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = {
     title: 'COA Complete Quiz Pack Only',
     shortTitle: 'Quiz Pack Only',
     priceInr: 49,
-    subtitle: 'Practice questions, exams & mock tests without unit-wise theory notes.',
+    subtitle: 'Practice questions, exams & mock tests without theory notes or the Theory Book PDF.',
     highlights: [
       'All 2,000+ Quizzes, 14 Unit Exams, 5 PYQs & 5 Full Mocks',
     ],
     missing: [
-      'No Unit-Wise Theory & Revision Notes',
-      'No Theory Book PDF',
+      'No Theory Study Notes',
+      'No Free Theory Book PDF',
     ],
   },
   practical: {

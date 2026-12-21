@@ -46,6 +46,7 @@ import { PdfReaderTab } from './components/PdfReaderTab';
 import { ProfileTab } from './components/ProfileTab';
 import { QuizEngine } from './components/QuizEngine';
 import { PaywallCard } from './components/PaywallCard';
+import { THEORY_NOTES } from './data/theoryNotes';
 
 export const App: React.FC = () => {
   const [manifest, setManifest] = useState<BankManifest | null>(null);
@@ -74,12 +75,12 @@ export const App: React.FC = () => {
     childBackHandlerRef.current = fn;
   };
 
-  // Always start at the top when switching tabs so top cards are never clipped
+  // Always start at the top when switching tabs or opening a Theory note
   useEffect(() => {
     if (mainRef.current) {
       mainRef.current.scrollTop = 0;
     }
-  }, [activeTab]);
+  }, [activeTab, selectedTheoryId, activePdf]);
 
   // Status bar setup matching #05166E deep royal navy
   useEffect(() => {
@@ -413,8 +414,13 @@ export const App: React.FC = () => {
 
   const handleOpenPdf = (kind: PdfViewerKind) => {
     setPaymentError(null);
-    setActivePdf(null);
-    setActiveTab(kind);
+    if (kind === 'theory') {
+      setActiveTab('theory');
+      setActivePdf('theory');
+    } else {
+      setActivePdf(null);
+      setActiveTab('practical');
+    }
   };
 
   return (
@@ -454,22 +460,42 @@ export const App: React.FC = () => {
           </div>
         )}
 
-        {manifest && activeQuiz && (
-          <QuizEngine
-            entry={activeQuiz.entry}
-            questions={activeQuiz.questions}
-            bookmarks={progress.bookmarks}
-            initialReview={activeQuiz.openReview}
-            savedAnswers={progress.bestScores[activeQuiz.entry.quiz_id]?.lastAnswers}
-            onToggleBookmark={handleToggleBookmark}
-            onComplete={handleCompleteQuiz}
-            onExit={() => {
-              childBackHandlerRef.current = null;
-              setActiveQuiz(null);
-            }}
-            registerBackHandler={registerBackHandler}
-          />
-        )}
+        {manifest && activeQuiz && (() => {
+          const noteIdx = THEORY_NOTES.findIndex((n) => n.id === activeQuiz.entry.quiz_id);
+          const nextNote =
+            noteIdx >= 0 && noteIdx < THEORY_NOTES.length - 1
+              ? THEORY_NOTES[noteIdx + 1]
+              : null;
+          return (
+            <QuizEngine
+              entry={activeQuiz.entry}
+              questions={activeQuiz.questions}
+              bookmarks={progress.bookmarks}
+              initialReview={activeQuiz.openReview}
+              savedAnswers={progress.bestScores[activeQuiz.entry.quiz_id]?.lastAnswers}
+              nextAction={
+                nextNote
+                  ? {
+                      label: `Next: Read ${nextNote.id} Theory`,
+                      onClick: () => {
+                        childBackHandlerRef.current = null;
+                        setActiveQuiz(null);
+                        setSelectedTheoryId(nextNote.id);
+                        setActiveTab('theory');
+                      },
+                    }
+                  : undefined
+              }
+              onToggleBookmark={handleToggleBookmark}
+              onComplete={handleCompleteQuiz}
+              onExit={() => {
+                childBackHandlerRef.current = null;
+                setActiveQuiz(null);
+              }}
+              registerBackHandler={registerBackHandler}
+            />
+          );
+        })()}
 
         {manifest && !activeQuiz && (
           <>
@@ -520,12 +546,17 @@ export const App: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setActivePdf(null)}
-                      className="rounded-lg bg-white/15 px-3 py-1 text-xs font-bold text-white"
+                      className="rounded-lg bg-white/15 px-3 py-1 text-xs font-bold text-white active:bg-white/25"
                     >
-                      ← Back
+                      {activePdf === 'theory' ? '← Notes' : '← Back'}
                     </button>
-                    <span className="text-xs font-extrabold">
-                      {activePdf === 'practical' ? 'COA Practical Book' : 'COA Theory Book'}
+                    <span className="flex items-center gap-1.5 text-xs font-extrabold">
+                      {activePdf === 'practical' ? 'COA Practical Book' : 'COA Theory Book PDF'}
+                      {activePdf === 'theory' && (
+                        <span className="rounded bg-emerald-400/25 px-1.5 py-0.5 text-[9px] font-black text-emerald-200">
+                          FREE
+                        </span>
+                      )}
                     </span>
                     <span className="w-12" />
                   </div>
@@ -560,6 +591,10 @@ export const App: React.FC = () => {
                       manifest={manifest}
                       progress={progress}
                       onStartQuiz={(e) => handleStartQuiz(e, false)}
+                      onOpenTheorySubtopic={(subtopicId) => {
+                        setSelectedTheoryId(subtopicId);
+                        setActiveTab('theory');
+                      }}
                       onStartWeakestUnit={handleStartWeakestUnit}
                       onRetryMistakes={handleRetryMistakes}
                       onOpenQuizzesSection={handleOpenSection}
@@ -633,6 +668,11 @@ export const App: React.FC = () => {
                       onBuyModule={(k) => void handleBuyModule(k)}
                       onVerifyPendingPayment={() => void verifyPendingPayment(false)}
                       onOpenPdf={handleOpenPdf}
+                      onOpenTheoryNotes={() => {
+                        setSelectedTheoryId(null);
+                        setActivePdf(null);
+                        setActiveTab('theory');
+                      }}
                       onOpenQuizzes={() => setActiveTab('quizzes')}
                     />
                   )}
@@ -643,6 +683,10 @@ export const App: React.FC = () => {
                       progress={progress}
                       onStartWeakestUnit={handleStartWeakestUnit}
                       onRetryMistakes={handleRetryMistakes}
+                      onOpenTheoryTab={() => {
+                        setSelectedTheoryId(null);
+                        setActiveTab('theory');
+                      }}
                     />
                   )}
 

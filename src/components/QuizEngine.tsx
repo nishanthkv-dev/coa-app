@@ -21,6 +21,7 @@ interface QuizEngineProps {
   bookmarks: string[];
   initialReview?: boolean;
   savedAnswers?: Record<string, string>;
+  nextAction?: { label: string; onClick: () => void };
   onToggleBookmark: (questionId: string) => void;
   onComplete: (attempt: QuizAttempt) => void;
   onExit: () => void;
@@ -50,6 +51,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   bookmarks,
   initialReview = false,
   savedAnswers,
+  nextAction,
   onToggleBookmark,
   onComplete,
   onExit,
@@ -69,6 +71,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   const [leaveModalOpen, setLeaveModalOpen] = useState(false);
   const [submitted, setSubmitted] = useState(initialReview);
   const [showReview, setShowReview] = useState(initialReview);
+  const [reviewFilter, setReviewFilter] = useState<'all' | 'wrong'>('all');
   const [secondsLeft, setSecondsLeft] = useState(entry.duration_minutes * 60);
   const startedAtRef = useRef<number>(Date.now());
 
@@ -331,6 +334,15 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
             >
               Retake Quiz
             </button>
+            {nextAction && (
+              <button
+                type="button"
+                onClick={nextAction.onClick}
+                className="col-span-2 flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-3 text-xs font-extrabold text-white shadow-sm active:bg-emerald-700"
+              >
+                {nextAction.label} <ChevronRight className="h-4 w-4" />
+              </button>
+            )}
             <button
               type="button"
               onClick={onExit}
@@ -346,6 +358,12 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
 
   // 2. Full Answer Review Screen
   if (submitted && showReview) {
+    const wrongCount = questions.filter((q) => answers[q.id] !== q.correct_answer).length;
+    const displayedQuestions =
+      reviewFilter === 'wrong'
+        ? questions.map((q, idx) => ({ q, idx })).filter(({ q }) => answers[q.id] !== q.correct_answer)
+        : questions.map((q, idx) => ({ q, idx }));
+
     return (
       <div className="flex h-full min-h-0 flex-col bg-slate-50">
         <div className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-[#05166E] px-3 py-2.5 text-white">
@@ -366,8 +384,37 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
           </button>
         </div>
 
+        <div className="flex shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-3 py-2">
+          <button
+            type="button"
+            onClick={() => setReviewFilter('all')}
+            className={`rounded-full px-3 py-1 text-[11px] font-extrabold ${
+              reviewFilter === 'all'
+                ? 'bg-[#05166E] text-white'
+                : 'bg-slate-100 text-slate-600'
+            }`}
+          >
+            All ({questions.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setReviewFilter('wrong')}
+            className={`rounded-full px-3 py-1 text-[11px] font-extrabold ${
+              reviewFilter === 'wrong'
+                ? 'bg-rose-600 text-white'
+                : 'bg-rose-50 text-rose-700'
+            }`}
+          >
+            Wrong Only ({wrongCount})
+          </button>
+        </div>
+
         <div className="shell-scroll min-h-0 flex-1 space-y-3 overflow-y-auto p-3 pb-6">
-          {questions.map((q, idx) => {
+          {displayedQuestions.length === 0 ? (
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-center text-xs font-extrabold text-emerald-800">
+              Perfect score! Zero wrong answers in this quiz.
+            </div>
+          ) : displayedQuestions.map(({ q, idx }) => {
             const userAns = answers[q.id];
             const isCorrect = userAns === q.correct_answer;
             const correctLabel =
@@ -450,27 +497,28 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
             </div>
           </div>
 
-          {isTimedExam ? (
-            <div
-              className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold ${
-                secondsLeft < 300
-                  ? 'bg-rose-500 text-white'
-                  : 'bg-white/15 text-white'
-              }`}
-            >
-              <Clock className="h-3.5 w-3.5" />
-              {formatTime(secondsLeft)}
-            </div>
-          ) : (
+          <div className="flex shrink-0 items-center gap-1.5">
+            {isTimedExam && (
+              <div
+                className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold ${
+                  secondsLeft < 300
+                    ? 'bg-rose-500 text-white'
+                    : 'bg-white/15 text-white'
+                }`}
+              >
+                <Clock className="h-3.5 w-3.5" />
+                {formatTime(secondsLeft)}
+              </div>
+            )}
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
               aria-label="Question palette"
-              className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 text-white"
+              className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 text-white active:bg-white/25"
             >
               <Grid2x2 className="h-4 w-4" />
             </button>
-          )}
+          </div>
         </div>
 
         <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/20">

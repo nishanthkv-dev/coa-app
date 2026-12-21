@@ -21,6 +21,7 @@ interface MyCoursesTabProps {
   onBuyModule: (moduleKey: CoaModuleKey) => void;
   onVerifyPendingPayment: () => void;
   onOpenPdf: (kind: PdfViewerKind) => void;
+  onOpenTheoryNotes: () => void;
   onOpenQuizzes: () => void;
 }
 
@@ -32,6 +33,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
   onBuyModule,
   onVerifyPendingPayment,
   onOpenPdf,
+  onOpenTheoryNotes,
   onOpenQuizzes,
 }) => {
   const mods = progress.unlockedModules;
@@ -101,25 +103,36 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
           )}
 
           {mods.theory && (
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/75 p-3">
-              <div className="flex min-w-0 items-center gap-2.5">
+            <div className="space-y-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/75 p-3">
+              <div className="flex items-center gap-2.5">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">
                   <BookMarked className="h-5 w-5" />
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="truncate text-xs font-extrabold text-emerald-950">
-                    Theory Notes + Theory Book PDF
+                    Theory Notes + FREE Theory Book PDF
                   </div>
-                  <div className="text-[10px] font-bold text-emerald-700">✓ Unlocked</div>
+                  <div className="text-[10px] font-bold text-emerald-700">
+                    ✓ All 31 Subtopic Notes &amp; Full PDF Unlocked
+                  </div>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => onOpenPdf('theory')}
-                className="shrink-0 rounded-xl bg-emerald-700 px-3 py-1.5 text-[11px] font-extrabold text-white"
-              >
-                Open Theory
-              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={onOpenTheoryNotes}
+                  className="rounded-xl bg-emerald-700 py-1.5 text-[11px] font-extrabold text-white active:bg-emerald-800"
+                >
+                  Study Notes (31)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenPdf('theory')}
+                  className="rounded-xl border border-emerald-300 bg-white py-1.5 text-[11px] font-extrabold text-emerald-800 active:bg-emerald-50"
+                >
+                  Open Book PDF
+                </button>
+              </div>
             </div>
           )}
 
@@ -171,13 +184,17 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                 </span>
               </div>
 
-              <h3 className="mt-2.5 text-base font-extrabold leading-snug">
+              <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-200 ring-1 ring-emerald-300/40">
+                + FREE Full Theory Book PDF Included!
+              </div>
+
+              <h3 className="mt-2 text-base font-extrabold leading-snug">
                 Don&apos;t Just Guess Answers — Master Every Concept Before You Test
               </h3>
               <p className="mt-1.5 rounded-xl bg-white/10 px-3 py-2 text-[11.5px] font-semibold leading-snug text-amber-200">
                 {comboInfo.isUpgrade
-                  ? 'Pay only ₹50 more to add all 31 Theory & Revision Notes + Full Theory Book PDF!'
-                  : 'For just ₹50 extra, study crisp June 2025 revision notes before every quiz and clear COA Paper I with confidence.'}
+                  ? 'Pay only ₹50 more to unlock all 31 Study Notes + the FREE Full Theory Book PDF immediately!'
+                  : 'For just ₹50 extra, unlock all 31 Study Notes + FREE Full Theory Book PDF and clear COA Paper I with confidence.'}
               </p>
 
               <ul className="mt-3 space-y-1.5 text-xs font-semibold text-blue-50">
@@ -203,8 +220,8 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                 {paymentBusyKey === 'theory_quiz_combo'
                   ? 'Opening PhonePe...'
                   : comboInfo.isUpgrade
-                    ? 'Upgrade to Add Theory Notes — ₹50'
-                    : 'Buy Theory + Quiz Combo — ₹99'}
+                    ? 'Upgrade: Add Notes + Free PDF — ₹50'
+                    : 'Buy Combo + Free Theory PDF — ₹99'}
               </button>
             </div>
           )}
@@ -233,11 +250,11 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                 </li>
                 <li className="flex items-center gap-1.5 text-slate-400">
                   <XCircle className="h-3.5 w-3.5 shrink-0" />
-                  No Unit-Wise Theory &amp; Revision Notes
+                  No Theory Study Notes
                 </li>
                 <li className="flex items-center gap-1.5 text-slate-400">
                   <XCircle className="h-3.5 w-3.5 shrink-0" />
-                  No Theory Book PDF
+                  No Free Theory Book PDF
                 </li>
               </ul>
 

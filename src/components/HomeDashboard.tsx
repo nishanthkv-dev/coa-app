@@ -18,11 +18,13 @@ import {
 import type { AppTab, BankManifest, PdfViewerKind, QuizEntry, StoredProgress } from '../types/coa';
 import { UNIT_SHORT_NAMES } from '../types/coa';
 import { getUnitInsights } from '../lib/storage';
+import { THEORY_NOTES } from '../data/theoryNotes';
 
 interface HomeDashboardProps {
   manifest: BankManifest;
   progress: StoredProgress;
   onStartQuiz: (entry: QuizEntry) => void;
+  onOpenTheorySubtopic: (subtopicId: string) => void;
   onStartWeakestUnit: (unitNum: number) => void;
   onRetryMistakes: () => void;
   onOpenQuizzesSection: (section: 'units' | 'pyq' | 'govt_model' | 'model_tests') => void;
@@ -34,9 +36,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   manifest,
   progress,
   onStartQuiz,
+  onOpenTheorySubtopic,
   onStartWeakestUnit,
   onRetryMistakes,
   onOpenQuizzesSection,
+  onNavigateTab,
   onOpenPdf,
 }) => {
   const allQuizzes = [
@@ -64,6 +68,25 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   const mistakeCount = Object.keys(progress.mistakes).length;
   const recentQuiz = progress.recentAttempt
     ? allQuizzes.find((q) => q.quiz_id === progress.recentAttempt?.quiz_id)
+    : undefined;
+
+  const revisedSet = new Set(progress.completedTheorySubtopics || []);
+  const revisedCount = THEORY_NOTES.filter((n) => revisedSet.has(n.id)).length;
+  const isQuizOnlyOwner = Boolean(
+    progress.unlockedModules.quiz && !progress.unlockedModules.theory,
+  );
+
+  // Compute Guided "Next Step" across U1-ST1 → U7-ST4 (then Unit Exams / Full Mocks)
+  const nextSubtopicNote = THEORY_NOTES.find(
+    (n) => !revisedSet.has(n.id) || !progress.bestScores[n.id],
+  );
+  const nextSubtopicQuiz = nextSubtopicNote
+    ? manifest.modules.units.find((q) => q.quiz_id === nextSubtopicNote.id)
+    : undefined;
+  const nextExamQuiz = !nextSubtopicNote
+    ? [...manifest.modules.units.filter((q) => q.quiz_type === 'unit_exam'), ...manifest.modules.model_tests].find(
+        (q) => !progress.bestScores[q.quiz_id],
+      )
     : undefined;
 
   const greetingName = progress.profile?.name?.trim()
@@ -116,23 +139,121 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-          <div className="rounded-2xl bg-white/10 px-2 py-2.5">
-            <div className="text-base font-extrabold">{completedCount}/{allQuizzes.length}</div>
-            <div className="text-[10px] text-blue-100">Done</div>
+        <div className="mt-4 grid grid-cols-4 gap-1.5 text-center">
+          <div className="rounded-2xl bg-white/10 px-1.5 py-2.5">
+            <div className="text-sm font-extrabold">{completedCount}/{allQuizzes.length}</div>
+            <div className="text-[9.5px] text-blue-100">Quizzes</div>
           </div>
-          <div className="rounded-2xl bg-white/10 px-2 py-2.5">
-            <div className="text-base font-extrabold">
-              {totalAttemptedMax > 0 ? `${totalEarned}/${totalAttemptedMax}` : '—'}
+          <div className="rounded-2xl bg-white/10 px-1.5 py-2.5">
+            <div className="text-sm font-extrabold">{revisedCount}/{THEORY_NOTES.length}</div>
+            <div className="text-[9.5px] text-blue-100">Revised</div>
+          </div>
+          <div className="rounded-2xl bg-white/10 px-1.5 py-2.5">
+            <div className="text-sm font-extrabold">
+              {totalAttemptedMax > 0 ? `${totalEarned}` : '—'}
             </div>
-            <div className="text-[10px] text-blue-100">Marks</div>
+            <div className="text-[9.5px] text-blue-100">Marks</div>
           </div>
-          <div className="rounded-2xl bg-white/10 px-2 py-2.5">
-            <div className="text-base font-extrabold">{readinessPct}%</div>
-            <div className="text-[10px] text-blue-100">Progress</div>
+          <div className="rounded-2xl bg-white/10 px-1.5 py-2.5">
+            <div className="text-sm font-extrabold">{readinessPct}%</div>
+            <div className="text-[9.5px] text-blue-100">Ready</div>
           </div>
         </div>
       </div>
+
+      {/* Guided "Your Next Step" Study Path */}
+      {(nextSubtopicNote || nextExamQuiz) && (
+        <div className="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-blue-50 p-4 shadow-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#05166E] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
+              <Sparkles className="h-3 w-3 text-amber-300" /> Your Next Step
+            </span>
+            <span className="text-[10px] font-bold text-indigo-700">
+              {nextSubtopicNote ? `Unit ${nextSubtopicNote.unit} • ${nextSubtopicNote.readMinutes}m read` : '50-Mark Exam'}
+            </span>
+          </div>
+
+          {nextSubtopicNote ? (
+            <>
+              <div className="mt-2 text-sm font-extrabold leading-snug text-slate-900">
+                {!revisedSet.has(nextSubtopicNote.id)
+                  ? `Read ${nextSubtopicNote.id} Theory → Take Quiz`
+                  : `Take ${nextSubtopicNote.id} Quiz (Theory ✓)`}
+              </div>
+              <div className="mt-0.5 truncate text-xs text-slate-600">
+                {nextSubtopicNote.title}
+              </div>
+              <div className="mt-3 flex gap-2">
+                {!revisedSet.has(nextSubtopicNote.id) ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => onOpenTheorySubtopic(nextSubtopicNote.id)}
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#05166E] py-2.5 text-xs font-extrabold text-white shadow-xs active:opacity-90"
+                    >
+                      <BookMarked className="h-3.5 w-3.5 text-amber-300" /> Read Theory
+                    </button>
+                    {nextSubtopicQuiz && (
+                      <button
+                        type="button"
+                        onClick={() => onStartQuiz(nextSubtopicQuiz)}
+                        className="inline-flex items-center justify-center gap-1 rounded-xl border border-indigo-200 bg-white px-3.5 py-2.5 text-xs font-bold text-[#05166E] active:bg-indigo-50"
+                      >
+                        Quiz
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  nextSubtopicQuiz && (
+                    <button
+                      type="button"
+                      onClick={() => onStartQuiz(nextSubtopicQuiz)}
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 text-xs font-extrabold text-white shadow-xs active:bg-emerald-700"
+                    >
+                      <Play className="h-3.5 w-3.5 fill-current" /> Attend {nextSubtopicNote.id} Quiz
+                    </button>
+                  )
+                )}
+              </div>
+            </>
+          ) : nextExamQuiz ? (
+            <>
+              <div className="mt-2 text-sm font-extrabold text-slate-900">
+                Next: {nextExamQuiz.title}
+              </div>
+              <div className="mt-0.5 text-xs text-slate-600">
+                All 31 subtopic notes &amp; quizzes done! Test yourself in Exam Mode.
+              </div>
+              <button
+                type="button"
+                onClick={() => onStartQuiz(nextExamQuiz)}
+                className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#05166E] py-2.5 text-xs font-extrabold text-white shadow-xs active:opacity-90"
+              >
+                <Play className="h-3.5 w-3.5 fill-current" /> Start 50-Mark Exam
+              </button>
+            </>
+          ) : null}
+        </div>
+      )}
+
+      {/* Smart ₹50 Upgrade Hint for Quiz-Only Owners */}
+      {isQuizOnlyOwner && (
+        <button
+          type="button"
+          onClick={() => onNavigateTab('courses')}
+          className="flex w-full items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 to-emerald-50 p-3.5 text-left shadow-xs active:opacity-90"
+        >
+          <div className="min-w-0">
+            <div className="text-xs font-extrabold text-slate-900">
+              Upgrade for ₹50 — Add 31 Notes + FREE Theory PDF
+            </div>
+            <div className="text-[11px] font-medium text-slate-600">
+              Smart upgrade discount applied automatically
+            </div>
+          </div>
+          <ChevronRight className="h-4 w-4 shrink-0 text-amber-700" />
+        </button>
+      )}
 
       {/* Mistake Bank Card */}
       {mistakeCount > 0 && (

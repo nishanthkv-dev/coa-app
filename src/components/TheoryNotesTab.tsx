@@ -48,12 +48,33 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
   onBuyModule,
 }) => {
   const [expandedUnit, setExpandedUnit] = useState<number>(1);
+  const [filterMode, setFilterMode] = useState<'all' | 'unread' | 'revised'>('all');
   const completedSet = new Set(progress.completedTheorySubtopics || []);
   const revisedCount = THEORY_NOTES.filter((n) => completedSet.has(n.id)).length;
+  const unreadCount = THEORY_NOTES.length - revisedCount;
   const revisedPct = Math.round((revisedCount / THEORY_NOTES.length) * 100);
   const hasFullTheory = Boolean(
     progress.unlockedModules.theory || progress.unlockedModules.theory_quiz_combo,
   );
+  const isQuizOnlyOwner = Boolean(
+    progress.unlockedModules.quiz && !hasFullTheory,
+  );
+
+  // Auto-bold lead-in term before first ":" for effortless mobile scanning
+  const renderKeyPoint = (pt: string) => {
+    const colonIdx = pt.indexOf(':');
+    if (colonIdx > 2 && colonIdx <= 42) {
+      return (
+        <>
+          <strong className="font-extrabold text-slate-950">
+            {pt.slice(0, colonIdx + 1)}
+          </strong>
+          {pt.slice(colonIdx + 1)}
+        </>
+      );
+    }
+    return pt;
+  };
 
   // Reading a specific Subtopic Theory Note
   if (selectedSubtopicId) {
@@ -87,6 +108,9 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
 
     const isDone = completedSet.has(note.id);
     const matchingQuiz = manifest.modules.units.find((q) => q.quiz_id === note.id);
+    const noteIdx = THEORY_NOTES.findIndex((n) => n.id === note.id);
+    const prevNote = noteIdx > 0 ? THEORY_NOTES[noteIdx - 1] : null;
+    const nextNote = noteIdx >= 0 && noteIdx < THEORY_NOTES.length - 1 ? THEORY_NOTES[noteIdx + 1] : null;
 
     return (
       <div className="flex min-h-full flex-col px-4 pb-6 pt-3">
@@ -98,40 +122,48 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
           >
             <ArrowLeft className="h-4 w-4" /> All Topics
           </button>
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500">
-            <Clock className="h-3.5 w-3.5" /> {note.readMinutes} min read
+          <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600 ring-1 ring-slate-200">
+            <Clock className="h-3.5 w-3.5 text-indigo-700" /> {note.readMinutes} min read • {noteIdx + 1}/{THEORY_NOTES.length}
           </span>
         </div>
 
         <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-lg bg-indigo-100 px-2 py-0.5 text-[10px] font-extrabold text-[#05166E]">
               {note.id}
             </span>
+            <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+              Unit {note.unit}
+            </span>
             {FREE_THEORY_IDS.has(note.id) && (
               <span className="rounded-lg bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold uppercase text-emerald-800">
-                FREE
+                FREE Preview
+              </span>
+            )}
+            {isDone && (
+              <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2 py-0.5 text-[10px] font-extrabold text-white">
+                <CheckCircle2 className="h-3 w-3" /> Revised
               </span>
             )}
           </div>
-          <h1 className="mt-2 text-lg font-extrabold leading-snug text-slate-900">
+          <h1 className="mt-2.5 text-lg font-extrabold leading-snug text-slate-900">
             {note.title}
           </h1>
 
-          <ul className="mt-4 space-y-2.5">
+          <ul className="mt-4 space-y-3">
             {note.keyPoints.map((pt, i) => (
               <li
                 key={i}
-                className="flex items-start gap-2.5 text-[13.5px] leading-relaxed text-slate-800"
+                className="flex items-start gap-2.5 rounded-xl bg-slate-50/80 px-3 py-2.5 text-[13.5px] leading-relaxed text-slate-800"
               >
                 <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#05166E]" />
-                <span>{pt}</span>
+                <span>{renderKeyPoint(pt)}</span>
               </li>
             ))}
           </ul>
 
           {note.shortcuts && note.shortcuts.length > 0 && (
-            <div className="mt-4 rounded-2xl border border-blue-200 bg-blue-50/70 p-3.5">
+            <div className="mt-4 rounded-2xl border border-blue-200 bg-blue-50/75 p-3.5">
               <div className="mb-2 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-blue-900">
                 <Keyboard className="h-3.5 w-3.5" /> Must-Know Shortcuts
               </div>
@@ -139,7 +171,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                 {note.shortcuts.map((sc) => (
                   <span
                     key={sc}
-                    className="rounded-lg bg-white px-2 py-1 text-[11px] font-bold text-slate-800 ring-1 ring-blue-200"
+                    className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-[#05166E] shadow-2xs ring-1 ring-blue-200"
                   >
                     {sc}
                   </span>
@@ -148,11 +180,11 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
             </div>
           )}
 
-          <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-3.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-800">
-              <Lightbulb className="h-3.5 w-3.5" /> Exam Tip
+          <div className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-3.5">
+            <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-900">
+              <Lightbulb className="h-3.5 w-3.5 text-amber-600" /> Exam Trap / High-Yield Tip
             </div>
-            <p className="mt-1 text-xs leading-relaxed font-medium text-amber-950">
+            <p className="mt-1 text-xs leading-relaxed font-semibold text-amber-950">
               {note.examTip}
             </p>
           </div>
@@ -181,21 +213,53 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
               Attend Subtopic Quiz <ArrowRight className="h-4 w-4" />
             </button>
           )}
+
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            {prevNote ? (
+              <button
+                type="button"
+                onClick={() => onSelectSubtopic(prevNote.id)}
+                className="flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-700 active:bg-slate-50"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" /> {prevNote.id}
+              </button>
+            ) : (
+              <span />
+            )}
+            {nextNote ? (
+              <button
+                type="button"
+                onClick={() => onSelectSubtopic(nextNote.id)}
+                className="flex items-center justify-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 py-2.5 text-xs font-extrabold text-[#05166E] active:bg-indigo-100"
+              >
+                Next: {nextNote.id} <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            ) : (
+              <span />
+            )}
+          </div>
         </div>
       </div>
     );
   }
 
   // Main Theory & Revision Notes Index
+  const matchesFilter = (id: string) => {
+    const done = completedSet.has(id);
+    if (filterMode === 'unread') return !done;
+    if (filterMode === 'revised') return done;
+    return true;
+  };
+
   return (
     <div className="space-y-4 px-4 pb-6 pt-4">
-      {/* Revision Progress Header */}
+      {/* Revision Progress Header + Seamless 2-Mode Toggle */}
       <div className="rounded-3xl bg-gradient-to-br from-[#05166E] to-indigo-800 p-4 text-white shadow-md">
         <div className="flex items-start justify-between gap-2">
           <div>
             <h1 className="text-base font-extrabold">Theory &amp; Revision Notes</h1>
             <p className="text-[11px] text-blue-100">
-              Read → Mark Complete → Take Subtopic Quiz
+              Read → Mark Complete → Take Quiz → Next Topic
             </p>
           </div>
           <span className="shrink-0 rounded-full bg-white/15 px-2.5 py-1 text-xs font-extrabold text-amber-300">
@@ -210,22 +274,85 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
           />
         </div>
 
+        {/* Seamless Mode Switch: Subtopic Notes vs FREE Full Theory Book PDF */}
+        <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-2xl bg-white/10 p-1">
+          <div className="flex items-center justify-center gap-1.5 rounded-xl bg-white py-2 text-[11px] font-extrabold text-[#05166E] shadow-xs">
+            <BookMarked className="h-3.5 w-3.5" /> Study Notes (31)
+          </div>
+          <button
+            type="button"
+            onClick={onOpenFullPdf}
+            className="flex items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-extrabold text-white transition-colors hover:bg-white/10 active:bg-white/20"
+          >
+            {hasFullTheory ? (
+              <FileText className="h-3.5 w-3.5 text-emerald-300" />
+            ) : (
+              <Lock className="h-3.5 w-3.5 text-amber-300" />
+            )}
+            <span>Theory PDF</span>
+            <span className="rounded bg-emerald-400/25 px-1 py-0.5 text-[8.5px] font-black text-emerald-200">
+              FREE
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* Smart Upgrade Banner for Quiz-Only Owners */}
+      {isQuizOnlyOwner && (
         <button
           type="button"
-          onClick={onOpenFullPdf}
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-white/15 py-2.5 text-xs font-extrabold text-white ring-1 ring-white/25 active:bg-white/25"
+          onClick={() => onBuyModule('theory_quiz_combo')}
+          className="flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-50 to-emerald-50 p-3.5 text-left shadow-xs active:opacity-90"
         >
-          {hasFullTheory ? <FileText className="h-4 w-4 text-amber-300" /> : <Lock className="h-4 w-4 text-amber-300" />}
-          {hasFullTheory ? 'Open Full Theory Book PDF' : 'Unlock Full Theory Book PDF'}
+          <div className="min-w-0">
+            <div className="text-xs font-extrabold text-slate-900">
+              Upgrade for ₹50 — Unlock All 31 Notes + FREE Theory PDF
+            </div>
+            <div className="text-[10.5px] font-semibold text-emerald-800">
+              You already own Quizzes! Only ₹50 difference applies.
+            </div>
+          </div>
+          <span className="shrink-0 rounded-xl bg-[#05166E] px-3 py-1.5 text-[11px] font-extrabold text-amber-300">
+            ₹50
+          </span>
         </button>
+      )}
+
+      {/* Quick Filter Chips: All / Unread / Revised */}
+      <div className="flex items-center gap-1.5">
+        {(
+          [
+            { id: 'all', label: `All (${THEORY_NOTES.length})` },
+            { id: 'unread', label: `Unread (${unreadCount})` },
+            { id: 'revised', label: `Revised ✓ (${revisedCount})` },
+          ] as const
+        ).map((chip) => {
+          const active = filterMode === chip.id;
+          return (
+            <button
+              key={chip.id}
+              type="button"
+              onClick={() => setFilterMode(chip.id)}
+              className={`rounded-full px-3 py-1.5 text-[11px] font-extrabold transition-all ${
+                active
+                  ? 'bg-[#05166E] text-white shadow-xs'
+                  : 'border border-slate-200 bg-white text-slate-600 active:bg-slate-50'
+              }`}
+            >
+              {chip.label}
+            </button>
+          );
+        })}
       </div>
 
       {/* Unit-Wise Subtopic Notes */}
       <div className="space-y-2.5">
         {[1, 2, 3, 4, 5, 6, 7].map((unitNum) => {
-          const unitNotes = THEORY_NOTES.filter((n) => n.unit === unitNum);
-          const doneInUnit = unitNotes.filter((n) => completedSet.has(n.id)).length;
-          const isOpen = expandedUnit === unitNum;
+          const unitNotesAll = THEORY_NOTES.filter((n) => n.unit === unitNum);
+          const unitNotes = unitNotesAll.filter((n) => matchesFilter(n.id));
+          if (filterMode !== 'all' && unitNotes.length === 0) return null;
+          const doneInUnit = unitNotesAll.filter((n) => completedSet.has(n.id)).length;
+          const isOpen = filterMode !== 'all' || expandedUnit === unitNum;
 
           return (
             <div
@@ -234,7 +361,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
             >
               <button
                 type="button"
-                onClick={() => setExpandedUnit(isOpen ? 0 : unitNum)}
+                onClick={() => setExpandedUnit(isOpen && filterMode === 'all' ? 0 : unitNum)}
                 className="flex w-full items-center justify-between gap-2 p-3.5 text-left active:bg-slate-50"
               >
                 <div className="min-w-0">
@@ -245,11 +372,11 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                     </span>
                   </div>
                   <div className="mt-0.5 text-[11px] font-medium text-slate-500">
-                    {doneInUnit} / {unitNotes.length} revised
+                    {doneInUnit} / {unitNotesAll.length} revised
                   </div>
                 </div>
                 <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
-                  {isOpen ? 'Hide' : 'View'}
+                  {filterMode !== 'all' ? `${unitNotes.length}` : isOpen ? 'Hide' : 'View'}
                 </span>
               </button>
 
@@ -259,6 +386,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                     const isFree = FREE_THEORY_IDS.has(note.id);
                     const unlocked = isTheoryUnlocked(note.id, progress.unlockedModules);
                     const isDone = completedSet.has(note.id);
+                    const quizRec = progress.bestScores[note.id];
 
                     return (
                       <button
@@ -276,13 +404,18 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                             <Lock className="h-4 w-4 shrink-0 text-amber-600" />
                           )}
                           <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
                               <span className="text-[10px] font-extrabold text-indigo-700">
                                 {note.id}
                               </span>
                               {isFree && (
                                 <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-extrabold text-emerald-800">
                                   FREE
+                                </span>
+                              )}
+                              {quizRec && (
+                                <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[9px] font-bold text-blue-800">
+                                  Quiz: {quizRec.score}/{quizRec.maxMarks}
                                 </span>
                               )}
                             </div>
@@ -292,7 +425,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                           </div>
                         </div>
                         <span className="shrink-0 rounded-lg bg-indigo-50 px-2 py-1 text-[10px] font-extrabold text-[#05166E]">
-                          {unlocked ? 'Read' : 'Unlock'}
+                          {unlocked ? (isDone ? 'Revise' : 'Read') : 'Unlock'}
                         </span>
                       </button>
                     );
@@ -302,6 +435,14 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
             </div>
           );
         })}
+
+        {filterMode !== 'all' && THEORY_NOTES.filter((n) => matchesFilter(n.id)).length === 0 && (
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-xs font-semibold text-slate-500">
+            {filterMode === 'unread'
+              ? 'Amazing! You have revised all 31 subtopics.'
+              : 'No topics marked as revised yet. Tap "Read" on any subtopic to begin.'}
+          </div>
+        )}
       </div>
     </div>
   );
