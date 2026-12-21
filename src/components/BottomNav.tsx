@@ -34,11 +34,11 @@ export const BottomNav: React.FC<BottomNavProps> = ({ active, onChange }) => {
               }`}
             >
               <span
-                className={`flex h-7 w-10 items-center justify-center rounded-full transition-colors ${
-                  isActive ? 'bg-blue-100 text-blue-800' : ''
+                className={`flex h-8 w-11 items-center justify-center rounded-2xl transition-all ${
+                  isActive ? 'bg-indigo-100 text-[#05166E] shadow-xs' : 'text-slate-500'
                 }`}
               >
-                <Icon className="h-[18px] w-[18px]" />
+                <Icon className={`h-[19px] w-[19px] ${isActive ? 'stroke-[2.3]' : 'stroke-[1.9]'}`} />
               </span>
               <span>{label}</span>
             </button>

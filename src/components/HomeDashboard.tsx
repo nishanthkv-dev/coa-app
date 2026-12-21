@@ -1,15 +1,15 @@
 import React from 'react';
 import {
   AlertTriangle,
-  Award,
   BookMarked,
   CheckCircle2,
   ChevronRight,
-  Clock,
+  Crown,
   FileText,
   Flame,
+  History,
+  Landmark,
   Play,
-  ShieldCheck,
   Sparkles,
   TrendingDown,
   TrendingUp,
@@ -273,40 +273,40 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <button
             type="button"
             onClick={() => onOpenQuizzesSection('pyq')}
-            className="flex flex-col items-start rounded-2xl border border-emerald-200 bg-emerald-50/80 p-3.5 text-left active:bg-emerald-100"
+            className="flex flex-col items-start rounded-2xl border border-emerald-200/90 bg-gradient-to-br from-emerald-50 to-white p-3.5 text-left shadow-xs transition-transform active:scale-[0.98]"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white">
-              <Clock className="h-4 w-4" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white shadow-sm">
+              <History className="h-5 w-5" />
             </div>
-            <div className="mt-2.5 text-sm font-bold text-slate-900">Previous Year</div>
+            <div className="mt-2.5 text-sm font-extrabold text-slate-900">Previous Year</div>
             <div className="text-[11px] font-medium text-emerald-800">Feb 2026 Papers</div>
           </button>
 
           <button
             type="button"
             onClick={() => onOpenQuizzesSection('govt_model')}
-            className="flex flex-col items-start rounded-2xl border border-indigo-200 bg-indigo-50/80 p-3.5 text-left active:bg-indigo-100"
+            className="flex flex-col items-start rounded-2xl border border-indigo-200/90 bg-gradient-to-br from-indigo-50 to-white p-3.5 text-left shadow-xs transition-transform active:scale-[0.98]"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white">
-              <ShieldCheck className="h-4 w-4" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-700 text-white shadow-sm">
+              <Landmark className="h-5 w-5" />
             </div>
-            <div className="mt-2.5 text-sm font-bold text-slate-900">Govt Model</div>
+            <div className="mt-2.5 text-sm font-extrabold text-slate-900">Govt Model</div>
             <div className="text-[11px] font-medium text-indigo-800">Official Sets</div>
           </button>
 
           <button
             type="button"
             onClick={() => onOpenQuizzesSection('model_tests')}
-            className="col-span-2 flex items-center justify-between rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 p-4 text-left active:from-amber-100"
+            className="col-span-2 flex items-center justify-between rounded-2xl border border-amber-200/90 bg-gradient-to-r from-amber-50 via-white to-orange-50 p-4 text-left shadow-xs transition-transform active:scale-[0.99]"
           >
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500 text-white shadow-sm">
-                <Award className="h-5 w-5" />
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-sm">
+                <Crown className="h-6 w-6" />
               </div>
               <div>
                 <div className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
                   Full Model Tests
-                  <Sparkles className="h-3.5 w-3.5 text-amber-600" />
+                  <Sparkles className="h-3.5 w-3.5 text-amber-500" />
                 </div>
                 <div className="text-xs font-medium text-slate-600">
                   1-Hour • 50 Marks Exam Simulation

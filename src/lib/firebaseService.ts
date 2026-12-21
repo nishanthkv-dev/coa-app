@@ -204,7 +204,11 @@ export async function syncCoaProfileToCloud(
     const { db: firestore } = ensureFirebase();
     const ref = doc(firestore, 'coa_students', profile.uid);
     const compactScores: Record<string, Omit<QuizScoreRecord, 'lastAnswers'>> = {};
+    let quizzesCompleted = 0;
+    let totalBestMarks = 0;
     for (const [qid, rec] of Object.entries(bestScores)) {
+      quizzesCompleted += 1;
+      totalBestMarks += rec.score;
       compactScores[qid] = {
         score: rec.score,
         latestScore: rec.latestScore,
@@ -225,10 +229,13 @@ export async function syncCoaProfileToCloud(
         photoUrl: profile.photoUrl ?? '',
         provider: profile.provider ?? 'google',
         appNamespace: 'coa_prep',
+        quizzesCompleted,
+        totalBestMarks,
         bestScores: compactScores,
         ...(extra?.unitStats ? { unitStats: extra.unitStats } : {}),
         ...(extra?.mistakes ? { mistakes: extra.mistakes } : {}),
         ...(extra?.streak ? { streak: extra.streak } : {}),
+        lastActiveAt: new Date().toISOString(),
         updatedAt: serverTimestamp(),
       },
       { merge: true },

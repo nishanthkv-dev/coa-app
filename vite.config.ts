@@ -10,7 +10,7 @@ export default defineConfig({
     strictPort: false,
   },
   build: {
-    target: 'es2020',
+    target: ['es2019', 'chrome79'],
     outDir: 'dist',
     chunkSizeWarningLimit: 1200,
   },

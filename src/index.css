@@ -8,6 +8,12 @@
   }
 }
 
+/* Legacy Android WebView fallback: 100vh first, then 100dvh where supported */
+.app-screen-h {
+  height: 100vh;
+  height: 100dvh;
+}
+
 .safe-pt {
   padding-top: env(safe-area-inset-top, 0px);
 }

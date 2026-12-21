@@ -481,13 +481,13 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
         </div>
       </header>
 
-      <div className="shell-scroll min-h-0 flex-1 overflow-y-auto p-4">
-        <div className="mb-3 flex items-center justify-between gap-2">
+      <div className="shell-scroll flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-6 pt-4">
+        <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded-md bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-900">
+            <span className="rounded-lg bg-indigo-100 px-2.5 py-1 text-[11px] font-extrabold text-[#05166E]">
               {currentStep.label}
             </span>
-            <span className="rounded-md bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+            <span className="rounded-lg bg-slate-200/80 px-2.5 py-1 text-[11px] font-bold text-slate-700">
               {currentStep.kind === 'match_block'
                 ? `${currentStep.items.length} Marks`
                 : `${singleQ!.marks} ${singleQ!.marks === 2 ? 'Marks' : 'Mark'}`}
@@ -499,26 +499,26 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
               type="button"
               onClick={() => setFlagged((p) => ({ ...p, [stepIndex]: !p[stepIndex] }))}
               aria-label="Flag question"
-              className={`rounded-lg border p-1.5 ${
+              className={`rounded-xl border p-2 transition-colors ${
                 flagged[stepIndex]
                   ? 'border-amber-400 bg-amber-100 text-amber-700'
-                  : 'border-slate-200 bg-white text-slate-500'
+                  : 'border-slate-200 bg-white text-slate-500 active:bg-slate-50'
               }`}
             >
-              <Flag className="h-3.5 w-3.5" />
+              <Flag className="h-4 w-4" />
             </button>
             {singleQ && (
               <button
                 type="button"
                 onClick={() => onToggleBookmark(singleQ.id)}
                 aria-label="Bookmark question"
-                className={`rounded-lg border p-1.5 ${
+                className={`rounded-xl border p-2 transition-colors ${
                   bookmarks.includes(singleQ.id)
                     ? 'border-blue-400 bg-blue-100 text-blue-800'
-                    : 'border-slate-200 bg-white text-slate-500'
+                    : 'border-slate-200 bg-white text-slate-500 active:bg-slate-50'
                 }`}
               >
-                <Bookmark className="h-3.5 w-3.5" />
+                <Bookmark className="h-4 w-4" />
               </button>
             )}
             {isTimedExam && (
@@ -526,31 +526,31 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
                 type="button"
                 onClick={() => setPaletteOpen(true)}
                 aria-label="Open palette"
-                className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600"
+                className="rounded-xl border border-slate-200 bg-white p-2 text-slate-600 active:bg-slate-50"
               >
-                <Grid2x2 className="h-3.5 w-3.5" />
+                <Grid2x2 className="h-4 w-4" />
               </button>
             )}
           </div>
         </div>
 
         {singleQ && (
-          <div className="space-y-3">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <p className="text-sm font-bold leading-snug text-slate-900">
+          <div className="flex flex-1 flex-col justify-between gap-5">
+            <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm sm:p-6">
+              <p className="text-[clamp(1.125rem,4.5vw,1.3rem)] font-extrabold leading-relaxed text-slate-900">
                 {singleQ.question_text}
               </p>
 
               {singleQ.question_type === 'two_statement' && singleQ.statements && (
-                <div className="mt-3 space-y-2">
-                  <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-xs leading-relaxed text-slate-900">
-                    <span className="mb-0.5 block text-[10px] font-extrabold uppercase tracking-wider text-blue-900">
+                <div className="mt-4 space-y-3">
+                  <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-3.5 text-[15px] leading-relaxed text-slate-900">
+                    <span className="mb-1 block text-[11px] font-extrabold uppercase tracking-wider text-blue-900">
                       Statement I
                     </span>
                     {singleQ.statements.I}
                   </div>
-                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 text-xs leading-relaxed text-slate-900">
-                    <span className="mb-0.5 block text-[10px] font-extrabold uppercase tracking-wider text-indigo-900">
+                  <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-3.5 text-[15px] leading-relaxed text-slate-900">
+                    <span className="mb-1 block text-[11px] font-extrabold uppercase tracking-wider text-indigo-900">
                       Statement II
                     </span>
                     {singleQ.statements.II}
@@ -560,7 +560,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
             </div>
 
             {singleQ.question_type === 'true_false' && (
-              <div className="grid grid-cols-2 gap-3 pt-1">
+              <div className="mt-auto grid grid-cols-2 gap-3.5 pb-1">
                 {(['true', 'false'] as const).map((val) => {
                   const selected = answers[singleQ.id] === val;
                   return (
@@ -568,10 +568,10 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
                       key={val}
                       type="button"
                       onClick={() => selectSingleAnswer(singleQ, val)}
-                      className={`rounded-2xl border-2 py-5 text-sm font-extrabold uppercase tracking-wide shadow-xs transition-all active:scale-[0.98] ${
+                      className={`rounded-2xl border-2 py-7 text-lg font-extrabold uppercase tracking-wide shadow-xs transition-all active:scale-[0.98] ${
                         selected
-                          ? 'border-blue-700 bg-blue-50 text-blue-950 ring-2 ring-blue-200'
-                          : 'border-slate-200 bg-white text-slate-800'
+                          ? 'border-[#05166E] bg-indigo-50 text-[#05166E] ring-2 ring-indigo-200'
+                          : 'border-slate-200 bg-white text-slate-800 active:bg-slate-50'
                       }`}
                     >
                       {val}
@@ -583,7 +583,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
 
             {(singleQ.question_type === 'mcq' || singleQ.question_type === 'two_statement') &&
               singleQ.options && (
-                <div className="space-y-2">
+                <div className="mt-auto space-y-3 pb-1">
                   {Object.entries(singleQ.options).map(([key, label]) => {
                     const selected = answers[singleQ.id] === key;
                     return (
@@ -591,20 +591,20 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
                         key={key}
                         type="button"
                         onClick={() => selectSingleAnswer(singleQ, key)}
-                        className={`flex w-full items-start gap-3 rounded-xl border p-3.5 text-left text-xs font-semibold leading-snug shadow-xs transition-all ${
+                        className={`flex min-h-[60px] w-full items-center gap-3.5 rounded-2xl border-2 px-4 py-4 text-left text-[clamp(0.98rem,3.8vw,1.08rem)] font-semibold leading-snug shadow-xs transition-all active:scale-[0.99] ${
                           selected
-                            ? 'border-blue-700 bg-blue-50 text-blue-950 ring-2 ring-blue-200'
+                            ? 'border-[#05166E] bg-indigo-50 text-blue-950 ring-2 ring-indigo-200'
                             : 'border-slate-200 bg-white text-slate-900 active:bg-slate-50'
                         }`}
                       >
                         <span
-                          className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold uppercase ${
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold uppercase transition-colors ${
                             selected ? 'bg-[#05166E] text-white' : 'bg-slate-100 text-slate-700'
                           }`}
                         >
                           {key}
                         </span>
-                        <span className="flex-1 pt-0.5">{label}</span>
+                        <span className="flex-1">{label}</span>
                       </button>
                     );
                   })}
@@ -626,12 +626,12 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
       </div>
 
       {/* Bottom Controls */}
-      <div className="safe-pb flex shrink-0 items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-2.5">
+      <div className="safe-pb flex shrink-0 items-center justify-between gap-2.5 border-t border-slate-200 bg-white px-4 py-3">
         <button
           type="button"
           disabled={stepIndex === 0}
           onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
-          className="inline-flex h-10 items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 disabled:opacity-35"
+          className="inline-flex h-12 items-center gap-1 rounded-2xl border border-slate-300 bg-white px-3.5 text-sm font-bold text-slate-700 disabled:opacity-35"
         >
           <ChevronLeft className="h-4 w-4" /> Prev
         </button>
@@ -640,7 +640,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
           <button
             type="button"
             onClick={() => setStepIndex((i) => Math.min(steps.length - 1, i + 1))}
-            className="inline-flex h-10 flex-1 items-center justify-center gap-1 rounded-xl bg-[#05166E] px-4 text-xs font-bold text-white active:opacity-90"
+            className="inline-flex h-12 flex-1 items-center justify-center gap-1 rounded-2xl bg-[#05166E] px-4 text-sm font-bold text-white shadow-sm active:opacity-90"
           >
             Next <ChevronRight className="h-4 w-4" />
           </button>
@@ -648,7 +648,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
           <button
             type="button"
             onClick={handleSubmit}
-            className="inline-flex h-10 flex-1 items-center justify-center rounded-xl bg-emerald-600 px-4 text-xs font-bold text-white shadow-sm active:bg-emerald-700"
+            className="inline-flex h-12 flex-1 items-center justify-center rounded-2xl bg-emerald-600 px-4 text-sm font-bold text-white shadow-sm active:bg-emerald-700"
           >
             Submit Quiz ({answeredCount}/{questions.length})
           </button>
@@ -658,7 +658,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
           <button
             type="button"
             onClick={handleSubmit}
-            className="inline-flex h-10 items-center rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-700"
+            className="inline-flex h-12 items-center rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 text-xs font-extrabold text-emerald-700"
           >
             Submit
           </button>

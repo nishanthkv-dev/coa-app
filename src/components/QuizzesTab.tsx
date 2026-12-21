@@ -1,19 +1,39 @@
 import React, { useState } from 'react';
 import {
   ArrowLeft,
-  Award,
+  Building2,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   Clock,
+  Cpu,
+  Crown,
   Eye,
+  FileSpreadsheet,
+  FileText,
+  Globe,
+  History,
+  Landmark,
   Layers,
+  Monitor,
+  Presentation,
   RotateCcw,
-  ShieldCheck,
-  Target,
 } from 'lucide-react';
 import type { BankManifest, QuizEntry, StoredProgress } from '../types/coa';
 import { UNIT_NAMES } from '../types/coa';
+
+const UNIT_STYLE: Record<
+  number,
+  { Icon: React.ComponentType<{ className?: string }>; bg: string }
+> = {
+  1: { Icon: Cpu, bg: 'bg-gradient-to-br from-blue-600 to-indigo-700 text-white' },
+  2: { Icon: Monitor, bg: 'bg-gradient-to-br from-violet-600 to-purple-700 text-white' },
+  3: { Icon: FileText, bg: 'bg-gradient-to-br from-sky-600 to-blue-700 text-white' },
+  4: { Icon: FileSpreadsheet, bg: 'bg-gradient-to-br from-emerald-600 to-teal-700 text-white' },
+  5: { Icon: Presentation, bg: 'bg-gradient-to-br from-orange-500 to-rose-600 text-white' },
+  6: { Icon: Building2, bg: 'bg-gradient-to-br from-teal-500 to-cyan-700 text-white' },
+  7: { Icon: Globe, bg: 'bg-gradient-to-br from-indigo-500 to-blue-800 text-white' },
+};
 
 export type QuizSection = 'units' | 'pyq' | 'govt_model' | 'model_tests';
 
@@ -162,8 +182,8 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
         done: countDone(manifest.modules.units),
         total: manifest.modules.units.length,
         icon: Layers,
-        tone: 'border-blue-200 bg-gradient-to-br from-blue-50 to-white',
-        iconBg: 'bg-blue-800 text-white',
+        tone: 'border-blue-200/90 bg-gradient-to-br from-blue-50 via-white to-indigo-50/40',
+        iconBg: 'bg-gradient-to-br from-[#05166E] to-blue-700 text-white',
       },
       {
         id: 'pyq',
@@ -171,9 +191,9 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
         subtitle: 'Feb 2026 official exam batches (50M each)',
         done: countDone(manifest.modules.pyq),
         total: manifest.modules.pyq.length,
-        icon: Target,
-        tone: 'border-emerald-200 bg-gradient-to-br from-emerald-50 to-white',
-        iconBg: 'bg-emerald-600 text-white',
+        icon: History,
+        tone: 'border-emerald-200/90 bg-gradient-to-br from-emerald-50 via-white to-teal-50/40',
+        iconBg: 'bg-gradient-to-br from-emerald-500 to-teal-700 text-white',
       },
       {
         id: 'govt_model',
@@ -181,9 +201,9 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
         subtitle: 'Official unit-wise model sets (U1–U7)',
         done: countDone(manifest.modules.govt_model),
         total: manifest.modules.govt_model.length,
-        icon: ShieldCheck,
-        tone: 'border-indigo-200 bg-gradient-to-br from-indigo-50 to-white',
-        iconBg: 'bg-indigo-600 text-white',
+        icon: Landmark,
+        tone: 'border-indigo-200/90 bg-gradient-to-br from-indigo-50 via-white to-violet-50/40',
+        iconBg: 'bg-gradient-to-br from-indigo-500 to-violet-700 text-white',
       },
       {
         id: 'model_tests',
@@ -191,9 +211,9 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
         subtitle: '5 timed 1-hour / 50-mark mock exams',
         done: countDone(manifest.modules.model_tests),
         total: manifest.modules.model_tests.length,
-        icon: Award,
-        tone: 'border-amber-200 bg-gradient-to-br from-amber-50 to-white',
-        iconBg: 'bg-amber-500 text-white',
+        icon: Crown,
+        tone: 'border-amber-200/90 bg-gradient-to-br from-amber-50 via-white to-orange-50/40',
+        iconBg: 'bg-gradient-to-br from-amber-400 to-orange-500 text-white',
       },
     ];
 
@@ -289,20 +309,27 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
                   className="flex w-full items-center justify-between gap-3 p-3.5 text-left active:bg-slate-50"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <span
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold ${
-                        unitNum === 6 ? 'bg-teal-600 text-white' : 'bg-blue-800 text-white'
-                      }`}
-                    >
-                      U{unitNum}
-                    </span>
+                    {(() => {
+                      const style = UNIT_STYLE[unitNum] ?? UNIT_STYLE[1];
+                      const UIcon = style.Icon;
+                      return (
+                        <span
+                          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl shadow-sm ${style.bg}`}
+                        >
+                          <UIcon className="h-5 w-5" />
+                        </span>
+                      );
+                    })()}
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
+                        <span className="shrink-0 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                          U{unitNum}
+                        </span>
                         <span className="truncate text-sm font-bold text-slate-900">
                           {UNIT_NAMES[unitNum]}
                         </span>
                         {unitNum === 6 && (
-                          <span className="shrink-0 rounded bg-teal-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-teal-800">
+                          <span className="shrink-0 rounded-full bg-teal-100 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-teal-800">
                             NEW
                           </span>
                         )}

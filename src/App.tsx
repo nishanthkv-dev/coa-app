@@ -186,8 +186,8 @@ export const App: React.FC = () => {
   const showBrandHeader = activeTab !== 'practical' && activeTab !== 'theory';
 
   return (
-    <div className="flex h-dvh w-full flex-col overflow-hidden bg-[#05166E] sm:items-center sm:justify-center sm:bg-slate-950 sm:py-4">
-      <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-slate-50 shadow-2xl sm:h-[min(860px,calc(100vh-2rem))] sm:max-w-[440px] sm:rounded-[28px] sm:border sm:border-slate-800">
+    <div className="app-screen-h flex w-full flex-col overflow-hidden bg-[#05166E] sm:items-center sm:justify-center sm:bg-slate-950 sm:py-4">
+      <div className="app-screen-h relative flex w-full flex-col overflow-hidden bg-slate-50 shadow-2xl sm:h-[min(860px,calc(100vh-2rem))] sm:max-w-[480px] sm:rounded-[28px] sm:border sm:border-slate-800 md:max-w-[540px]">
         {!manifest && !error && (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-[#05166E] text-white">
             <img
