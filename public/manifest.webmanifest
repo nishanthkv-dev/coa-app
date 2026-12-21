@@ -1,10 +1,24 @@
 {
-  "name": "COA Exam Prep — TN DoTE June 2025",
+  "name": "COA Prep — By Typing Thalaiva",
   "short_name": "COA Prep",
-  "description": "Standalone Certificate Course in Computer on Office Automation (COA) Quiz & PDF Reader App",
-  "start_url": "/",
+  "description": "Certificate Course in Computer on Office Automation (COA) — By Typing Thalaiva, Powered by KVN Techno Labs",
+  "start_url": "./",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#1e3a8a",
-  "orientation": "portrait"
+  "background_color": "#05166E",
+  "theme_color": "#05166E",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }

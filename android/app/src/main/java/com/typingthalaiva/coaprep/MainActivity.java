@@ -18,7 +18,7 @@ public class MainActivity extends BridgeActivity {
 
         // Keep WebView cleanly BELOW the Android status bar and ABOVE the navigation bar
         WindowCompat.setDecorFitsSystemWindows(getWindow(), true);
-        getWindow().setStatusBarColor(Color.parseColor("#1e3a8a"));
+        getWindow().setStatusBarColor(Color.parseColor("#05166E"));
         getWindow().setNavigationBarColor(Color.parseColor("#ffffff"));
 
         WindowInsetsControllerCompat controller =

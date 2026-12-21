@@ -46,7 +46,7 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (Capacitor.isNativePlatform()) {
       void StatusBar.setOverlaysWebView({ overlay: false }).catch(() => undefined);
-      void StatusBar.setBackgroundColor({ color: '#1e3a8a' }).catch(() => undefined);
+      void StatusBar.setBackgroundColor({ color: '#05166E' }).catch(() => undefined);
       void StatusBar.setStyle({ style: Style.Dark }).catch(() => undefined);
     }
   }, []);
@@ -144,19 +144,19 @@ export const App: React.FC = () => {
         {manifest && !activeQuiz && (
           <>
             {showBrandHeader && (
-              <header className="flex items-center justify-between border-b border-blue-950/15 bg-gradient-to-r from-blue-900 to-indigo-800 px-4 py-2.5 text-white shadow-sm">
+              <header className="flex items-center justify-between border-b border-blue-950/30 bg-[#05166E] px-4 py-2.5 text-white shadow-sm">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <img
-                    src="./img/logo-light.png"
+                    src="./brand/typing-thalaiva-logo.png"
                     alt="Typing Thalaiva"
-                    className="h-9 w-9 shrink-0 rounded-xl bg-white/95 object-contain p-0.5 shadow-xs"
+                    className="h-9 w-9 shrink-0 object-contain"
                   />
                   <div className="min-w-0">
                     <div className="truncate text-sm font-extrabold leading-tight tracking-tight">
-                      Typing Thalaiva
+                      Typing Thalaiva • COA Prep
                     </div>
-                    <div className="truncate text-[10px] font-medium text-blue-100">
-                      COA Prep • Powered by K V N Techno Labs
+                    <div className="truncate text-[10px] font-medium text-blue-200">
+                      Powered by KVN Techno Labs
                     </div>
                   </div>
                 </div>

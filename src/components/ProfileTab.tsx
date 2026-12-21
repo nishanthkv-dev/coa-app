@@ -74,8 +74,12 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
       onSaveProfile(merged);
       if (cloud?.bestScores) onMergeCloudScores(cloud.bestScores);
       setMessage('Signed in with Google. Please complete your basic details below.');
-    } catch {
-      setError('Google sign-in popup was closed or unavailable offline. You can save your details locally below.');
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Google sign-in is unavailable right now. You can save your details locally below.',
+      );
     } finally {
       setBusy(false);
     }
@@ -285,8 +289,16 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
         </button>
       )}
 
-      <footer className="pt-2 text-center text-[11px] text-slate-400">
-        Typing Thalaiva is powered by <strong className="text-slate-600">K V N Techno Labs</strong>
+      <footer className="flex flex-col items-center gap-1 pt-2 text-center text-[11px] text-slate-400">
+        <img
+          src="./brand/typing-thalaiva-watermark.png"
+          alt="Typing Thalaiva"
+          className="h-6 w-auto object-contain opacity-60"
+        />
+        <span>
+          By <strong className="text-slate-600">Typing Thalaiva</strong> • Powered by{' '}
+          <strong className="text-slate-600">KVN Techno Labs</strong>
+        </span>
       </footer>
     </div>
   );
