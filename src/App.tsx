@@ -7,6 +7,7 @@ import type {
   AppTab,
   BankManifest,
   CoaModuleKey,
+  PdfViewerKind,
   QuestionItem,
   QuizAttempt,
   QuizEntry,
@@ -16,6 +17,7 @@ import type {
 } from './types/coa';
 import { loadManifest, loadQuestionsByIds, loadQuizQuestions } from './lib/bankLoader';
 import {
+  addStudySeconds,
   mergeCloudScores,
   readProgress,
   recordAttempt,
@@ -35,6 +37,8 @@ import {
 import { BottomNav } from './components/BottomNav';
 import { HomeDashboard } from './components/HomeDashboard';
 import { QuizzesTab, type QuizSection } from './components/QuizzesTab';
+import { MyCoursesTab } from './components/MyCoursesTab';
+import { PerformanceTab } from './components/PerformanceTab';
 import { PdfReaderTab } from './components/PdfReaderTab';
 import { ProfileTab } from './components/ProfileTab';
 import { QuizEngine } from './components/QuizEngine';
@@ -44,6 +48,7 @@ export const App: React.FC = () => {
   const [manifest, setManifest] = useState<BankManifest | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<AppTab>('home');
+  const [activePdf, setActivePdf] = useState<PdfViewerKind | null>(null);
   const [initialQuizSection, setInitialQuizSection] = useState<QuizSection | null>(null);
   const [progress, setProgress] = useState<StoredProgress>(() => readProgress());
   const [exitModalOpen, setExitModalOpen] = useState(false);
@@ -81,6 +86,17 @@ export const App: React.FC = () => {
     }
   }, []);
 
+  // Track study time while reading PDFs (every 15s)
+  useEffect(() => {
+    if (!activePdf) return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        setProgress(addStudySeconds(15));
+      }
+    }, 15000);
+    return () => window.clearInterval(id);
+  }, [activePdf]);
+
   // Android Hardware Back Button handler
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
@@ -89,11 +105,17 @@ export const App: React.FC = () => {
         setExitModalOpen(false);
         return;
       }
+      if (quizPaywallOpen) {
+        setQuizPaywallOpen(false);
+        return;
+      }
       if (activeQuiz && childBackHandlerRef.current) {
         if (childBackHandlerRef.current()) return;
       }
-      if ((activeTab === 'practical' || activeTab === 'theory') && childBackHandlerRef.current) {
-        if (childBackHandlerRef.current()) return;
+      if (activePdf) {
+        if (childBackHandlerRef.current && childBackHandlerRef.current()) return;
+        setActivePdf(null);
+        return;
       }
       if (activeTab !== 'home') {
         setActiveTab('home');
@@ -104,7 +126,7 @@ export const App: React.FC = () => {
     return () => {
       void subPromise.then((h) => h.remove()).catch(() => undefined);
     };
-  }, [activeTab, activeQuiz, exitModalOpen]);
+  }, [activeTab, activeQuiz, activePdf, exitModalOpen, quizPaywallOpen]);
 
   useEffect(() => {
     loadManifest()
@@ -323,7 +345,12 @@ export const App: React.FC = () => {
     setProgress(mergeCloudScores(scores));
   };
 
-  const showBrandHeader = activeTab !== 'practical' && activeTab !== 'theory';
+  const showBrandHeader = !activePdf;
+
+  const handleOpenPdf = (kind: PdfViewerKind) => {
+    setPaymentError(null);
+    setActivePdf(kind);
+  };
 
   return (
     <div className="app-screen-h flex w-full flex-col overflow-hidden bg-[#05166E] sm:items-center sm:justify-center sm:bg-slate-950 sm:py-4">
@@ -402,94 +429,108 @@ export const App: React.FC = () => {
             )}
 
             <main ref={mainRef} className="shell-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
-              {activeTab === 'home' && (
-                <HomeDashboard
-                  manifest={manifest}
-                  progress={progress}
-                  onStartQuiz={(e) => handleStartQuiz(e, false)}
-                  onStartWeakestUnit={handleStartWeakestUnit}
-                  onRetryMistakes={handleRetryMistakes}
-                  onOpenQuizzesSection={handleOpenSection}
-                  onNavigateTab={setActiveTab}
-                />
-              )}
-
-              {activeTab === 'quizzes' && (
-                <QuizzesTab
-                  manifest={manifest}
-                  progress={progress}
-                  initialSection={initialQuizSection}
-                  onClearInitialSection={() => setInitialQuizSection(null)}
-                  onStartQuiz={handleStartQuiz}
-                  onRequestUnlockQuiz={() => {
-                    setPaymentError(null);
-                    setQuizPaywallOpen(true);
-                  }}
-                />
-              )}
-
-              {activeTab === 'practical' &&
-                (isPdfUnlocked('practical', progress.unlockedModules) ? (
-                  <PdfReaderTab
-                    kind="practical"
-                    title="COA Practical Book"
-                    pdfUrl="./pdfs/coa_practical.pdf"
-                    dropPathHint="public/pdfs/coa_practical.pdf"
-                    initialPage={progress.pdfPages.practical}
-                    onPageChange={(p) => setProgress(savePdfPage('practical', p))}
-                    registerBackHandler={registerBackHandler}
-                  />
-                ) : (
-                  <div className="flex min-h-full items-center justify-center p-4">
-                    <PaywallCard
-                      moduleKey="practical"
-                      busy={paymentBusyKey === 'practical'}
-                      error={paymentError}
-                      onBuy={(k) => void handleBuyModule(k)}
-                    />
+              {activePdf ? (
+                <div className="flex h-full flex-col">
+                  <div className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-[#05166E] px-3 py-2 text-white">
+                    <button
+                      type="button"
+                      onClick={() => setActivePdf(null)}
+                      className="rounded-lg bg-white/15 px-3 py-1 text-xs font-bold text-white"
+                    >
+                      ← Back
+                    </button>
+                    <span className="text-xs font-extrabold">
+                      {activePdf === 'practical' ? 'COA Practical Book' : 'COA Theory Book'}
+                    </span>
+                    <span className="w-12" />
                   </div>
-                ))}
-
-              {activeTab === 'theory' &&
-                (isPdfUnlocked('theory', progress.unlockedModules) ? (
-                  <PdfReaderTab
-                    kind="theory"
-                    title="COA Theory Book"
-                    pdfUrl="./pdfs/coa_theory.pdf"
-                    dropPathHint="public/pdfs/coa_theory.pdf"
-                    initialPage={progress.pdfPages.theory}
-                    onPageChange={(p) => setProgress(savePdfPage('theory', p))}
-                    registerBackHandler={registerBackHandler}
-                  />
-                ) : (
-                  <div className="flex min-h-full items-center justify-center p-4">
-                    <PaywallCard
-                      moduleKey="theory"
-                      busy={paymentBusyKey === 'theory'}
-                      error={paymentError}
-                      onBuy={(k) => void handleBuyModule(k)}
-                    />
+                  <div className="min-h-0 flex-1">
+                    {isPdfUnlocked(activePdf, progress.unlockedModules) ? (
+                      <PdfReaderTab
+                        kind={activePdf}
+                        title={activePdf === 'practical' ? 'COA Practical Book' : 'COA Theory Book'}
+                        pdfUrl={activePdf === 'practical' ? './pdfs/coa_practical.pdf' : './pdfs/coa_theory.pdf'}
+                        dropPathHint={activePdf === 'practical' ? 'public/pdfs/coa_practical.pdf' : 'public/pdfs/coa_theory.pdf'}
+                        initialPage={progress.pdfPages[activePdf]}
+                        onPageChange={(p) => setProgress(savePdfPage(activePdf, p))}
+                        registerBackHandler={registerBackHandler}
+                      />
+                    ) : (
+                      <div className="flex min-h-full items-center justify-center p-4">
+                        <PaywallCard
+                          moduleKey={activePdf}
+                          busy={paymentBusyKey === activePdf}
+                          error={paymentError}
+                          onBuy={(k) => void handleBuyModule(k)}
+                        />
+                      </div>
+                    )}
                   </div>
-                ))}
+                </div>
+              ) : (
+                <>
+                  {activeTab === 'home' && (
+                    <HomeDashboard
+                      manifest={manifest}
+                      progress={progress}
+                      onStartQuiz={(e) => handleStartQuiz(e, false)}
+                      onStartWeakestUnit={handleStartWeakestUnit}
+                      onRetryMistakes={handleRetryMistakes}
+                      onOpenQuizzesSection={handleOpenSection}
+                      onNavigateTab={setActiveTab}
+                      onOpenPdf={handleOpenPdf}
+                    />
+                  )}
 
-              {activeTab === 'profile' && (
-                <ProfileTab
-                  manifest={manifest}
-                  progress={progress}
-                  paymentBusyKey={paymentBusyKey}
-                  paymentError={paymentError}
-                  paymentMessage={paymentMessage}
-                  onSaveProfile={handleSaveProfile}
-                  onMergeCloudScores={handleMergeCloudScores}
-                  onUpdateUnlockedModules={handleUpdateUnlockedModules}
-                  onBuyModule={(k) => void handleBuyModule(k)}
-                  onVerifyPendingPayment={() => void verifyPendingPayment(false)}
-                  onNavigateTab={setActiveTab}
-                />
+                  {activeTab === 'quizzes' && (
+                    <QuizzesTab
+                      manifest={manifest}
+                      progress={progress}
+                      initialSection={initialQuizSection}
+                      onClearInitialSection={() => setInitialQuizSection(null)}
+                      onStartQuiz={handleStartQuiz}
+                      onRequestUnlockQuiz={() => {
+                        setPaymentError(null);
+                        setQuizPaywallOpen(true);
+                      }}
+                    />
+                  )}
+
+                  {activeTab === 'courses' && (
+                    <MyCoursesTab
+                      progress={progress}
+                      paymentBusyKey={paymentBusyKey}
+                      paymentError={paymentError}
+                      paymentMessage={paymentMessage}
+                      onBuyModule={(k) => void handleBuyModule(k)}
+                      onVerifyPendingPayment={() => void verifyPendingPayment(false)}
+                      onOpenPdf={handleOpenPdf}
+                      onOpenQuizzes={() => setActiveTab('quizzes')}
+                    />
+                  )}
+
+                  {activeTab === 'performance' && (
+                    <PerformanceTab
+                      manifest={manifest}
+                      progress={progress}
+                      onStartWeakestUnit={handleStartWeakestUnit}
+                      onRetryMistakes={handleRetryMistakes}
+                    />
+                  )}
+
+                  {activeTab === 'profile' && (
+                    <ProfileTab
+                      progress={progress}
+                      onSaveProfile={handleSaveProfile}
+                      onMergeCloudScores={handleMergeCloudScores}
+                      onUpdateUnlockedModules={handleUpdateUnlockedModules}
+                    />
+                  )}
+                </>
               )}
             </main>
 
-            <BottomNav active={activeTab} onChange={setActiveTab} />
+            {!activePdf && <BottomNav active={activeTab} onChange={setActiveTab} />}
           </>
         )}
 

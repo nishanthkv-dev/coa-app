@@ -15,7 +15,7 @@ import {
   TrendingUp,
   Trophy,
 } from 'lucide-react';
-import type { AppTab, BankManifest, QuizEntry, StoredProgress } from '../types/coa';
+import type { AppTab, BankManifest, PdfViewerKind, QuizEntry, StoredProgress } from '../types/coa';
 import { UNIT_SHORT_NAMES } from '../types/coa';
 import { getUnitInsights } from '../lib/storage';
 
@@ -27,6 +27,7 @@ interface HomeDashboardProps {
   onRetryMistakes: () => void;
   onOpenQuizzesSection: (section: 'units' | 'pyq' | 'govt_model' | 'model_tests') => void;
   onNavigateTab: (tab: AppTab) => void;
+  onOpenPdf: (kind: PdfViewerKind) => void;
 }
 
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({
@@ -36,7 +37,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   onStartWeakestUnit,
   onRetryMistakes,
   onOpenQuizzesSection,
-  onNavigateTab,
+  onOpenPdf,
 }) => {
   const allQuizzes = [
     ...manifest.modules.units,
@@ -238,7 +239,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           {progress.lastPdfTab && (
             <button
               type="button"
-              onClick={() => onNavigateTab(progress.lastPdfTab!)}
+              onClick={() => onOpenPdf(progress.lastPdfTab!)}
               className="flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-xs active:bg-slate-50"
             >
               <div className="flex items-center gap-3">

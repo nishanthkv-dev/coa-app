@@ -26,6 +26,9 @@ const DEFAULT_PROGRESS: StoredProgress = {
   profile: null,
   unlockedModules: DEFAULT_UNLOCKED,
   pendingPayment: null,
+  studySeconds: 0,
+  totalCorrectCount: 0,
+  totalWrongCount: 0,
 };
 
 function todayKey(): string {
@@ -62,6 +65,9 @@ export function readProgress(): StoredProgress {
         quiz: Boolean(parsed.unlockedModules?.quiz),
       },
       pendingPayment: parsed.pendingPayment ?? null,
+      studySeconds: Number(parsed.studySeconds ?? 0) || 0,
+      totalCorrectCount: Number(parsed.totalCorrectCount ?? 0) || 0,
+      totalWrongCount: Number(parsed.totalWrongCount ?? 0) || 0,
     };
   } catch {
     return DEFAULT_PROGRESS;
@@ -148,6 +154,9 @@ export function recordAttempt(attempt: QuizAttempt): StoredProgress {
     mistakes: nextMistakes,
     streak: advanceStreak(cur.streak),
     recentAttempt: attempt.quiz_id === 'MISTAKE-DRILL' ? cur.recentAttempt : attempt,
+    studySeconds: (cur.studySeconds || 0) + Math.max(0, attempt.duration_seconds || 0),
+    totalCorrectCount: (cur.totalCorrectCount || 0) + (attempt.correct_question_ids?.length ?? 0),
+    totalWrongCount: (cur.totalWrongCount || 0) + (attempt.wrong_question_ids?.length ?? 0),
   };
   writeProgress(next);
   return next;
@@ -212,6 +221,24 @@ export function savePendingPayment(pending: PendingPaymentRef | null): StoredPro
   const next: StoredProgress = { ...cur, pendingPayment: pending };
   writeProgress(next);
   return next;
+}
+
+export function addStudySeconds(seconds: number): StoredProgress {
+  const cur = readProgress();
+  const delta = Math.max(0, Math.round(seconds));
+  if (!delta) return cur;
+  const next: StoredProgress = { ...cur, studySeconds: (cur.studySeconds || 0) + delta };
+  writeProgress(next);
+  return next;
+}
+
+export function formatStudyTime(totalSeconds: number): string {
+  const secs = Math.max(0, Math.round(totalSeconds || 0));
+  const hrs = Math.floor(secs / 3600);
+  const mins = Math.floor((secs % 3600) / 60);
+  if (hrs > 0) return `${hrs}h ${mins}m`;
+  if (mins > 0) return `${mins}m`;
+  return `${secs}s`;
 }
 
 export function mergeCloudScores(

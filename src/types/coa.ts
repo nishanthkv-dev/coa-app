@@ -3,8 +3,9 @@ export type QuestionType = 'mcq' | 'two_statement' | 'match' | 'true_false';
 export type PlatformTag = 'ms_office' | 'open_source' | 'e_office' | 'general';
 export type Difficulty = 'easy' | 'moderate' | 'difficult';
 export type QuizMode = 'practice' | 'exam';
-export type AppTab = 'home' | 'quizzes' | 'practical' | 'theory' | 'profile';
-export type CoaModuleKey = 'practical' | 'theory' | 'quiz';
+export type AppTab = 'home' | 'quizzes' | 'courses' | 'performance' | 'profile';
+export type PdfViewerKind = 'practical' | 'theory';
+export type CoaModuleKey = 'quiz' | 'theory' | 'practical';
 
 export interface UnlockedModules {
   practical: boolean;
@@ -160,6 +161,9 @@ export interface StoredProgress {
   profile: StudentProfile | null;
   unlockedModules: UnlockedModules;
   pendingPayment: PendingPaymentRef | null;
+  studySeconds: number;
+  totalCorrectCount: number;
+  totalWrongCount: number;
 }
 
 export const UNIT_NAMES: Record<number, string> = {

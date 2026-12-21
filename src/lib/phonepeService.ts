@@ -19,31 +19,9 @@ export interface CoaModuleSpec {
   highlights: string[];
 }
 
+export const COA_MODULE_ORDER: CoaModuleKey[] = ['quiz', 'theory', 'practical'];
+
 export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = {
-  practical: {
-    key: 'practical',
-    title: 'COA Practical Book',
-    shortTitle: 'Practical Book',
-    priceInr: 99,
-    subtitle: 'Full 112-page practical exercises PDF with quick-jump & zoom',
-    highlights: [
-      'All 38 official TN DoTE practical exercises',
-      'Unit-wise quick-jump drawer & pinch-to-zoom',
-      'G.O., Letters, Excel, PPT, e-Office & Internet labs',
-    ],
-  },
-  theory: {
-    key: 'theory',
-    title: 'COA Theory Book',
-    shortTitle: 'Theory Book',
-    priceInr: 49,
-    subtitle: 'Complete COA theory e-book inside the smooth PDF reader',
-    highlights: [
-      'Complete June 2025 pattern theory notes',
-      'Units 1–7 quick-jump & offline reading',
-      'Instant access inside your Theory tab',
-    ],
-  },
   quiz: {
     key: 'quiz',
     title: 'COA Complete Quiz Pack',
@@ -55,6 +33,30 @@ export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = {
       'All 5 Feb 2026 Previous Year Papers (PYQ)',
       'All 7 Govt Model Sets & 5 Full-Syllabus Model Tests',
       'Full Answer Explanations, Mistake Bank & Unlimited Retakes',
+    ],
+  },
+  theory: {
+    key: 'theory',
+    title: 'COA Theory Book',
+    shortTitle: 'Theory Book',
+    priceInr: 49,
+    subtitle: 'Complete COA theory e-book inside the smooth PDF reader',
+    highlights: [
+      'Complete June 2025 pattern theory notes',
+      'Units 1–7 quick-jump & offline reading',
+      'Instant access inside your Theory reader',
+    ],
+  },
+  practical: {
+    key: 'practical',
+    title: 'COA Practical Book',
+    shortTitle: 'Practical Book',
+    priceInr: 99,
+    subtitle: 'Full 112-page practical exercises PDF with quick-jump & zoom',
+    highlights: [
+      'All 38 official TN DoTE practical exercises',
+      'Unit-wise quick-jump drawer & pinch-to-zoom',
+      'G.O., Letters, Excel, PPT, e-Office & Internet labs',
     ],
   },
 };

@@ -10,11 +10,33 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.FirebaseOptions;
 
 public class MainActivity extends BridgeActivity {
 
+    private void ensureFirebaseInitialized() {
+        try {
+            if (FirebaseApp.getApps(this).isEmpty()) {
+                FirebaseOptions options = new FirebaseOptions.Builder()
+                    .setProjectId("typingthalaiva")
+                    .setApplicationId("1:1063058977311:web:726136ce2335c16acc5b2a")
+                    .setApiKey("AIzaSyD3YiNnU5KESSmxD6L7dwh2lN6dwG7lgis")
+                    .setStorageBucket("typingthalaiva.firebasestorage.app")
+                    .setGcmSenderId("1063058977311")
+                    .build();
+                FirebaseApp.initializeApp(this, options);
+            }
+        } catch (Throwable ignored) {
+            // If google-services.json provides default options, Firebase already initializes itself
+        }
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Initialize FirebaseApp BEFORE super.onCreate() so FirebaseAuthenticationPlugin.load()
+        // never throws IllegalStateException (which otherwise causes UNIMPLEMENTED on Android).
+        ensureFirebaseInitialized();
         super.onCreate(savedInstanceState);
 
         final int navyColor = Color.parseColor("#05166E");

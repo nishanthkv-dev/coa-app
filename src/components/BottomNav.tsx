@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, BookOpenCheck, FileText, BookMarked, UserCircle2 } from 'lucide-react';
+import { Home, BookOpenCheck, ShoppingBag, BarChart3, UserCircle2 } from 'lucide-react';
 import type { AppTab } from '../types/coa';
 
 interface BottomNavProps {
@@ -10,8 +10,8 @@ interface BottomNavProps {
 const TABS: { id: AppTab; label: string; Icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'home', label: 'Home', Icon: Home },
   { id: 'quizzes', label: 'Quizzes', Icon: BookOpenCheck },
-  { id: 'practical', label: 'Practical', Icon: FileText },
-  { id: 'theory', label: 'Theory', Icon: BookMarked },
+  { id: 'courses', label: 'Courses', Icon: ShoppingBag },
+  { id: 'performance', label: 'Stats', Icon: BarChart3 },
   { id: 'profile', label: 'Profile', Icon: UserCircle2 },
 ];
 
