@@ -72,8 +72,28 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
       setAreaName(merged.areaName);
       setMobileNumber(merged.mobileNumber);
       onSaveProfile(merged);
-      if (cloud?.bestScores) onMergeCloudScores(cloud.bestScores);
-      setMessage('Signed in with Google. Please complete your basic details below.');
+      // Merge cloud + local progress cleanly on first login and sync back up
+      const mergedScores = { ...progress.bestScores };
+      if (cloud?.bestScores) {
+        for (const [qid, cRec] of Object.entries(cloud.bestScores)) {
+          const lRec = mergedScores[qid];
+          if (!lRec || cRec.score > lRec.score || cRec.attempts > lRec.attempts) {
+            mergedScores[qid] = {
+              ...lRec,
+              ...cRec,
+              score: Math.max(cRec.score, lRec?.score ?? 0),
+              lastAnswers: lRec?.lastAnswers ?? cRec.lastAnswers,
+            };
+          }
+        }
+        onMergeCloudScores(cloud.bestScores);
+      }
+      const synced = await syncCoaProfileToCloud(merged, mergedScores);
+      setMessage(
+        synced
+          ? 'Signed in with Google and synced your progress to cloud!'
+          : 'Signed in with Google! Please complete your basic details below.',
+      );
     } catch (err) {
       setError(
         err instanceof Error

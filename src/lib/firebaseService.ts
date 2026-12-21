@@ -1,17 +1,13 @@
 /**
- * Google Authentication & Cloud Sync service for COA Prep
- * Mirrors the Typing Thalaiva Firebase project (`typingthalaiva`) while storing
- * ALL COA records in a separate Firestore collection (`coa_students`).
+ * Native Google Authentication & Cloud Sync service for COA Prep
+ * Uses `@capacitor-firebase/authentication` on Android/iOS (zero WebView
+ * `403: disallowed_useragent` block) and Firebase Auth popup on Web/PWA.
  *
- * Android Safety:
- * - On native Android/iOS, checks for the native `FirebaseAuthentication` plugin
- *   (matching Typing Thalaiva's `@capacitor-firebase/authentication` pattern).
- * - NEVER opens a WebView `signInWithPopup` on native Android (which Google blocks
- *   with `403: disallowed_useragent`).
- * - Handles missing Firestore `coa_students` rules or offline states gracefully
- *   with zero crashes or unhandled promise rejections.
+ * Stores ALL COA student profiles & quiz progress in a separate Firestore
+ * collection (`coa_students/{uid}`) so it never collides with typing app data.
  */
 import { Capacitor } from '@capacitor/core';
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import {
   getAuth,
@@ -46,32 +42,6 @@ let app: FirebaseApp | null = null;
 let auth: Auth | null = null;
 let db: Firestore | null = null;
 
-interface NativeFirebaseAuthPlugin {
-  signInWithGoogle: (opts?: { scopes?: string[] }) => Promise<{
-    user?: { uid?: string; displayName?: string; email?: string; photoUrl?: string };
-    credential?: { idToken?: string };
-  }>;
-  getIdToken?: (opts?: { forceRefresh?: boolean }) => Promise<{ token?: string }>;
-  signOut?: () => Promise<void>;
-}
-
-function getNativeAuthPlugin(): NativeFirebaseAuthPlugin | null {
-  try {
-    if (!Capacitor.isNativePlatform()) return null;
-    const w = window as unknown as {
-      Capacitor?: { Plugins?: { FirebaseAuthentication?: NativeFirebaseAuthPlugin } };
-    };
-    const plugin = w.Capacitor?.Plugins?.FirebaseAuthentication;
-    return plugin && typeof plugin.signInWithGoogle === 'function' ? plugin : null;
-  } catch {
-    return null;
-  }
-}
-
-export function isNativeGoogleAuthAvailable(): boolean {
-  return !Capacitor.isNativePlatform() || getNativeAuthPlugin() !== null;
-}
-
 function ensureFirebase(): { auth: Auth; db: Firestore } {
   if (!app) {
     app = getApps().length ? getApps()[0] : initializeApp(FIREBASE_CONFIG);
@@ -82,51 +52,58 @@ function ensureFirebase(): { auth: Auth; db: Firestore } {
 }
 
 export async function signInWithGoogleCoa(): Promise<StudentProfile> {
-  // 1. Native Android / iOS Capacitor flow (no WebView 403 disallowed_useragent)
+  // 1. Native Android / iOS Capacitor Google Sign-In via @capacitor-firebase/authentication
   if (Capacitor.isNativePlatform()) {
-    const plugin = getNativeAuthPlugin();
-    if (!plugin) {
-      throw new Error(
-        'Native Google Sign-In requires google-services.json for com.typingthalaiva.coaprep in this APK. Please save your Name, Email, Area & Mobile below to continue.',
-      );
-    }
-
     let nativeRes;
     try {
-      nativeRes = await plugin.signInWithGoogle({ scopes: ['profile', 'email'] });
+      nativeRes = await FirebaseAuthentication.signInWithGoogle({
+        scopes: ['profile', 'email'],
+      });
     } catch (nativeErr) {
-      const msg = String((nativeErr as { message?: string; code?: string })?.message ?? '');
-      if (/cancel|12501/i.test(msg)) throw new Error('Google Sign-In was cancelled.');
-      if (/10|developer|12500|sha/i.test(msg)) {
-        throw new Error('Google Sign-In configuration mismatch (SHA-1/OAuth). Please save details below.');
+      const msg = String(
+        (nativeErr as { message?: string; code?: string })?.message ??
+          (nativeErr as { code?: string })?.code ??
+          '',
+      );
+      if (/cancel|12501/i.test(msg)) {
+        throw new Error('Google Sign-In was cancelled.');
+      }
+      if (/10|developer|12500|sha|google-services/i.test(msg)) {
+        throw new Error(
+          'Google Sign-In needs google-services.json and the APK SHA-1 added in Firebase Console for com.typingthalaiva.coaprep. You can save your details below meanwhile.',
+        );
       }
       if (/network|7\b/i.test(msg)) {
-        throw new Error('Network error during Google Sign-In. Check your internet connection.');
+        throw new Error('Network error during Google Sign-In. Please check your internet connection.');
       }
-      throw new Error('Google Sign-In could not be completed on this device.');
+      throw new Error(
+        'Google Sign-In could not be completed on this device. Please save your details below.',
+      );
     }
 
     if (!nativeRes?.user?.uid) {
       throw new Error('Google Sign-In was cancelled.');
     }
 
+    // Exchange Google ID token for a Firebase Web SDK session (needed for Firestore rules checking request.auth.uid)
     let idToken: string | null = null;
-    try {
-      const tokenRes = await plugin.getIdToken?.({ forceRefresh: true });
-      idToken = tokenRes?.token ?? null;
-    } catch {
-      idToken = null;
-    }
-
     const googleIdToken = nativeRes.credential?.idToken ?? null;
-    if (!idToken && googleIdToken) {
+    if (googleIdToken) {
       try {
         const { auth: fbAuth } = ensureFirebase();
         const cred = GoogleAuthProvider.credential(googleIdToken);
         const fbRes = await signInWithCredential(fbAuth, cred);
         idToken = await fbRes.user.getIdToken(true);
       } catch {
-        // Non-fatal; continue with native user info
+        // Non-fatal fallback
+      }
+    }
+    if (!idToken) {
+      try {
+        const tokenRes = await FirebaseAuthentication.getIdToken({ forceRefresh: true });
+        idToken = tokenRes?.token ?? null;
+      } catch {
+        idToken = null;
       }
     }
 
@@ -205,11 +182,12 @@ export async function signInWithGoogleCoa(): Promise<StudentProfile> {
 }
 
 export async function signOutCoa(): Promise<void> {
-  try {
-    const plugin = getNativeAuthPlugin();
-    if (plugin?.signOut) await plugin.signOut();
-  } catch {
-    // Ignore
+  if (Capacitor.isNativePlatform()) {
+    try {
+      await FirebaseAuthentication.signOut();
+    } catch {
+      // Ignore
+    }
   }
   try {
     const { auth: fbAuth } = ensureFirebase();
@@ -256,7 +234,7 @@ export async function syncCoaProfileToCloud(
     );
     return true;
   } catch {
-    // Gracefully fall back to localStorage if Firestore rules for `coa_students` aren't enabled yet
+    // Gracefully fall back to localStorage if Firestore rules aren't deployed yet
     return false;
   }
 }
