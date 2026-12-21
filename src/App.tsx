@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
-import { Loader2, AlertCircle } from 'lucide-react';
+import { Loader2, AlertCircle, UserCircle2 } from 'lucide-react';
 import type {
   AppTab,
   BankManifest,
@@ -134,11 +134,13 @@ export const App: React.FC = () => {
       .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load study content.'));
   }, []);
 
-  const verifyPendingPayment = async (quiet = false) => {
+  const verifyPendingPayment = async (quiet = false, overrideTxnId?: string, overrideModuleKey?: CoaModuleKey) => {
     const latest = readProgress();
-    if (!latest.pendingPayment?.txnId) return;
+    const txnId = overrideTxnId || latest.pendingPayment?.txnId;
+    const modKey = overrideModuleKey || latest.pendingPayment?.moduleKey;
+    if (!txnId) return;
     try {
-      const res = await checkCoaPaymentStatus(latest.pendingPayment.txnId);
+      const res = await checkCoaPaymentStatus(txnId);
       if (res.unlockedModules) {
         setProgress(saveUnlockedModules(res.unlockedModules, true));
       }
@@ -147,10 +149,13 @@ export const App: React.FC = () => {
         setQuizPaywallOpen(false);
         setPaymentError(null);
         setPaymentMessage('Payment verified! Your course module is now unlocked.');
+        if (modKey === 'practical') setActiveTab('practical');
+        else if (modKey === 'theory') setActiveTab('theory');
+        else if (modKey === 'quiz') setActiveTab('quizzes');
       } else if (res.payment?.status === 'FAILED') {
         setProgress(savePendingPayment(null));
         if (!quiet) {
-          setPaymentError(res.message || 'Payment was cancelled or failed. Please try again.');
+          setPaymentError(res.message || 'Payment was cancelled or failed — no amount was charged.');
         }
       } else if (!quiet) {
         setPaymentMessage(
@@ -163,7 +168,7 @@ export const App: React.FC = () => {
     }
   };
 
-  // Auto-check pending payment and cloud unlocks when returning to the app
+  // Auto-check pending payment, deep links (coaprep://payment-return) & cloud unlocks
   useEffect(() => {
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
@@ -171,11 +176,45 @@ export const App: React.FC = () => {
       }
     };
     document.addEventListener('visibilitychange', onVisible);
-    let subPromise: Promise<{ remove: () => Promise<void> }> | null = null;
+    let stateSubPromise: Promise<{ remove: () => Promise<void> }> | null = null;
+    let urlSubPromise: Promise<{ remove: () => Promise<void> }> | null = null;
+
     if (Capacitor.isNativePlatform()) {
-      subPromise = CapApp.addListener('appStateChange', ({ isActive }) => {
+      stateSubPromise = CapApp.addListener('appStateChange', ({ isActive }) => {
         if (isActive) {
           void verifyPendingPayment(true);
+        }
+      });
+      urlSubPromise = CapApp.addListener('appUrlOpen', ({ url }) => {
+        try {
+          if (!url || !url.startsWith('coaprep://payment-return')) return;
+          const parsed = new URL(url);
+          const txnId = (parsed.searchParams.get('txnId') || '').trim();
+          const modParam = (parsed.searchParams.get('moduleKey') || '').trim().toLowerCase();
+          const modKey =
+            modParam === 'practical' || modParam === 'theory' || modParam === 'quiz'
+              ? (modParam as CoaModuleKey)
+              : undefined;
+          const statusParam = (parsed.searchParams.get('status') || '').trim().toUpperCase();
+          if (statusParam === 'CANCELLED' || statusParam === 'FAILED') {
+            setProgress(savePendingPayment(null));
+            setPaymentError('Payment was cancelled — no amount was charged. You can try again anytime.');
+            return;
+          }
+          if (txnId) {
+            void verifyPendingPayment(false, txnId, modKey);
+          } else {
+            void verifyPendingPayment(false);
+          }
+          if (progress.profile?.uid) {
+            void pullCoaCloudData(progress.profile.uid).then((cloud) => {
+              if (cloud?.unlockedModules) {
+                setProgress(saveUnlockedModules(cloud.unlockedModules, true));
+              }
+            });
+          }
+        } catch {
+          // Ignore malformed external deep link
         }
       });
     }
@@ -189,7 +228,8 @@ export const App: React.FC = () => {
     }
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
-      if (subPromise) void subPromise.then((h) => h.remove()).catch(() => undefined);
+      if (stateSubPromise) void stateSubPromise.then((h) => h.remove()).catch(() => undefined);
+      if (urlSubPromise) void urlSubPromise.then((h) => h.remove()).catch(() => undefined);
     };
   }, [progress.profile?.uid]);
 
@@ -345,11 +385,13 @@ export const App: React.FC = () => {
     setProgress(mergeCloudScores(scores));
   };
 
-  const showBrandHeader = !activePdf;
+  const showBrandHeader =
+    !activePdf && activeTab !== 'practical' && activeTab !== 'theory';
 
   const handleOpenPdf = (kind: PdfViewerKind) => {
     setPaymentError(null);
-    setActivePdf(kind);
+    setActivePdf(null);
+    setActiveTab(kind);
   };
 
   return (
@@ -425,6 +467,26 @@ export const App: React.FC = () => {
                     </div>
                   </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('profile')}
+                  aria-label="Open Student Profile"
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 transition-all active:scale-95 ${
+                    activeTab === 'profile'
+                      ? 'border-amber-300 bg-white/25'
+                      : 'border-white/30 bg-white/15'
+                  }`}
+                >
+                  {progress.profile?.photoUrl ? (
+                    <img
+                      src={progress.profile.photoUrl}
+                      alt="Profile"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <UserCircle2 className="h-5 w-5 text-white" />
+                  )}
+                </button>
               </header>
             )}
 
@@ -495,6 +557,50 @@ export const App: React.FC = () => {
                       }}
                     />
                   )}
+
+                  {activeTab === 'practical' &&
+                    (isPdfUnlocked('practical', progress.unlockedModules) ? (
+                      <PdfReaderTab
+                        kind="practical"
+                        title="COA Practical Book"
+                        pdfUrl="./pdfs/coa_practical.pdf"
+                        dropPathHint="public/pdfs/coa_practical.pdf"
+                        initialPage={progress.pdfPages.practical}
+                        onPageChange={(p) => setProgress(savePdfPage('practical', p))}
+                        registerBackHandler={registerBackHandler}
+                      />
+                    ) : (
+                      <div className="flex min-h-full items-center justify-center p-4">
+                        <PaywallCard
+                          moduleKey="practical"
+                          busy={paymentBusyKey === 'practical'}
+                          error={paymentError}
+                          onBuy={(k) => void handleBuyModule(k)}
+                        />
+                      </div>
+                    ))}
+
+                  {activeTab === 'theory' &&
+                    (isPdfUnlocked('theory', progress.unlockedModules) ? (
+                      <PdfReaderTab
+                        kind="theory"
+                        title="COA Theory Book"
+                        pdfUrl="./pdfs/coa_theory.pdf"
+                        dropPathHint="public/pdfs/coa_theory.pdf"
+                        initialPage={progress.pdfPages.theory}
+                        onPageChange={(p) => setProgress(savePdfPage('theory', p))}
+                        registerBackHandler={registerBackHandler}
+                      />
+                    ) : (
+                      <div className="flex min-h-full items-center justify-center p-4">
+                        <PaywallCard
+                          moduleKey="theory"
+                          busy={paymentBusyKey === 'theory'}
+                          error={paymentError}
+                          onBuy={(k) => void handleBuyModule(k)}
+                        />
+                      </div>
+                    ))}
 
                   {activeTab === 'courses' && (
                     <MyCoursesTab

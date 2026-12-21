@@ -72,9 +72,9 @@ export async function signInWithGoogleCoa(): Promise<StudentProfile> {
       if (/cancel|12501/i.test(rawMsg)) {
         throw new Error(`Google Sign-In was cancelled.${codeStr}`);
       }
-      if (/10|developer|12500|sha|google-services|default_web_client_id/i.test(rawMsg)) {
+      if (/reauth|\[16\]|10|developer|12500|sha|google-services|default_web_client_id|CREDENTIAL_NOT_AVAILABLE/i.test(rawMsg)) {
         throw new Error(
-          `Google Sign-In config error${codeStr}: ${rawMsg}. Verify google-services.json & debug SHA-1 are added in Firebase Console for com.typingthalaiva.coaprep.`,
+          `Google Sign-In setup needed${codeStr}: ${rawMsg}. Add debug SHA-1 (B1:44:84:40:63:63:73:BB:7C:9B:11:4B:A0:2D:13:E2:30:C4:73:3D) & google-services.json in Firebase Console for com.typingthalaiva.coaprep.`,
         );
       }
       throw new Error(`Google Sign-In failed${codeStr}: ${rawMsg}`);

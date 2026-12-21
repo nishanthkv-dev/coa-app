@@ -3,7 +3,7 @@ export type QuestionType = 'mcq' | 'two_statement' | 'match' | 'true_false';
 export type PlatformTag = 'ms_office' | 'open_source' | 'e_office' | 'general';
 export type Difficulty = 'easy' | 'moderate' | 'difficult';
 export type QuizMode = 'practice' | 'exam';
-export type AppTab = 'home' | 'quizzes' | 'courses' | 'performance' | 'profile';
+export type AppTab = 'home' | 'quizzes' | 'practical' | 'theory' | 'courses' | 'performance' | 'profile';
 export type PdfViewerKind = 'practical' | 'theory';
 export type CoaModuleKey = 'quiz' | 'theory' | 'practical';
 
