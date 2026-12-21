@@ -1,0 +1,8 @@
+{
+  "appId": "com.typingthalaiva.coaprep",
+  "appName": "COA Prep",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}

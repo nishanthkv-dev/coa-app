@@ -1,0 +1,23 @@
+# Dependencies & build output
+node_modules/
+dist/
+tsconfig.tsbuildinfo
+
+# Duplicate root PDFs (canonical copies are tracked under public/pdfs/)
+/COA_2025_E-Notes.pdf
+/COA_Practical.pdf
+
+# Capacitor / Android local build caches
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+android/app/src/main/assets/public/
+.gradle/
+
+# Logs & OS junk
+*.log
+.DS_Store
+Thumbs.db
+.env
+.env.local

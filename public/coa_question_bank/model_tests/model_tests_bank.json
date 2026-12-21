@@ -1,0 +1,4510 @@
+{
+  "bank_name": "TN DoTE COA (June 2025 Pattern) — 5 Full-Syllabus Model Test Papers (MT-01 to MT-05)",
+  "schema_ref": "../02_question_schema.json",
+  "blueprint_ref": "../01_syllabus_blueprint.json",
+  "total_papers": 5,
+  "total_questions": 200,
+  "total_marks": 250,
+  "questions": [
+    {
+      "id": "MOCK-01-MCQ-01",
+      "unit": "U1",
+      "subtopic": "U1_S2_memory",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U1-MCQ-01",
+      "question_text": "EEPROM is a type of:",
+      "correct_answer": "d",
+      "explanation": "EEPROM (Electrically Erasable Programmable ROM) is non-volatile memory that retains data without power.",
+      "options": {
+        "a": "RAM",
+        "b": "Cache memory",
+        "c": "Secondary storage",
+        "d": "Non-volatile memory"
+      },
+      "question_number": 1
+    },
+    {
+      "id": "MOCK-01-MCQ-02",
+      "unit": "U6",
+      "subtopic": "U6_S1_intro_roles_ui",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "e_office",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U6-MCQ-01",
+      "question_text": "The Inbox in e-Office displays:",
+      "correct_answer": "c",
+      "explanation": "The e-Office Inbox lists active files and receipts currently marked or assigned to the logged-in user.",
+      "options": {
+        "a": "Templates",
+        "b": "Closed files",
+        "c": "Files marked to the user",
+        "d": "Archived records"
+      },
+      "question_number": 2
+    },
+    {
+      "id": "MOCK-01-MCQ-03",
+      "unit": "U1",
+      "subtopic": "U1_S1_intro_history_types",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "Which computer generation shifted from transistors to silicon Integrated Circuits (ICs)?",
+      "options": {
+        "a": "Second",
+        "b": "Third",
+        "c": "Fourth",
+        "d": "First"
+      },
+      "correct_answer": "b",
+      "explanation": "Third-generation systems replaced discrete transistors with silicon ICs.",
+      "question_number": 3
+    },
+    {
+      "id": "MOCK-01-MCQ-04",
+      "unit": "U2",
+      "subtopic": "U2_S5_linux_commands",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "open_source",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "Which Linux command removes an empty directory only?",
+      "options": {
+        "a": "cp",
+        "b": "mkdir",
+        "c": "rmdir",
+        "d": "pwd"
+      },
+      "correct_answer": "c",
+      "explanation": "rmdir deletes empty directories; rm -r removes directories with contents.",
+      "question_number": 4
+    },
+    {
+      "id": "MOCK-01-MCQ-05",
+      "unit": "U3",
+      "subtopic": "U3_S2_formatting_page_style",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "Which MS Word shortcut aligns a paragraph flush along the left margin?",
+      "options": {
+        "a": "Ctrl + L",
+        "b": "Ctrl + R",
+        "c": "Ctrl + E",
+        "d": "Ctrl + J"
+      },
+      "correct_answer": "a",
+      "explanation": "Ctrl+L left-aligns text; Ctrl+E centers and Ctrl+R right-aligns.",
+      "question_number": 5
+    },
+    {
+      "id": "MOCK-01-MCQ-06",
+      "unit": "U4",
+      "subtopic": "U4_S2_formulas_functions",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "What result does =MAX(12, 45, 7, 29) return in Excel or Calc?",
+      "options": {
+        "a": "7",
+        "b": "23.25",
+        "c": "29",
+        "d": "45"
+      },
+      "correct_answer": "d",
+      "explanation": "MAX returns the highest numeric argument inside the list or range.",
+      "question_number": 6
+    },
+    {
+      "id": "MOCK-01-MCQ-07",
+      "unit": "U5",
+      "subtopic": "U5_S2_graphics_ink_media",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "Which ribbon command lets you draw arrows, callouts, and rectangles on a PowerPoint slide?",
+      "options": {
+        "a": "Shapes",
+        "b": "Footnotes",
+        "c": "Sort",
+        "d": "Filter"
+      },
+      "correct_answer": "a",
+      "explanation": "Insert → Shapes provides vector polygons, arrows, stars, and callout boxes.",
+      "question_number": 7
+    },
+    {
+      "id": "MOCK-01-MCQ-08",
+      "unit": "U6",
+      "subtopic": "U6_S3_noting_draft_referencing",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "e_office",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "Which e-Office note type is locked as part of the permanent official file record once confirmed?",
+      "options": {
+        "a": "Yellow Note",
+        "b": "Green Note",
+        "c": "Sticky Note",
+        "d": "Temp Note"
+      },
+      "correct_answer": "b",
+      "explanation": "Confirmed Green Notes form the immutable official noting trail.",
+      "question_number": 8
+    },
+    {
+      "id": "MOCK-01-MCQ-09",
+      "unit": "U7",
+      "subtopic": "U7_S3_search_email_web_apps",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "Which email folder normally holds messages temporarily suspected of being unsolicited bulk mail?",
+      "options": {
+        "a": "Sent",
+        "b": "Drafts",
+        "c": "Spam / Junk",
+        "d": "Contacts"
+      },
+      "correct_answer": "c",
+      "explanation": "Spam filters isolate suspicious or bulk promotional emails outside the Inbox.",
+      "question_number": 9
+    },
+    {
+      "id": "MOCK-01-MCQ-10",
+      "unit": "U3",
+      "subtopic": "U3_S5_open_source_writer",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "open_source",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "In LibreOffice Writer, the default menu path for inserting a manual page break is:",
+      "options": {
+        "a": "Insert → Page Break",
+        "b": "View → Zoom",
+        "c": "Help → About",
+        "d": "Tools → Options"
+      },
+      "correct_answer": "a",
+      "explanation": "Insert → Page Break (or Ctrl+Enter) starts the next content on a fresh page.",
+      "question_number": 10
+    },
+    {
+      "id": "MOCK-01-2S-01",
+      "unit": "U2",
+      "subtopic": "U2_S5_linux_commands",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "open_source",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U2-2S-01",
+      "question_text": "Consider the following statements:",
+      "correct_answer": "a",
+      "explanation": "passwd updates passwords; kill is the Linux command used to terminate processes.",
+      "statements": {
+        "I": "The passwd command allows a user to change their password.",
+        "II": "The passwd command is used to terminate processes."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "question_number": 11
+    },
+    {
+      "id": "MOCK-01-2S-02",
+      "unit": "U5",
+      "subtopic": "U5_S2_graphics_ink_media",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "ms_office",
+      "difficulty": "moderate",
+      "source_tag": "govt_model:GOVT-U5-2S-01",
+      "question_text": "Consider the following statements:",
+      "correct_answer": "c",
+      "explanation": "Embedded Excel objects run real spreadsheet formulas inside slides, and Table Design controls style options.",
+      "statements": {
+        "I": "Embedding an Excel spreadsheet allows performing formulas inside PowerPoint.",
+        "II": "The Table Design tab provides style options like header row and banded columns."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "question_number": 12
+    },
+    {
+      "id": "MOCK-01-2S-03",
+      "unit": "U1",
+      "subtopic": "U1_S4_io_ports_setup",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "A flatbed scanner converts printed documents into digital images.",
+        "II": "A plotter is an input device that reads bar codes."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "a",
+      "explanation": "Scanners are input devices; plotters are large-format output devices.",
+      "question_number": 13
+    },
+    {
+      "id": "MOCK-01-2S-04",
+      "unit": "U2",
+      "subtopic": "U2_S2_windows_admin_desktop",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "ms_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "Dragging a file onto the Recycle Bin icon removes it from the folder until restored or purged.",
+        "II": "The System Tray displays the system clock and notification icons."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "c",
+      "explanation": "Both statements accurately describe standard Windows desktop components.",
+      "question_number": 14
+    },
+    {
+      "id": "MOCK-01-2S-05",
+      "unit": "U3",
+      "subtopic": "U3_S4_tools_security_printing",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "general",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "A Word Wizard guides users interactively step by step.",
+        "II": "Mail Merge can send identical notices to only one recipient ever."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "a",
+      "explanation": "Wizards assist step by step; Mail Merge is specifically built for bulk multi-recipient mailings.",
+      "question_number": 15
+    },
+    {
+      "id": "MOCK-01-2S-06",
+      "unit": "U4",
+      "subtopic": "U4_S5_open_source_calc",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "open_source",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "OpenOffice Calc can save spreadsheets natively as .ods files.",
+        "II": "OpenOffice Calc cannot perform subtraction or division."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "a",
+      "explanation": "OpenOffice Calc uses .ods natively and supports full arithmetic formulas and functions.",
+      "question_number": 16
+    },
+    {
+      "id": "MOCK-01-2S-07",
+      "unit": "U5",
+      "subtopic": "U5_S3_effects_printing_viewer",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "ms_office",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "Handouts can print 2, 4, 6, or 9 slide thumbnails per sheet.",
+        "II": "Hiding a slide deletes it permanently from the deck."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "a",
+      "explanation": "Handouts save paper via multi-slide sheets; hidden slides stay safely inside the file.",
+      "question_number": 17
+    },
+    {
+      "id": "MOCK-01-2S-08",
+      "unit": "U6",
+      "subtopic": "U6_S2_receipts_file_creation",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "e_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "In e-Office, physical inward letters are scanned and diarized as Receipts.",
+        "II": "Every newly created e-File receives a unique File Number."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "c",
+      "explanation": "Both steps enable structured tracking of official correspondence.",
+      "question_number": 18
+    },
+    {
+      "id": "MOCK-01-2S-09",
+      "unit": "U7",
+      "subtopic": "U7_S2_internet_web_browsers",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "Plain http:// URLs encrypt all user passwords automatically.",
+        "II": "Web browsers display websites written in HTML."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "b",
+      "explanation": "HTTP sends traffic unencrypted (HTTPS encrypts it); browsers interpret HTML.",
+      "question_number": 19
+    },
+    {
+      "id": "MOCK-01-2S-10",
+      "unit": "U2",
+      "subtopic": "U2_S4_linux_admin",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "open_source",
+      "difficulty": "difficult",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "Linux usernames and filenames ignore letter case completely.",
+        "II": "In Linux, the root account holds unrestricted administrative privileges."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "b",
+      "explanation": "Linux IS case-sensitive, and 'root' is the superuser administrator account.",
+      "question_number": 20
+    },
+    {
+      "id": "MOCK-01-M-01",
+      "unit": "U1",
+      "subtopic": "U1_S3_cpu_components",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U1-M-01",
+      "question_text": "Match the following: CPU",
+      "correct_answer": "a",
+      "explanation": "The CPU executes instructions and coordinates system operations.",
+      "match_block_id": "MOCK-01-MATCH10",
+      "match_pair": {
+        "left": "CPU",
+        "right_key": "a",
+        "right_text": "Brain of the computer"
+      },
+      "question_number": 21
+    },
+    {
+      "id": "MOCK-01-M-02",
+      "unit": "U4",
+      "subtopic": "U4_S5_open_source_calc",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "open_source",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U4-M-02",
+      "question_text": "Match the following: ODS",
+      "correct_answer": "b",
+      "explanation": "OpenDocument Spreadsheet (.ods) is an open XML-based file standard.",
+      "match_block_id": "MOCK-01-MATCH10",
+      "match_pair": {
+        "left": "ODS",
+        "right_key": "b",
+        "right_text": "Open standard format"
+      },
+      "question_number": 22
+    },
+    {
+      "id": "MOCK-01-M-03",
+      "unit": "U6",
+      "subtopic": "U6_S1_intro_roles_ui",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "e_office",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U6-M-01",
+      "question_text": "Match the following: Access Control",
+      "correct_answer": "c",
+      "explanation": "Role-based access control protects confidential official records.",
+      "match_block_id": "MOCK-01-MATCH10",
+      "match_pair": {
+        "left": "Access Control",
+        "right_key": "c",
+        "right_text": "Security mechanism"
+      },
+      "question_number": 23
+    },
+    {
+      "id": "MOCK-01-M-04",
+      "unit": "U2",
+      "subtopic": "U2_S1_os_concepts_types",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "Match the following: Mobile OS",
+      "match_block_id": "MOCK-01-MATCH10",
+      "match_pair": {
+        "left": "Mobile OS",
+        "right_key": "d",
+        "right_text": "Runs on smartphones & tablets"
+      },
+      "correct_answer": "d",
+      "explanation": "Android and iOS power touch-based mobile gadgets.",
+      "question_number": 24
+    },
+    {
+      "id": "MOCK-01-M-05",
+      "unit": "U3",
+      "subtopic": "U3_S1_docs_editing",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "Match the following: Ctrl + S (Word)",
+      "match_block_id": "MOCK-01-MATCH10",
+      "match_pair": {
+        "left": "Ctrl + S (Word)",
+        "right_key": "e",
+        "right_text": "Saves current document"
+      },
+      "correct_answer": "e",
+      "explanation": "Writes open edits to storage quickly.",
+      "question_number": 25
+    },
+    {
+      "id": "MOCK-01-M-06",
+      "unit": "U4",
+      "subtopic": "U4_S4_data_tools_charts_pivot",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "Match the following: Pie Chart",
+      "match_block_id": "MOCK-01-MATCH10",
+      "match_pair": {
+        "left": "Pie Chart",
+        "right_key": "f",
+        "right_text": "Shows share of a whole"
+      },
+      "correct_answer": "f",
+      "explanation": "Displays proportional percentages adding to 100%.",
+      "question_number": 26
+    },
+    {
+      "id": "MOCK-01-M-07",
+      "unit": "U5",
+      "subtopic": "U5_S4_open_source_impress",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "open_source",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "Match the following: LibreOffice Impress",
+      "match_block_id": "MOCK-01-MATCH10",
+      "match_pair": {
+        "left": "LibreOffice Impress",
+        "right_key": "g",
+        "right_text": "Open-source slide deck app"
+      },
+      "correct_answer": "g",
+      "explanation": "Creates .odp presentations on Windows & Linux.",
+      "question_number": 27
+    },
+    {
+      "id": "MOCK-01-M-08",
+      "unit": "U6",
+      "subtopic": "U6_S4_workflow_approval_lifecycle",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "e_office",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "Match the following: Park File",
+      "match_block_id": "MOCK-01-MATCH10",
+      "match_pair": {
+        "left": "Park File",
+        "right_key": "h",
+        "right_text": "Temporary hold status"
+      },
+      "correct_answer": "h",
+      "explanation": "Pauses action on an active file without closing it.",
+      "question_number": 28
+    },
+    {
+      "id": "MOCK-01-M-09",
+      "unit": "U7",
+      "subtopic": "U7_S4_google_workspace_gadgets",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "Match the following: Google Forms",
+      "match_block_id": "MOCK-01-MATCH10",
+      "match_pair": {
+        "left": "Google Forms",
+        "right_key": "i",
+        "right_text": "Collects online survey answers"
+      },
+      "correct_answer": "i",
+      "explanation": "Feeds responses straight into Google Sheets.",
+      "question_number": 29
+    },
+    {
+      "id": "MOCK-01-M-10",
+      "unit": "U1",
+      "subtopic": "U1_S3_cpu_components",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "Match the following: NIC (Network Card)",
+      "match_block_id": "MOCK-01-MATCH10",
+      "match_pair": {
+        "left": "NIC (Network Card)",
+        "right_key": "j",
+        "right_text": "Connects PC to Ethernet LAN"
+      },
+      "correct_answer": "j",
+      "explanation": "Provides wired/wireless network interface.",
+      "question_number": 30
+    },
+    {
+      "id": "MOCK-01-TF-01",
+      "unit": "U3",
+      "subtopic": "U3_S2_formatting_page_style",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U3-TF-02",
+      "question_text": "Line spacing controls vertical space between lines within a paragraph.",
+      "correct_answer": "true",
+      "explanation": "Line spacing sets single, 1.5, double, or exact vertical gaps between lines of text.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "question_number": 31
+    },
+    {
+      "id": "MOCK-01-TF-02",
+      "unit": "U7",
+      "subtopic": "U7_S1_networks_connections",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U7-TF-01",
+      "question_text": "LAN uses wired or wireless connections.",
+      "correct_answer": "true",
+      "explanation": "LANs operate over wired Ethernet cables or wireless Wi-Fi access points.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "question_number": 32
+    },
+    {
+      "id": "MOCK-01-TF-03",
+      "unit": "U1",
+      "subtopic": "U1_S2_memory",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "A Solid State Drive (SSD) contains spinning magnetic platters just like an HDD.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "false",
+      "explanation": "SSDs use solid-state flash memory with zero moving parts.",
+      "question_number": 33
+    },
+    {
+      "id": "MOCK-01-TF-04",
+      "unit": "U2",
+      "subtopic": "U2_S3_windows_apps_shortcuts",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "The Windows Clipboard lets you copy a sentence in Notepad and paste it into WordPad.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "true",
+      "explanation": "The system Clipboard shares copied content across Windows applications.",
+      "question_number": 34
+    },
+    {
+      "id": "MOCK-01-TF-05",
+      "unit": "U3",
+      "subtopic": "U3_S3_tables_objects_structure",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "Headers and footers can display automatic page numbers in a multi-page report.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "true",
+      "explanation": "Dynamic page number fields increment automatically across pages.",
+      "question_number": 35
+    },
+    {
+      "id": "MOCK-01-TF-06",
+      "unit": "U4",
+      "subtopic": "U4_S1_basics_addressing_entry",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "In a spreadsheet, column B sits to the left of column A.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "false",
+      "explanation": "Columns progress alphabetically left-to-right: A, B, C, D...",
+      "question_number": 36
+    },
+    {
+      "id": "MOCK-01-TF-07",
+      "unit": "U5",
+      "subtopic": "U5_S1_slides_themes_formatting",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "You can change the theme colors of a PowerPoint deck from the Design tab.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "true",
+      "explanation": "Design → Themes and Variants control deck-wide colors and typography.",
+      "question_number": 37
+    },
+    {
+      "id": "MOCK-01-TF-08",
+      "unit": "U6",
+      "subtopic": "U6_S1_intro_roles_ui",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "e_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "In e-Office, official movement logs help trace which officer currently holds a file.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "true",
+      "explanation": "Real-time tracking logs sender, receiver, timestamp, and current location.",
+      "question_number": 38
+    },
+    {
+      "id": "MOCK-01-TF-09",
+      "unit": "U7",
+      "subtopic": "U7_S1_networks_connections",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "Broadband DSL uses the same phone line while still allowing voice telephone calls simultaneously.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "true",
+      "explanation": "DSL separates voice and data frequency bands over copper lines.",
+      "question_number": 39
+    },
+    {
+      "id": "MOCK-01-TF-10",
+      "unit": "U4",
+      "subtopic": "U4_S5_open_source_calc",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-01",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "open_source",
+      "difficulty": "difficult",
+      "source_tag": "FRESH_MOCK_01",
+      "question_text": "In OpenOffice Calc, formula syntax always rejects semicolons between arguments.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "false",
+      "explanation": "OpenOffice Calc natively uses semicolons (e.g., =SUM(A1;A5)) as argument separators.",
+      "question_number": 40
+    },
+    {
+      "id": "MOCK-02-MCQ-01",
+      "unit": "U2",
+      "subtopic": "U2_S5_linux_commands",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "open_source",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U2-MCQ-02",
+      "question_text": "The cp command in Linux is used to:",
+      "correct_answer": "c",
+      "explanation": "In Linux, cp copies files or directories (mv moves/renames; rm deletes).",
+      "options": {
+        "a": "Move files and directories",
+        "b": "Delete files and directories",
+        "c": "Copy files and directories",
+        "d": "Rename files and directories"
+      },
+      "question_number": 1
+    },
+    {
+      "id": "MOCK-02-MCQ-02",
+      "unit": "U4",
+      "subtopic": "U4_S5_open_source_calc",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "open_source",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U4-MCQ-04",
+      "question_text": "OpenOffice Calc files are saved with the extension:",
+      "correct_answer": "b",
+      "explanation": "OpenOffice/LibreOffice Calc uses .ods (OpenDocument Spreadsheet); .odt is Writer and .odp is Impress.",
+      "options": {
+        "a": ".xls",
+        "b": ".ods",
+        "c": ".odt",
+        "d": ".odp"
+      },
+      "question_number": 2
+    },
+    {
+      "id": "MOCK-02-MCQ-03",
+      "unit": "U1",
+      "subtopic": "U1_S3_cpu_components",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "Which internal power unit converts AC mains electricity into DC power for PC components?",
+      "options": {
+        "a": "ALU",
+        "b": "CU",
+        "c": "SMPS",
+        "d": "ROM"
+      },
+      "correct_answer": "c",
+      "explanation": "SMPS (Switched-Mode Power Supply) delivers regulated low-voltage DC rails.",
+      "question_number": 3
+    },
+    {
+      "id": "MOCK-02-MCQ-04",
+      "unit": "U2",
+      "subtopic": "U2_S1_os_concepts_types",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "An operating system inside a washing machine or microwave oven is best classified as an:",
+      "options": {
+        "a": "Embedded OS",
+        "b": "Batch OS",
+        "c": "Cloud OS",
+        "d": "Desktop OS"
+      },
+      "correct_answer": "a",
+      "explanation": "Embedded OSs run dedicated control tasks inside consumer appliances.",
+      "question_number": 4
+    },
+    {
+      "id": "MOCK-02-MCQ-05",
+      "unit": "U3",
+      "subtopic": "U3_S4_tools_security_printing",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "Which MS Word tab holds the Spelling & Grammar check command?",
+      "options": {
+        "a": "Layout",
+        "b": "Review",
+        "c": "Design",
+        "d": "Insert"
+      },
+      "correct_answer": "b",
+      "explanation": "The Review tab groups Proofing, Track Changes, and Comments.",
+      "question_number": 5
+    },
+    {
+      "id": "MOCK-02-MCQ-06",
+      "unit": "U4",
+      "subtopic": "U4_S3_formatting_visibility_security",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "Which spreadsheet feature automatically highlights cells greater than 100 in green?",
+      "options": {
+        "a": "Wrap Text",
+        "b": "Mail Merge",
+        "c": "Conditional Formatting",
+        "d": "Page Break"
+      },
+      "correct_answer": "c",
+      "explanation": "Conditional Formatting applies dynamic visual rules based on cell values.",
+      "question_number": 6
+    },
+    {
+      "id": "MOCK-02-MCQ-07",
+      "unit": "U5",
+      "subtopic": "U5_S2_graphics_ink_media",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "Which PowerPoint feature converts a rough freehand drawn oval into a neat vector shape?",
+      "options": {
+        "a": "Ink to Shape",
+        "b": "Slide Sorter",
+        "c": "Handouts",
+        "d": "Outline View"
+      },
+      "correct_answer": "a",
+      "explanation": "Draw → Ink to Shape cleans up hand-drawn strokes into standard geometry.",
+      "question_number": 7
+    },
+    {
+      "id": "MOCK-02-MCQ-08",
+      "unit": "U6",
+      "subtopic": "U6_S4_workflow_approval_lifecycle",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "e_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "In e-Office, which step records outward dispatch details after a draft is approved and signed?",
+      "options": {
+        "a": "Park File",
+        "b": "Close Volume",
+        "c": "Hashtag",
+        "d": "Dispatch"
+      },
+      "correct_answer": "d",
+      "explanation": "Dispatch completes the formal outward issuance of approved orders.",
+      "question_number": 8
+    },
+    {
+      "id": "MOCK-02-MCQ-09",
+      "unit": "U7",
+      "subtopic": "U7_S4_google_workspace_gadgets",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "Which Google Workspace app lets teams edit word-processing documents online together in real time?",
+      "options": {
+        "a": "Google Docs",
+        "b": "Google Maps",
+        "c": "Google Earth",
+        "d": "Google Play"
+      },
+      "correct_answer": "a",
+      "explanation": "Google Docs is Google's collaborative browser-based word processor.",
+      "question_number": 9
+    },
+    {
+      "id": "MOCK-02-MCQ-10",
+      "unit": "U5",
+      "subtopic": "U5_S4_open_source_impress",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "open_source",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "In WPS Office, which module is equivalent to Microsoft PowerPoint?",
+      "options": {
+        "a": "WPS Writer",
+        "b": "WPS Spreadsheets",
+        "c": "WPS Presentation",
+        "d": "WPS Notes"
+      },
+      "correct_answer": "c",
+      "explanation": "WPS Presentation edits and displays .pptx/.ppt slide decks.",
+      "question_number": 10
+    },
+    {
+      "id": "MOCK-02-2S-01",
+      "unit": "U3",
+      "subtopic": "U3_S2_formatting_page_style",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "ms_office",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U3-2S-01",
+      "question_text": "Consider the following statements:",
+      "correct_answer": "c",
+      "explanation": "Ctrl+Enter forces the following text onto the top of a new page immediately.",
+      "statements": {
+        "I": "A manual page break can be inserted using Ctrl + Enter.",
+        "II": "A manual page break starts a new page at the insertion point."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "question_number": 11
+    },
+    {
+      "id": "MOCK-02-2S-02",
+      "unit": "U6",
+      "subtopic": "U6_S4_workflow_approval_lifecycle",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "e_office",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U6-2S-01",
+      "question_text": "Consider the following statements:",
+      "correct_answer": "a",
+      "explanation": "Only authorized roles/officers are permitted to apply e-Sign/DSC to official drafts and notes.",
+      "statements": {
+        "I": "e-Sign allows digitally signing documents authorized for the user role.",
+        "II": "Any user can digitally sign the documents."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "question_number": 12
+    },
+    {
+      "id": "MOCK-02-2S-03",
+      "unit": "U1",
+      "subtopic": "U1_S1_intro_history_types",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "Hybrid computers combine both analog and digital capabilities.",
+        "II": "Supercomputers are mainly purchased for small school typing homework."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "a",
+      "explanation": "Hybrid computers bridge analog and digital units; supercomputers serve heavy scientific research.",
+      "question_number": 13
+    },
+    {
+      "id": "MOCK-02-2S-04",
+      "unit": "U2",
+      "subtopic": "U2_S5_linux_commands",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "open_source",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "The Linux pwd command displays the current working directory path.",
+        "II": "The Linux pwd command permanently deletes user passwords."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "a",
+      "explanation": "pwd prints your current directory; passwd updates passwords.",
+      "question_number": 14
+    },
+    {
+      "id": "MOCK-02-2S-05",
+      "unit": "U3",
+      "subtopic": "U3_S5_open_source_writer",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "open_source",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "LibreOffice Writer saves documents natively using .odt format.",
+        "II": "LibreOffice Writer can also export documents straight to PDF."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "c",
+      "explanation": "ODT is native and PDF export is built right into Writer.",
+      "question_number": 15
+    },
+    {
+      "id": "MOCK-02-2S-06",
+      "unit": "U4",
+      "subtopic": "U4_S2_formulas_functions",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "Every spreadsheet formula starts with an equals (=) symbol.",
+        "II": "The formula =AVERAGE(10,20,30) evaluates to 60."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "a",
+      "explanation": "Formulas start with '=', and the average of 10, 20, and 30 is 20 (60 is the sum).",
+      "question_number": 16
+    },
+    {
+      "id": "MOCK-02-2S-07",
+      "unit": "U6",
+      "subtopic": "U6_S3_noting_draft_referencing",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "e_office",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "A Yellow Note in e-Office acts as a temporary editable working note.",
+        "II": "A Yellow Note cannot be converted into a permanent Green Note."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "a",
+      "explanation": "Yellow Notes are editable drafts that confirm into permanent Green Notes.",
+      "question_number": 17
+    },
+    {
+      "id": "MOCK-02-2S-08",
+      "unit": "U6",
+      "subtopic": "U6_S2_receipts_file_creation",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "e_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "e-Files can be created directly from a diarized Receipt.",
+        "II": "Physical tapals cannot be scanned for use inside e-Office."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "a",
+      "explanation": "Receipts launch e-Files, and scanning brings paper tapals into digital format.",
+      "question_number": 18
+    },
+    {
+      "id": "MOCK-02-2S-09",
+      "unit": "U7",
+      "subtopic": "U7_S3_search_email_web_apps",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "Putting search words inside quotes matches the exact phrase.",
+        "II": "A search engine bot that scans web pages is called a web crawler."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "c",
+      "explanation": "Both statements accurately describe search engine mechanics.",
+      "question_number": 19
+    },
+    {
+      "id": "MOCK-02-2S-10",
+      "unit": "U5",
+      "subtopic": "U5_S1_slides_themes_formatting",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "ms_office",
+      "difficulty": "difficult",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "A single PowerPoint presentation can never hold video clips.",
+        "II": "Slide layouts cannot be switched after typing a heading."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "d",
+      "explanation": "PowerPoint embeds videos freely and allows changing slide layouts anytime.",
+      "question_number": 20
+    },
+    {
+      "id": "MOCK-02-M-01",
+      "unit": "U2",
+      "subtopic": "U2_S5_linux_commands",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "open_source",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U2-M-01",
+      "question_text": "Match the following: wc",
+      "correct_answer": "a",
+      "explanation": "The Linux wc (word count) command counts lines, words, and bytes/characters.",
+      "match_block_id": "MOCK-02-MATCH10",
+      "match_pair": {
+        "left": "wc",
+        "right_key": "a",
+        "right_text": "Counts lines and words"
+      },
+      "question_number": 21
+    },
+    {
+      "id": "MOCK-02-M-02",
+      "unit": "U3",
+      "subtopic": "U3_S4_tools_security_printing",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U3-M-03",
+      "question_text": "Match the following: Mail Merge",
+      "correct_answer": "b",
+      "explanation": "Mail Merge generates personalized letters, envelopes, or mailing labels in bulk.",
+      "match_block_id": "MOCK-02-MATCH10",
+      "match_pair": {
+        "left": "Mail Merge",
+        "right_key": "b",
+        "right_text": "Labels to multiple recipients"
+      },
+      "question_number": 22
+    },
+    {
+      "id": "MOCK-02-M-03",
+      "unit": "U7",
+      "subtopic": "U7_S3_search_email_web_apps",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U7-M-03",
+      "question_text": "Match the following: Inbox",
+      "correct_answer": "c",
+      "explanation": "Incoming emails arrive in the Inbox folder.",
+      "match_block_id": "MOCK-02-MATCH10",
+      "match_pair": {
+        "left": "Inbox",
+        "right_key": "c",
+        "right_text": "Received mails"
+      },
+      "question_number": 23
+    },
+    {
+      "id": "MOCK-02-M-04",
+      "unit": "U1",
+      "subtopic": "U1_S2_memory",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "Match the following: Blu-ray Disc",
+      "match_block_id": "MOCK-02-MATCH10",
+      "match_pair": {
+        "left": "Blu-ray Disc",
+        "right_key": "d",
+        "right_text": "High-capacity optical disc (25GB+)"
+      },
+      "correct_answer": "d",
+      "explanation": "Uses blue laser for much higher capacity than DVD.",
+      "question_number": 24
+    },
+    {
+      "id": "MOCK-02-M-05",
+      "unit": "U2",
+      "subtopic": "U2_S2_windows_admin_desktop",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "Match the following: Taskbar Clock Area",
+      "match_block_id": "MOCK-02-MATCH10",
+      "match_pair": {
+        "left": "Taskbar Clock Area",
+        "right_key": "e",
+        "right_text": "System Tray / Notification Area"
+      },
+      "correct_answer": "e",
+      "explanation": "Displays time, volume, Wi-Fi, and app alerts.",
+      "question_number": 25
+    },
+    {
+      "id": "MOCK-02-M-06",
+      "unit": "U4",
+      "subtopic": "U4_S4_data_tools_charts_pivot",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "Match the following: Data Validation",
+      "match_block_id": "MOCK-02-MATCH10",
+      "match_pair": {
+        "left": "Data Validation",
+        "right_key": "f",
+        "right_text": "Restricts allowed cell entries"
+      },
+      "correct_answer": "f",
+      "explanation": "Enforces ranges, dates, or dropdown lists.",
+      "question_number": 26
+    },
+    {
+      "id": "MOCK-02-M-07",
+      "unit": "U5",
+      "subtopic": "U5_S3_effects_printing_viewer",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "Match the following: F5 Key (PPT)",
+      "match_block_id": "MOCK-02-MATCH10",
+      "match_pair": {
+        "left": "F5 Key (PPT)",
+        "right_key": "g",
+        "right_text": "Starts show from Slide 1"
+      },
+      "correct_answer": "g",
+      "explanation": "Quick keyboard launch for slideshow presentation.",
+      "question_number": 27
+    },
+    {
+      "id": "MOCK-02-M-08",
+      "unit": "U6",
+      "subtopic": "U6_S3_noting_draft_referencing",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "e_office",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "Match the following: Quick Noting",
+      "match_block_id": "MOCK-02-MATCH10",
+      "match_pair": {
+        "left": "Quick Noting",
+        "right_key": "h",
+        "right_text": "Pre-written short remarks"
+      },
+      "correct_answer": "h",
+      "explanation": "Speeds routine noting such as 'Put up' or 'Seen'.",
+      "question_number": 28
+    },
+    {
+      "id": "MOCK-02-M-09",
+      "unit": "U7",
+      "subtopic": "U7_S1_networks_connections",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "Match the following: Wi-Fi",
+      "match_block_id": "MOCK-02-MATCH10",
+      "match_pair": {
+        "left": "Wi-Fi",
+        "right_key": "i",
+        "right_text": "Short-range wireless LAN"
+      },
+      "correct_answer": "i",
+      "explanation": "Connects office devices wirelessly to a router.",
+      "question_number": 29
+    },
+    {
+      "id": "MOCK-02-M-10",
+      "unit": "U3",
+      "subtopic": "U3_S2_formatting_page_style",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "Match the following: Footnote",
+      "match_block_id": "MOCK-02-MATCH10",
+      "match_pair": {
+        "left": "Footnote",
+        "right_key": "j",
+        "right_text": "Reference note at page bottom"
+      },
+      "correct_answer": "j",
+      "explanation": "Explains citations placed on that same page.",
+      "question_number": 30
+    },
+    {
+      "id": "MOCK-02-TF-01",
+      "unit": "U1",
+      "subtopic": "U1_S2_memory",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U1-TF-05",
+      "question_text": "ROM is a type of non-volatile memory.",
+      "correct_answer": "true",
+      "explanation": "ROM retains essential startup instructions even when the computer is turned off.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "question_number": 31
+    },
+    {
+      "id": "MOCK-02-TF-02",
+      "unit": "U5",
+      "subtopic": "U5_S3_effects_printing_viewer",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U5-TF-01",
+      "question_text": "Transitions in MS PowerPoint control how objects move within a slide.",
+      "correct_answer": "false",
+      "explanation": "Transitions control movement between slides; Animations control movement of objects within a slide.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "question_number": 32
+    },
+    {
+      "id": "MOCK-02-TF-03",
+      "unit": "U1",
+      "subtopic": "U1_S4_io_ports_setup",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "A USB flash drive (pen drive) must stay plugged into wall AC power to remember files.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "false",
+      "explanation": "Flash memory is non-volatile and keeps files safely without power.",
+      "question_number": 33
+    },
+    {
+      "id": "MOCK-02-TF-04",
+      "unit": "U2",
+      "subtopic": "U2_S3_windows_apps_shortcuts",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "Pressing Alt + Tab cycles between open application windows on Windows.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "true",
+      "explanation": "Alt+Tab is the standard fast window-switching shortcut.",
+      "question_number": 34
+    },
+    {
+      "id": "MOCK-02-TF-05",
+      "unit": "U3",
+      "subtopic": "U3_S1_docs_editing",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "The Format Painter copies formatting styles from one text selection to another.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "true",
+      "explanation": "Format Painter duplicates font, size, color, and alignment quickly.",
+      "question_number": 35
+    },
+    {
+      "id": "MOCK-02-TF-06",
+      "unit": "U4",
+      "subtopic": "U4_S1_basics_addressing_entry",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "Filtering a worksheet permanently deletes hidden non-matching rows.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "false",
+      "explanation": "Hidden filtered rows reappear as soon as you clear the filter.",
+      "question_number": 36
+    },
+    {
+      "id": "MOCK-02-TF-07",
+      "unit": "U6",
+      "subtopic": "U6_S4_workflow_approval_lifecycle",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "e_office",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "An e-Office file that grows very large can be split into continuation Volumes (Vol. II, etc.).",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "true",
+      "explanation": "Volume Creation keeps oversized ongoing files manageable and linked.",
+      "question_number": 37
+    },
+    {
+      "id": "MOCK-02-TF-08",
+      "unit": "U7",
+      "subtopic": "U7_S2_internet_web_browsers",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "A browser tab shortcut Ctrl + T opens a brand new tab in Chrome and Edge.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "true",
+      "explanation": "Ctrl+T opens a fresh tab cleanly without opening a separate window.",
+      "question_number": 38
+    },
+    {
+      "id": "MOCK-02-TF-09",
+      "unit": "U4",
+      "subtopic": "U4_S5_open_source_calc",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "open_source",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "LibreOffice Calc is incapable of opening Microsoft Excel (.xlsx) files.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "false",
+      "explanation": "Calc supports reading and saving .xlsx/.xls spreadsheets natively.",
+      "question_number": 39
+    },
+    {
+      "id": "MOCK-02-TF-10",
+      "unit": "U2",
+      "subtopic": "U2_S4_linux_admin",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-02",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "open_source",
+      "difficulty": "difficult",
+      "source_tag": "FRESH_MOCK_02",
+      "question_text": "In Linux, the shell receives typed user commands and passes service requests to the kernel.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "true",
+      "explanation": "The shell bridges user commands and core kernel execution.",
+      "question_number": 40
+    },
+    {
+      "id": "MOCK-03-MCQ-01",
+      "unit": "U3",
+      "subtopic": "U3_S2_formatting_page_style",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "moderate",
+      "source_tag": "govt_model:GOVT-U3-MCQ-01",
+      "question_text": "Which is the correct way to create sections in MS Word?",
+      "correct_answer": "b",
+      "explanation": "Section breaks (Next Page, Continuous, Even/Odd) are inserted via Page Layout/Layout → Breaks.",
+      "options": {
+        "a": "Insert → Text Box",
+        "b": "Page Layout → Breaks → Next Page or Continuous",
+        "c": "View → Sections",
+        "d": "Home → New Section"
+      },
+      "question_number": 1
+    },
+    {
+      "id": "MOCK-03-MCQ-02",
+      "unit": "U5",
+      "subtopic": "U5_S3_effects_printing_viewer",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "moderate",
+      "source_tag": "govt_model:GOVT-U5-MCQ-01",
+      "question_text": "Which file format runs a PowerPoint presentation automatically in slideshow mode?",
+      "correct_answer": "d",
+      "explanation": ".ppsx (PowerPoint Show) opens directly into full-screen slideshow mode instead of edit mode.",
+      "options": {
+        "a": ".pptx",
+        "b": ".pprx",
+        "c": ".ppqx",
+        "d": ".ppsx"
+      },
+      "question_number": 2
+    },
+    {
+      "id": "MOCK-03-MCQ-03",
+      "unit": "U1",
+      "subtopic": "U1_S2_memory",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "Which memory unit equals exactly 4 bits (half of a byte)?",
+      "options": {
+        "a": "Byte",
+        "b": "Nibble",
+        "c": "Kilobyte",
+        "d": "Megabyte"
+      },
+      "correct_answer": "b",
+      "explanation": "4 bits make a nibble; 8 bits make a byte.",
+      "question_number": 3
+    },
+    {
+      "id": "MOCK-03-MCQ-04",
+      "unit": "U2",
+      "subtopic": "U2_S5_linux_commands",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "open_source",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "Which Linux command sends a broadcast message to all currently logged-in users?",
+      "options": {
+        "a": "cat",
+        "b": "mkdir",
+        "c": "wall",
+        "d": "sort"
+      },
+      "correct_answer": "c",
+      "explanation": "wall ('write all') broadcasts notices to every active terminal session.",
+      "question_number": 4
+    },
+    {
+      "id": "MOCK-03-MCQ-05",
+      "unit": "U3",
+      "subtopic": "U3_S3_tables_objects_structure",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "Combining two or more adjacent table cells into one larger cell is called:",
+      "options": {
+        "a": "Merging",
+        "b": "Splitting",
+        "c": "Sorting",
+        "d": "Wrapping"
+      },
+      "correct_answer": "a",
+      "explanation": "Merge Cells unites selected neighboring cells into a single cell.",
+      "question_number": 5
+    },
+    {
+      "id": "MOCK-03-MCQ-06",
+      "unit": "U4",
+      "subtopic": "U4_S4_data_tools_charts_pivot",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "Which Excel/Calc feature summarizes large raw datasets interactively by grouping rows and columns?",
+      "options": {
+        "a": "Spell Check",
+        "b": "Pivot Table",
+        "c": "Find",
+        "d": "Drop Cap"
+      },
+      "correct_answer": "b",
+      "explanation": "Pivot Tables dynamically cross-tabulate, sum, and filter huge tables.",
+      "question_number": 6
+    },
+    {
+      "id": "MOCK-03-MCQ-07",
+      "unit": "U5",
+      "subtopic": "U5_S2_graphics_ink_media",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "In PowerPoint, which tool lets you pick only a specific time segment of an inserted video to play?",
+      "options": {
+        "a": "Trim Video",
+        "b": "Ink to Text",
+        "c": "Slide Master",
+        "d": "Notes Page"
+      },
+      "correct_answer": "a",
+      "explanation": "Trim Video adjusts playback start/end markers without deleting the source clip.",
+      "question_number": 7
+    },
+    {
+      "id": "MOCK-03-MCQ-08",
+      "unit": "U6",
+      "subtopic": "U6_S1_intro_roles_ui",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "e_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "Where in e-Office can an employee view their official name and designation assigned by admin?",
+      "options": {
+        "a": "Recycle Bin",
+        "b": "Calculator",
+        "c": "Paint",
+        "d": "User Profile"
+      },
+      "correct_answer": "d",
+      "explanation": "User Profile displays role, section, designation, and identity metadata.",
+      "question_number": 8
+    },
+    {
+      "id": "MOCK-03-MCQ-09",
+      "unit": "U7",
+      "subtopic": "U7_S1_networks_connections",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "Which broadband connection is most suitable for remote rural villages without fiber or cable lines?",
+      "options": {
+        "a": "Dial-up",
+        "b": "Satellite broadband",
+        "c": "USB tether",
+        "d": "Parallel port"
+      },
+      "correct_answer": "b",
+      "explanation": "Satellite internet connects distant regions beyond wired network reach.",
+      "question_number": 9
+    },
+    {
+      "id": "MOCK-03-MCQ-10",
+      "unit": "U7",
+      "subtopic": "U7_S2_internet_web_browsers",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "Which HTML tag inside <head> defines webpage metadata such as author or description?",
+      "options": {
+        "a": "<td>",
+        "b": "<br>",
+        "c": "<meta>",
+        "d": "<img>"
+      },
+      "correct_answer": "c",
+      "explanation": "<meta> records metadata read by browsers and search indexing bots.",
+      "question_number": 10
+    },
+    {
+      "id": "MOCK-03-2S-01",
+      "unit": "U1",
+      "subtopic": "U1_S4_io_ports_setup",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U1-2S-01",
+      "question_text": "Consider the following statements:",
+      "correct_answer": "b",
+      "explanation": "Laser printers use dry toner powder cartridges, whereas inkjet printers spray liquid ink.",
+      "statements": {
+        "I": "Laser printers use ink cartridges.",
+        "II": "Inkjet printers use liquid ink."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "question_number": 11
+    },
+    {
+      "id": "MOCK-03-2S-02",
+      "unit": "U4",
+      "subtopic": "U4_S1_basics_addressing_entry",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U4-2S-02",
+      "question_text": "Consider the following statements:",
+      "correct_answer": "c",
+      "explanation": "Inserting a row pushes existing rows below it down by one while preserving their data.",
+      "statements": {
+        "I": "Inserting a new row shifts existing rows downward.",
+        "II": "New rows are added without deleting data."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "question_number": 12
+    },
+    {
+      "id": "MOCK-03-2S-03",
+      "unit": "U1",
+      "subtopic": "U1_S3_cpu_components",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "The ALU inside a CPU performs addition, subtraction, and logical comparisons.",
+        "II": "The motherboard links CPU, RAM, drives, and expansion cards together."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "c",
+      "explanation": "Both statements accurately describe core system unit architecture.",
+      "question_number": 13
+    },
+    {
+      "id": "MOCK-03-2S-04",
+      "unit": "U2",
+      "subtopic": "U2_S1_os_concepts_types",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "general",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "A real-time OS focuses on strict response deadlines.",
+        "II": "Cloud-based OSs store apps and user files primarily online."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "c",
+      "explanation": "Both definitions match modern OS categories in the June 2025 syllabus.",
+      "question_number": 14
+    },
+    {
+      "id": "MOCK-03-2S-05",
+      "unit": "U3",
+      "subtopic": "U3_S2_formatting_page_style",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "Center alignment places text equidistant between left and right margins.",
+        "II": "Page margins cannot be customized in MS Word or Writer."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "a",
+      "explanation": "Center alignment works as stated, and margins are fully customizable.",
+      "question_number": 15
+    },
+    {
+      "id": "MOCK-03-2S-06",
+      "unit": "U4",
+      "subtopic": "U4_S5_open_source_calc",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "open_source",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "In OpenOffice Calc, DataPilot was the earlier name for Pivot Table.",
+        "II": "Calc deletes all rows when you press Ctrl + S."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "a",
+      "explanation": "DataPilot is OpenOffice's Pivot Table tool; Ctrl+S saves your work safely.",
+      "question_number": 16
+    },
+    {
+      "id": "MOCK-03-2S-07",
+      "unit": "U5",
+      "subtopic": "U5_S4_open_source_impress",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "open_source",
+      "difficulty": "difficult",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "LibreOffice Impress requires Windows 11 and cannot run on Linux.",
+        "II": "LibreOffice Impress uses .xlsx as its default slide deck extension."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "d",
+      "explanation": "Impress runs natively on Linux/Windows/macOS and saves as .odp.",
+      "question_number": 17
+    },
+    {
+      "id": "MOCK-03-2S-08",
+      "unit": "U6",
+      "subtopic": "U6_S3_noting_draft_referencing",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "e_office",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "Hashtags in e-Office make it harder for colleagues to locate related files.",
+        "II": "Referencing links note text directly to relevant correspondence pages."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "b",
+      "explanation": "Hashtags IMPROVE file discovery; Referencing jumps straight to cited receipts.",
+      "question_number": 18
+    },
+    {
+      "id": "MOCK-03-2S-09",
+      "unit": "U6",
+      "subtopic": "U6_S4_workflow_approval_lifecycle",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "e_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "Draft approval is mandatory before dispatching an official draft.",
+        "II": "Link File connects related active files for easy cross-reference."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "c",
+      "explanation": "Both statements describe standard e-Office controls.",
+      "question_number": 19
+    },
+    {
+      "id": "MOCK-03-2S-10",
+      "unit": "U7",
+      "subtopic": "U7_S3_search_email_web_apps",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "An email address must be globally unique.",
+        "II": "Deleted emails move directly to Drafts and cannot be restored."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "a",
+      "explanation": "Email IDs are unique; deleted mails move to Trash/Bin where recovery is possible.",
+      "question_number": 20
+    },
+    {
+      "id": "MOCK-03-M-01",
+      "unit": "U2",
+      "subtopic": "U2_S1_os_concepts_types",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U2-M-02",
+      "question_text": "Match the following: Multitasking",
+      "correct_answer": "a",
+      "explanation": "Running two or more applications concurrently is multitasking.",
+      "match_block_id": "MOCK-03-MATCH10",
+      "match_pair": {
+        "left": "Multitasking",
+        "right_key": "a",
+        "right_text": "Listening to music while typing"
+      },
+      "question_number": 21
+    },
+    {
+      "id": "MOCK-03-M-02",
+      "unit": "U5",
+      "subtopic": "U5_S1_slides_themes_formatting",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U5-M-01",
+      "question_text": "Match the following: Transparency",
+      "correct_answer": "b",
+      "explanation": "Transparency controls how see-through a fill color or image overlay appears.",
+      "match_block_id": "MOCK-03-MATCH10",
+      "match_pair": {
+        "left": "Transparency",
+        "right_key": "b",
+        "right_text": "Adjusts color visibility"
+      },
+      "question_number": 22
+    },
+    {
+      "id": "MOCK-03-M-03",
+      "unit": "U6",
+      "subtopic": "U6_S1_intro_roles_ui",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "e_office",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U6-M-02",
+      "question_text": "Match the following: Dashboard",
+      "correct_answer": "c",
+      "explanation": "The Dashboard serves as the central landing screen showing Inbox and status summary.",
+      "match_block_id": "MOCK-03-MATCH10",
+      "match_pair": {
+        "left": "Dashboard",
+        "right_key": "c",
+        "right_text": "Main Interface"
+      },
+      "question_number": 23
+    },
+    {
+      "id": "MOCK-03-M-04",
+      "unit": "U1",
+      "subtopic": "U1_S4_io_ports_setup",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "Match the following: Plotter",
+      "match_block_id": "MOCK-03-MATCH10",
+      "match_pair": {
+        "left": "Plotter",
+        "right_key": "d",
+        "right_text": "Prints large blueprints/CAD maps"
+      },
+      "correct_answer": "d",
+      "explanation": "Ideal for continuous wide-format vector lines.",
+      "question_number": 24
+    },
+    {
+      "id": "MOCK-03-M-05",
+      "unit": "U2",
+      "subtopic": "U2_S3_windows_apps_shortcuts",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "Match the following: Alt + F4",
+      "match_block_id": "MOCK-03-MATCH10",
+      "match_pair": {
+        "left": "Alt + F4",
+        "right_key": "e",
+        "right_text": "Closes active program window"
+      },
+      "correct_answer": "e",
+      "explanation": "Standard Windows hotkey to exit open apps.",
+      "question_number": 25
+    },
+    {
+      "id": "MOCK-03-M-06",
+      "unit": "U3",
+      "subtopic": "U3_S5_open_source_writer",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "open_source",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "Match the following: .odt",
+      "match_block_id": "MOCK-03-MATCH10",
+      "match_pair": {
+        "left": ".odt",
+        "right_key": "f",
+        "right_text": "OpenOffice/LibreOffice Writer doc"
+      },
+      "correct_answer": "f",
+      "explanation": "Native OpenDocument Text format.",
+      "question_number": 26
+    },
+    {
+      "id": "MOCK-03-M-07",
+      "unit": "U4",
+      "subtopic": "U4_S2_formulas_functions",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "Match the following: =COUNT()",
+      "match_block_id": "MOCK-03-MATCH10",
+      "match_pair": {
+        "left": "=COUNT()",
+        "right_key": "g",
+        "right_text": "Tallies numeric cells only"
+      },
+      "correct_answer": "g",
+      "explanation": "Ignores text and blank cells inside a range.",
+      "question_number": 27
+    },
+    {
+      "id": "MOCK-03-M-08",
+      "unit": "U5",
+      "subtopic": "U5_S1_slides_themes_formatting",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "Match the following: Slide Sorter View",
+      "match_block_id": "MOCK-03-MATCH10",
+      "match_pair": {
+        "left": "Slide Sorter View",
+        "right_key": "h",
+        "right_text": "Thumbnail grid for reordering"
+      },
+      "correct_answer": "h",
+      "explanation": "Simplifies rearranging, duplicating, or deleting slides.",
+      "question_number": 28
+    },
+    {
+      "id": "MOCK-03-M-09",
+      "unit": "U6",
+      "subtopic": "U6_S2_receipts_file_creation",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "e_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "Match the following: Diarizing",
+      "match_block_id": "MOCK-03-MATCH10",
+      "match_pair": {
+        "left": "Diarizing",
+        "right_key": "i",
+        "right_text": "Logs receipt metadata & ID"
+      },
+      "correct_answer": "i",
+      "explanation": "Registers inward tapals with sender and subject.",
+      "question_number": 29
+    },
+    {
+      "id": "MOCK-03-M-10",
+      "unit": "U7",
+      "subtopic": "U7_S4_google_workspace_gadgets",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "Match the following: Google Sheets",
+      "match_block_id": "MOCK-03-MATCH10",
+      "match_pair": {
+        "left": "Google Sheets",
+        "right_key": "j",
+        "right_text": "Cloud spreadsheet platform"
+      },
+      "correct_answer": "j",
+      "explanation": "Real-time online formulas, charts, and collaboration.",
+      "question_number": 30
+    },
+    {
+      "id": "MOCK-03-TF-01",
+      "unit": "U4",
+      "subtopic": "U4_S4_data_tools_charts_pivot",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U4-TF-04",
+      "question_text": "Filtering permanently deletes the rows that do not meet the criteria.",
+      "correct_answer": "false",
+      "explanation": "Filtering only hides non-matching rows temporarily; clearing the filter reveals all data again.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "question_number": 31
+    },
+    {
+      "id": "MOCK-03-TF-02",
+      "unit": "U6",
+      "subtopic": "U6_S4_workflow_approval_lifecycle",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "e_office",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U6-TF-02",
+      "question_text": "Forward option sends a file to another user in e-Office.",
+      "correct_answer": "true",
+      "explanation": "Forward routes an e-File (with notes and correspondence) to the next officer or section in the workflow.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "question_number": 32
+    },
+    {
+      "id": "MOCK-03-TF-03",
+      "unit": "U1",
+      "subtopic": "U1_S1_intro_history_types",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "Diligence means computers suffer from fatigue after working continuously for 8 hours.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "false",
+      "explanation": "Diligence means consistent performance without tiredness or loss of accuracy.",
+      "question_number": 33
+    },
+    {
+      "id": "MOCK-03-TF-04",
+      "unit": "U2",
+      "subtopic": "U2_S4_linux_admin",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "open_source",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "Linux source code is open for inspection, study, and community modification.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "true",
+      "explanation": "Open-source licensing is a core strength of Linux.",
+      "question_number": 34
+    },
+    {
+      "id": "MOCK-03-TF-05",
+      "unit": "U3",
+      "subtopic": "U3_S4_tools_security_printing",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "Print Preview helps verify page breaks and margins before wasting paper.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "true",
+      "explanation": "Previewing prevents cutoff margins and awkward stray blank pages.",
+      "question_number": 35
+    },
+    {
+      "id": "MOCK-03-TF-06",
+      "unit": "U4",
+      "subtopic": "U4_S3_formatting_visibility_security",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "Wrap Text prevents long text sentences from spilling horizontally outside a cell.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "true",
+      "explanation": "Wrapping displays long lines vertically inside the existing column width.",
+      "question_number": 36
+    },
+    {
+      "id": "MOCK-03-TF-07",
+      "unit": "U5",
+      "subtopic": "U5_S3_effects_printing_viewer",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "Packaging a PowerPoint presentation bundles linked fonts and media so it plays cleanly elsewhere.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "true",
+      "explanation": "Packaging avoids broken video links and missing fonts on other systems.",
+      "question_number": 37
+    },
+    {
+      "id": "MOCK-03-TF-08",
+      "unit": "U7",
+      "subtopic": "U7_S2_internet_web_browsers",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "An HTTPS URL provides stronger security than a plain HTTP URL.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "true",
+      "explanation": "HTTPS encrypts data in transit using TLS/SSL.",
+      "question_number": 38
+    },
+    {
+      "id": "MOCK-03-TF-09",
+      "unit": "U3",
+      "subtopic": "U3_S5_open_source_writer",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "open_source",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "LibreOffice Writer requires a paid monthly license key just to print documents.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "false",
+      "explanation": "LibreOffice is completely free and open-source.",
+      "question_number": 39
+    },
+    {
+      "id": "MOCK-03-TF-10",
+      "unit": "U2",
+      "subtopic": "U2_S5_linux_commands",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-03",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "open_source",
+      "difficulty": "difficult",
+      "source_tag": "FRESH_MOCK_03",
+      "question_text": "In Linux, the chmod command modifies user login passwords.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "false",
+      "explanation": "chmod changes file permissions (r/w/x); passwd updates passwords.",
+      "question_number": 40
+    },
+    {
+      "id": "MOCK-04-MCQ-01",
+      "unit": "U5",
+      "subtopic": "U5_S1_slides_themes_formatting",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "moderate",
+      "source_tag": "govt_model:GOVT-U5-MCQ-04",
+      "question_text": "Which option allows customizing theme colors, fonts, and backgrounds without changing the entire theme?",
+      "correct_answer": "b",
+      "explanation": "Design → Variants lets you swap color palettes, fonts, effects, and background styles while keeping the same theme layout.",
+      "options": {
+        "a": "Slide Sorter",
+        "b": "Variants",
+        "c": "Format Background",
+        "d": "Notes Master"
+      },
+      "question_number": 1
+    },
+    {
+      "id": "MOCK-04-MCQ-02",
+      "unit": "U7",
+      "subtopic": "U7_S2_internet_web_browsers",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U7-MCQ-02",
+      "question_text": "Which software is required to view a webpage?",
+      "correct_answer": "b",
+      "explanation": "Web browsers such as Chrome, Edge, or Firefox render HTML pages for users.",
+      "options": {
+        "a": "Web server",
+        "b": "Web browser",
+        "c": "Search engine",
+        "d": "Compiler"
+      },
+      "question_number": 2
+    },
+    {
+      "id": "MOCK-04-MCQ-03",
+      "unit": "U1",
+      "subtopic": "U1_S4_io_ports_setup",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "Which input device uses a stick moving in multiple directions to control games or flight simulators?",
+      "options": {
+        "a": "Plotter",
+        "b": "Joystick",
+        "c": "Monitor",
+        "d": "Printer"
+      },
+      "correct_answer": "b",
+      "explanation": "Joysticks convert directional movement into input coordinates.",
+      "question_number": 3
+    },
+    {
+      "id": "MOCK-04-MCQ-04",
+      "unit": "U2",
+      "subtopic": "U2_S3_windows_apps_shortcuts",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "Which built-in Windows accessory edits pure plain-text (.txt) files quickly with minimal overhead?",
+      "options": {
+        "a": "Notepad",
+        "b": "MS Paint",
+        "c": "Calculator",
+        "d": "Slide Show"
+      },
+      "correct_answer": "a",
+      "explanation": "Notepad handles lightweight unformatted plain-text files.",
+      "question_number": 4
+    },
+    {
+      "id": "MOCK-04-MCQ-05",
+      "unit": "U3",
+      "subtopic": "U3_S5_open_source_writer",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "open_source",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "In OpenOffice/LibreOffice Writer, which feature autocompletes recurring long words while typing?",
+      "options": {
+        "a": "Mail Merge",
+        "b": "Format Painter",
+        "c": "Word Completion",
+        "d": "Table Split"
+      },
+      "correct_answer": "c",
+      "explanation": "AutoCorrect → Word Completion remembers longer words used in the file.",
+      "question_number": 5
+    },
+    {
+      "id": "MOCK-04-MCQ-06",
+      "unit": "U4",
+      "subtopic": "U4_S2_formulas_functions",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "In spreadsheets, which error code appears when a formula divides a number by zero?",
+      "options": {
+        "a": "#VALUE!",
+        "b": "#NAME?",
+        "c": "######",
+        "d": "#DIV/0!"
+      },
+      "correct_answer": "d",
+      "explanation": "#DIV/0! signals division by zero or an empty denominator cell.",
+      "question_number": 6
+    },
+    {
+      "id": "MOCK-04-MCQ-07",
+      "unit": "U5",
+      "subtopic": "U5_S2_graphics_ink_media",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "Which PowerPoint tab provides 'SmartArt' diagrams such as Process, Cycle, and Hierarchy?",
+      "options": {
+        "a": "Insert",
+        "b": "Review",
+        "c": "View",
+        "d": "Transitions"
+      },
+      "correct_answer": "a",
+      "explanation": "Insert → SmartArt builds structured visual diagrams rapidly.",
+      "question_number": 7
+    },
+    {
+      "id": "MOCK-04-MCQ-08",
+      "unit": "U6",
+      "subtopic": "U6_S1_intro_roles_ui",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "e_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "Which UI feature on the top bar of e-Office displays a numeric count of unread alerts?",
+      "options": {
+        "a": "Calculator",
+        "b": "Notification Counter",
+        "c": "Task Manager",
+        "d": "Recycle Bin"
+      },
+      "correct_answer": "b",
+      "explanation": "Notification counters show new and viewed alert totals.",
+      "question_number": 8
+    },
+    {
+      "id": "MOCK-04-MCQ-09",
+      "unit": "U6",
+      "subtopic": "U6_S3_noting_draft_referencing",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "e_office",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "Which e-Office tool links a note remark directly to a specific page inside the Correspondence side?",
+      "options": {
+        "a": "Quick Format",
+        "b": "Disk Cleanup",
+        "c": "Referencing",
+        "d": "Shutdown"
+      },
+      "correct_answer": "c",
+      "explanation": "Referencing creates clickable cross-links between notes and cited pages.",
+      "question_number": 9
+    },
+    {
+      "id": "MOCK-04-MCQ-10",
+      "unit": "U7",
+      "subtopic": "U7_S1_networks_connections",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "Which type of network connects computers inside a single building or campus room?",
+      "options": {
+        "a": "WAN",
+        "b": "MAN",
+        "c": "Satellite",
+        "d": "LAN"
+      },
+      "correct_answer": "d",
+      "explanation": "A Local Area Network covers a compact physical site with low latency.",
+      "question_number": 10
+    },
+    {
+      "id": "MOCK-04-2S-01",
+      "unit": "U2",
+      "subtopic": "U2_S5_linux_commands",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "open_source",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U2-2S-02",
+      "question_text": "Consider the following statements:",
+      "correct_answer": "b",
+      "explanation": "wc counts lines, words, and characters/bytes; uniq removes consecutive duplicate lines.",
+      "statements": {
+        "I": "The wc command deletes duplicate lines.",
+        "II": "The wc command counts lines, words, and characters."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "question_number": 11
+    },
+    {
+      "id": "MOCK-04-2S-02",
+      "unit": "U6",
+      "subtopic": "U6_S3_noting_draft_referencing",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "e_office",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U6-2S-05",
+      "question_text": "Consider the following statements:",
+      "correct_answer": "c",
+      "explanation": "e-Office Search retrieves authorized files quickly using file number, subject keywords, hashtags, and metadata.",
+      "statements": {
+        "I": "The Search option helps in locating any file of the organization quickly.",
+        "II": "It filters files based on keywords and metadata."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "question_number": 12
+    },
+    {
+      "id": "MOCK-04-2S-03",
+      "unit": "U1",
+      "subtopic": "U1_S2_memory",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "general",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "1 Gigabyte equals 1024 Megabytes in binary memory addressing.",
+        "II": "PROM can be erased repeatedly using ultraviolet light."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "a",
+      "explanation": "1 GB = 1024 MB; EPROM (not PROM) is UV-erasable and reprogrammable.",
+      "question_number": 13
+    },
+    {
+      "id": "MOCK-04-2S-04",
+      "unit": "U2",
+      "subtopic": "U2_S5_linux_commands",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "open_source",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "The Linux diff command compares two text files line by line.",
+        "II": "The Linux cat command restarts the entire computer."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "a",
+      "explanation": "diff displays file differences; cat outputs/concatenates file contents.",
+      "question_number": 14
+    },
+    {
+      "id": "MOCK-04-2S-05",
+      "unit": "U3",
+      "subtopic": "U3_S4_tools_security_printing",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "Track Changes records edits made by reviewers during collaborative editing.",
+        "II": "Digital signatures help detect tampering after a document is signed."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "c",
+      "explanation": "Both Track Changes and Digital Signatures safeguard document review and integrity.",
+      "question_number": 15
+    },
+    {
+      "id": "MOCK-04-2S-06",
+      "unit": "U4",
+      "subtopic": "U4_S4_data_tools_charts_pivot",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "general",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "Data Consolidation combines numeric summaries across multiple department sheets.",
+        "II": "Charts break completely and erase raw numbers whenever formatted."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "a",
+      "explanation": "Consolidation aggregates multi-sheet data; chart styling never alters source values.",
+      "question_number": 16
+    },
+    {
+      "id": "MOCK-04-2S-07",
+      "unit": "U5",
+      "subtopic": "U5_S4_open_source_impress",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "open_source",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "OpenOffice Impress uses .docx as its native file extension.",
+        "II": "OpenOffice Impress cannot show text inside slides."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "d",
+      "explanation": "Impress saves natively as .odp and supports full text, images, and transitions.",
+      "question_number": 17
+    },
+    {
+      "id": "MOCK-04-2S-08",
+      "unit": "U6",
+      "subtopic": "U6_S4_workflow_approval_lifecycle",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "e_office",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "Closing an e-File permanently deletes all historical Green Notes.",
+        "II": "Authorized officers can reopen a closed e-File if fresh action arises."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "b",
+      "explanation": "Closed files preserve complete searchable history and allow authorized reopening.",
+      "question_number": 18
+    },
+    {
+      "id": "MOCK-04-2S-09",
+      "unit": "U7",
+      "subtopic": "U7_S3_search_email_web_apps",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "Using BCC keeps recipients' email addresses hidden from one another.",
+        "II": "Adding a strong password helps protect an email account."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "c",
+      "explanation": "Both BCC privacy and strong passwords are core email best practices.",
+      "question_number": 19
+    },
+    {
+      "id": "MOCK-04-2S-10",
+      "unit": "U4",
+      "subtopic": "U4_S3_formatting_visibility_security",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "general",
+      "difficulty": "difficult",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "Locking cells protects them immediately even if Protect Sheet is OFF.",
+        "II": "Hiding a column permanently deletes all formulas inside it."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "d",
+      "explanation": "Locking activates only when Protect Sheet is turned ON, and hidden columns remain intact.",
+      "question_number": 20
+    },
+    {
+      "id": "MOCK-04-M-01",
+      "unit": "U1",
+      "subtopic": "U1_S2_memory",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U1-M-04",
+      "question_text": "Match the following: RAM",
+      "correct_answer": "a",
+      "explanation": "RAM loses its stored data once electrical power is removed.",
+      "match_block_id": "MOCK-04-MATCH10",
+      "match_pair": {
+        "left": "RAM",
+        "right_key": "a",
+        "right_text": "Volatile memory"
+      },
+      "question_number": 21
+    },
+    {
+      "id": "MOCK-04-M-02",
+      "unit": "U3",
+      "subtopic": "U3_S1_docs_editing",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U3-M-02",
+      "question_text": "Match the following: PDF",
+      "correct_answer": "b",
+      "explanation": "PDF (Portable Document Format) preserves exact layout across devices.",
+      "match_block_id": "MOCK-04-MATCH10",
+      "match_pair": {
+        "left": "PDF",
+        "right_key": "b",
+        "right_text": "Portable format"
+      },
+      "question_number": 22
+    },
+    {
+      "id": "MOCK-04-M-03",
+      "unit": "U5",
+      "subtopic": "U5_S1_slides_themes_formatting",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U5-M-02",
+      "question_text": "Match the following: Bring to Front",
+      "correct_answer": "c",
+      "explanation": "Bring to Front places the selected object above overlapping shapes or images.",
+      "match_block_id": "MOCK-04-MATCH10",
+      "match_pair": {
+        "left": "Bring to Front",
+        "right_key": "c",
+        "right_text": "Change stacking order"
+      },
+      "question_number": 23
+    },
+    {
+      "id": "MOCK-04-M-04",
+      "unit": "U1",
+      "subtopic": "U1_S1_intro_history_types",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "Match the following: First Generation",
+      "match_block_id": "MOCK-04-MATCH10",
+      "match_pair": {
+        "left": "First Generation",
+        "right_key": "d",
+        "right_text": "Vacuum tubes"
+      },
+      "correct_answer": "d",
+      "explanation": "Early 1940s–50s machines like ENIAC.",
+      "question_number": 24
+    },
+    {
+      "id": "MOCK-04-M-05",
+      "unit": "U2",
+      "subtopic": "U2_S2_windows_admin_desktop",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "Match the following: Radio Button",
+      "match_block_id": "MOCK-04-MATCH10",
+      "match_pair": {
+        "left": "Radio Button",
+        "right_key": "e",
+        "right_text": "Single choice in a group"
+      },
+      "correct_answer": "e",
+      "explanation": "Circular option button permitting only one selection.",
+      "question_number": 25
+    },
+    {
+      "id": "MOCK-04-M-06",
+      "unit": "U3",
+      "subtopic": "U3_S2_formatting_page_style",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "Match the following: Ctrl + B",
+      "match_block_id": "MOCK-04-MATCH10",
+      "match_pair": {
+        "left": "Ctrl + B",
+        "right_key": "f",
+        "right_text": "Applies bold typeface"
+      },
+      "correct_answer": "f",
+      "explanation": "Makes selected text darker and heavier.",
+      "question_number": 26
+    },
+    {
+      "id": "MOCK-04-M-07",
+      "unit": "U4",
+      "subtopic": "U4_S1_basics_addressing_entry",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "Match the following: Fill Handle",
+      "match_block_id": "MOCK-04-MATCH10",
+      "match_pair": {
+        "left": "Fill Handle",
+        "right_key": "g",
+        "right_text": "Copies/extends series across cells"
+      },
+      "correct_answer": "g",
+      "explanation": "Small corner square dragged to autofill patterns.",
+      "question_number": 27
+    },
+    {
+      "id": "MOCK-04-M-08",
+      "unit": "U5",
+      "subtopic": "U5_S2_graphics_ink_media",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "Match the following: Lasso Select",
+      "match_block_id": "MOCK-04-MATCH10",
+      "match_pair": {
+        "left": "Lasso Select",
+        "right_key": "h",
+        "right_text": "Selects multiple ink strokes"
+      },
+      "correct_answer": "h",
+      "explanation": "Draws loop around freehand annotations in PPT.",
+      "question_number": 28
+    },
+    {
+      "id": "MOCK-04-M-09",
+      "unit": "U6",
+      "subtopic": "U6_S2_receipts_file_creation",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "e_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "Match the following: Correspondence Side",
+      "match_block_id": "MOCK-04-MATCH10",
+      "match_pair": {
+        "left": "Correspondence Side",
+        "right_key": "i",
+        "right_text": "Receipts, drafts & letters"
+      },
+      "correct_answer": "i",
+      "explanation": "Paired opposite the Noting side inside an e-File.",
+      "question_number": 29
+    },
+    {
+      "id": "MOCK-04-M-10",
+      "unit": "U7",
+      "subtopic": "U7_S4_google_workspace_gadgets",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "Match the following: Google Slides",
+      "match_block_id": "MOCK-04-MATCH10",
+      "match_pair": {
+        "left": "Google Slides",
+        "right_key": "j",
+        "right_text": "Cloud presentation builder"
+      },
+      "correct_answer": "j",
+      "explanation": "Browser-based slide creation and sharing.",
+      "question_number": 30
+    },
+    {
+      "id": "MOCK-04-TF-01",
+      "unit": "U2",
+      "subtopic": "U2_S1_os_concepts_types",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "moderate",
+      "source_tag": "govt_model:GOVT-U2-TF-03",
+      "question_text": "A distributed operating system works without communication between systems.",
+      "correct_answer": "false",
+      "explanation": "Distributed OSs coordinate separate nodes over a network using continuous inter-system communication.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "question_number": 31
+    },
+    {
+      "id": "MOCK-04-TF-02",
+      "unit": "U7",
+      "subtopic": "U7_S4_google_workspace_gadgets",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U7-TF-04",
+      "question_text": "Google Slides presentations cannot be downloaded.",
+      "correct_answer": "false",
+      "explanation": "Google Slides decks can be downloaded as .pptx, .odp, .pdf, or image files.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "question_number": 32
+    },
+    {
+      "id": "MOCK-04-TF-03",
+      "unit": "U1",
+      "subtopic": "U1_S3_cpu_components",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "RAM retains all unsaved work safely even after the computer is completely unplugged.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "false",
+      "explanation": "RAM is volatile memory; unsaved contents vanish when power stops.",
+      "question_number": 33
+    },
+    {
+      "id": "MOCK-04-TF-04",
+      "unit": "U2",
+      "subtopic": "U2_S4_linux_admin",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "open_source",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "In Linux, multiple threads can exist inside a single running process.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "true",
+      "explanation": "Threads share memory space within their parent process for efficiency.",
+      "question_number": 34
+    },
+    {
+      "id": "MOCK-04-TF-05",
+      "unit": "U3",
+      "subtopic": "U3_S1_docs_editing",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "Undo (Ctrl+Z) cancels the most recent edit made in a document.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "true",
+      "explanation": "Ctrl+Z reverses recent typing, formatting, or deletion steps.",
+      "question_number": 35
+    },
+    {
+      "id": "MOCK-04-TF-06",
+      "unit": "U4",
+      "subtopic": "U4_S5_open_source_calc",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "open_source",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "LibreOffice Calc calls its equivalent of Data Validation 'Validity' under the Data menu.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "true",
+      "explanation": "Data → Validity enforces entry rules in Calc.",
+      "question_number": 36
+    },
+    {
+      "id": "MOCK-04-TF-07",
+      "unit": "U5",
+      "subtopic": "U5_S3_effects_printing_viewer",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "Handouts printing helps audiences follow along using multiple slides per printed page.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "true",
+      "explanation": "Handouts print 1, 2, 3, 4, 6, or 9 slides per page.",
+      "question_number": 37
+    },
+    {
+      "id": "MOCK-04-TF-08",
+      "unit": "U6",
+      "subtopic": "U6_S4_workflow_approval_lifecycle",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "e_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "e-Office allows any clerk to dispatch unapproved drafts externally without approval.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "false",
+      "explanation": "Formal Draft Approval by the competent authority is mandatory prior to dispatch.",
+      "question_number": 38
+    },
+    {
+      "id": "MOCK-04-TF-09",
+      "unit": "U7",
+      "subtopic": "U7_S2_internet_web_browsers",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "A web browser stores temporary cached files specifically to slow down repeat website visits.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "false",
+      "explanation": "Caching speeds up repeat page loading by reusing local copies.",
+      "question_number": 39
+    },
+    {
+      "id": "MOCK-04-TF-10",
+      "unit": "U2",
+      "subtopic": "U2_S5_linux_commands",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-04",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "open_source",
+      "difficulty": "difficult",
+      "source_tag": "FRESH_MOCK_04",
+      "question_text": "The Linux kill command sends a signal to terminate or control a running process by PID.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "true",
+      "explanation": "kill targets process IDs to gracefully stop or forcefully terminate processes.",
+      "question_number": 40
+    },
+    {
+      "id": "MOCK-05-MCQ-01",
+      "unit": "U4",
+      "subtopic": "U4_S1_basics_addressing_entry",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "moderate",
+      "source_tag": "govt_model:GOVT-U4-MCQ-03",
+      "question_text": "Which tool helps users choose delimiters while importing text files?",
+      "correct_answer": "d",
+      "explanation": "The Text Import Wizard lets users split delimited text (CSV/TSV/semicolon) cleanly into columns.",
+      "options": {
+        "a": "Page Setup",
+        "b": "Formula Bar",
+        "c": "Name Box",
+        "d": "Text Import Wizard"
+      },
+      "question_number": 1
+    },
+    {
+      "id": "MOCK-05-MCQ-02",
+      "unit": "U6",
+      "subtopic": "U6_S1_intro_roles_ui",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "e_office",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U6-MCQ-04",
+      "question_text": "Access in e-Office is controlled mainly through:",
+      "correct_answer": "a",
+      "explanation": "e-Office enforces Role-Based Access Control (RBAC), assigning menu and file actions per official role.",
+      "options": {
+        "a": "Role-based permissions",
+        "b": "Manual approval",
+        "c": "Physical keys",
+        "d": "Verbal instruction"
+      },
+      "question_number": 2
+    },
+    {
+      "id": "MOCK-05-MCQ-03",
+      "unit": "U1",
+      "subtopic": "U1_S1_intro_history_types",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "Which type of computer is designed for high-speed engineering, CAD, and scientific 3D modeling?",
+      "options": {
+        "a": "Palmtop",
+        "b": "Workstation",
+        "c": "Calculator",
+        "d": "Smartwatch"
+      },
+      "correct_answer": "b",
+      "explanation": "Workstations pack high-end CPUs, memory, and GPUs for technical workloads.",
+      "question_number": 3
+    },
+    {
+      "id": "MOCK-05-MCQ-04",
+      "unit": "U1",
+      "subtopic": "U1_S4_io_ports_setup",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "Before using a newly attached USB printer that Windows does not auto-configure, you should install its:",
+      "options": {
+        "a": "Device driver",
+        "b": "Wallpaper",
+        "c": "Font pack",
+        "d": "Browser theme"
+      },
+      "correct_answer": "a",
+      "explanation": "A device driver enables proper communication between the OS and printer hardware.",
+      "question_number": 4
+    },
+    {
+      "id": "MOCK-05-MCQ-05",
+      "unit": "U2",
+      "subtopic": "U2_S2_windows_admin_desktop",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "Which Windows desktop icon stores deleted local files temporarily until restored or emptied?",
+      "options": {
+        "a": "My Computer",
+        "b": "System Tray",
+        "c": "Recycle Bin",
+        "d": "Taskbar"
+      },
+      "correct_answer": "c",
+      "explanation": "Recycle Bin serves as a safety net for recovering accidentally deleted files.",
+      "question_number": 5
+    },
+    {
+      "id": "MOCK-05-MCQ-06",
+      "unit": "U2",
+      "subtopic": "U2_S5_linux_commands",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "open_source",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "Which Linux command arranges lines of a text file alphabetically?",
+      "options": {
+        "a": "pwd",
+        "b": "cat",
+        "c": "sort",
+        "d": "who"
+      },
+      "correct_answer": "c",
+      "explanation": "sort orders file contents alphabetically (or numerically with -n).",
+      "question_number": 6
+    },
+    {
+      "id": "MOCK-05-MCQ-07",
+      "unit": "U3",
+      "subtopic": "U3_S2_formatting_page_style",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "Which orientation prints a page horizontally so its width is greater than its height?",
+      "options": {
+        "a": "Portrait",
+        "b": "Column",
+        "c": "Section",
+        "d": "Landscape"
+      },
+      "correct_answer": "d",
+      "explanation": "Landscape layout suits wide tables, certificates, and charts.",
+      "question_number": 7
+    },
+    {
+      "id": "MOCK-05-MCQ-08",
+      "unit": "U6",
+      "subtopic": "U6_S2_receipts_file_creation",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "e_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "In e-Office, what are incoming letters and petitions received by a department commonly called?",
+      "options": {
+        "a": "Volumes",
+        "b": "Templates",
+        "c": "Receipts / Tapals",
+        "d": "Slide Masters"
+      },
+      "correct_answer": "c",
+      "explanation": "Inward mail logged into e-Office is termed Receipts or Tapals.",
+      "question_number": 8
+    },
+    {
+      "id": "MOCK-05-MCQ-09",
+      "unit": "U7",
+      "subtopic": "U7_S4_google_workspace_gadgets",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "Which cloud suite tool automatically collects quiz or survey answers for export into Google Sheets?",
+      "options": {
+        "a": "Google Forms",
+        "b": "Notepad",
+        "c": "MS Paint",
+        "d": "Calculator"
+      },
+      "correct_answer": "a",
+      "explanation": "Google Forms gathers structured responses linked cleanly to Sheets.",
+      "question_number": 9
+    },
+    {
+      "id": "MOCK-05-MCQ-10",
+      "unit": "U5",
+      "subtopic": "U5_S4_open_source_impress",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "mcq",
+      "marks": 1,
+      "platform_tag": "open_source",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "Which open-source suite provides Impress (.odp) as a direct equivalent to MS PowerPoint?",
+      "options": {
+        "a": "LibreOffice",
+        "b": "Photoshop",
+        "c": "AutoCAD",
+        "d": "Notepad++"
+      },
+      "correct_answer": "a",
+      "explanation": "LibreOffice and OpenOffice both include Impress for presentations.",
+      "question_number": 10
+    },
+    {
+      "id": "MOCK-05-2S-01",
+      "unit": "U5",
+      "subtopic": "U5_S3_effects_printing_viewer",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "ms_office",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U5-2S-03",
+      "question_text": "Consider the following statements:",
+      "correct_answer": "d",
+      "explanation": "Both statements are swapped: Transitions animate slide-to-slide changes, while Animations affect objects inside a slide.",
+      "statements": {
+        "I": "Slide transitions are applied to objects within slides.",
+        "II": "Animations are applied between slides."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "question_number": 11
+    },
+    {
+      "id": "MOCK-05-2S-02",
+      "unit": "U7",
+      "subtopic": "U7_S3_search_email_web_apps",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U7-2S-03",
+      "question_text": "Consider the following statements:",
+      "correct_answer": "c",
+      "explanation": "CC recipients are visible to everyone; BCC recipients remain hidden from other recipients.",
+      "statements": {
+        "I": "CC in email stands for Carbon Copy.",
+        "II": "BCC stands for Blind Carbon Copy."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "question_number": 12
+    },
+    {
+      "id": "MOCK-05-2S-03",
+      "unit": "U1",
+      "subtopic": "U1_S2_memory",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "CDs, DVDs, and Blu-ray Discs are optical secondary storage media.",
+        "II": "USB pen drives require magnetic spinning platters to save files."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "a",
+      "explanation": "Optical discs use laser reflection; pen drives use solid-state flash memory.",
+      "question_number": 13
+    },
+    {
+      "id": "MOCK-05-2S-04",
+      "unit": "U2",
+      "subtopic": "U2_S1_os_concepts_types",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "general",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "A distributed OS manages multiple networked computers as a unified system.",
+        "II": "Single-user single-task OSs run dozens of concurrent users over the internet."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "a",
+      "explanation": "Distributed OSs coordinate clusters seamlessly; single-user single-task handles one user and one program.",
+      "question_number": 14
+    },
+    {
+      "id": "MOCK-05-2S-05",
+      "unit": "U3",
+      "subtopic": "U3_S5_open_source_writer",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "open_source",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "LibreOffice Writer supports Mail Merge using Calc (.ods) spreadsheets as data sources.",
+        "II": "LibreOffice Writer lets users export documents directly to PDF."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "c",
+      "explanation": "Both statements accurately describe Writer's capabilities.",
+      "question_number": 15
+    },
+    {
+      "id": "MOCK-05-2S-06",
+      "unit": "U4",
+      "subtopic": "U4_S2_formulas_functions",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "The formula =SUM(B1:B5) adds numeric entries across B1 through B5.",
+        "II": "Page margins alter calculated results inside spreadsheet formulas."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "a",
+      "explanation": "SUM totals the range; margins affect printing only.",
+      "question_number": 16
+    },
+    {
+      "id": "MOCK-05-2S-07",
+      "unit": "U4",
+      "subtopic": "U4_S5_open_source_calc",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "open_source",
+      "difficulty": "difficult",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "In OpenOffice Calc, formulas cannot reference cells on another worksheet.",
+        "II": "Calc requires deleting all charts before sorting a table."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "d",
+      "explanation": "Calc references cross-sheet cells via Sheet1.A1 and sorts data without deleting charts.",
+      "question_number": 17
+    },
+    {
+      "id": "MOCK-05-2S-08",
+      "unit": "U6",
+      "subtopic": "U6_S1_intro_roles_ui",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "e_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "The e-Office Inbox displays files and receipts marked to the logged-in user.",
+        "II": "All employees share unrestricted access to delete every confidential file."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "a",
+      "explanation": "Inbox shows assigned items; RBAC restricts access and deletion strictly by role.",
+      "question_number": 18
+    },
+    {
+      "id": "MOCK-05-2S-09",
+      "unit": "U6",
+      "subtopic": "U6_S3_noting_draft_referencing",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "e_office",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "e-Office Templates reuse standard official letter formats consistently.",
+        "II": "Confirmed Green Notes keep a clear auditable trail inside the e-File."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "c",
+      "explanation": "Both statements describe core e-Office efficiency and governance features.",
+      "question_number": 19
+    },
+    {
+      "id": "MOCK-05-2S-10",
+      "unit": "U7",
+      "subtopic": "U7_S2_internet_web_browsers",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "two_statement",
+      "marks": 2,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "Consider the following statements:",
+      "statements": {
+        "I": "A website must be hosted on a web server to be publicly reachable online.",
+        "II": "A web page can contain only plain text and never images or hyperlinks."
+      },
+      "options": {
+        "a": "Statement I is true",
+        "b": "Statement II is true",
+        "c": "Both statements are true",
+        "d": "Both statements are false"
+      },
+      "correct_answer": "a",
+      "explanation": "Web servers host sites online; modern HTML pages combine text, images, videos, and links.",
+      "question_number": 20
+    },
+    {
+      "id": "MOCK-05-M-01",
+      "unit": "U3",
+      "subtopic": "U3_S2_formatting_page_style",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "moderate",
+      "source_tag": "govt_model:GOVT-U3-M-04",
+      "question_text": "Match the following: Line Break",
+      "correct_answer": "a",
+      "explanation": "Shift+Enter inserts a soft line break within the same paragraph.",
+      "match_block_id": "MOCK-05-MATCH10",
+      "match_pair": {
+        "left": "Line Break",
+        "right_key": "a",
+        "right_text": "Moves cursor to the next line without new paragraph"
+      },
+      "question_number": 21
+    },
+    {
+      "id": "MOCK-05-M-02",
+      "unit": "U4",
+      "subtopic": "U4_S4_data_tools_charts_pivot",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U4-M-04",
+      "question_text": "Match the following: Filtering",
+      "correct_answer": "b",
+      "explanation": "Filters temporarily display only records satisfying chosen conditions.",
+      "match_block_id": "MOCK-05-MATCH10",
+      "match_pair": {
+        "left": "Filtering",
+        "right_key": "b",
+        "right_text": "Displaying rows that meet specific criteria"
+      },
+      "question_number": 22
+    },
+    {
+      "id": "MOCK-05-M-03",
+      "unit": "U6",
+      "subtopic": "U6_S1_intro_roles_ui",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "e_office",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U6-M-05",
+      "question_text": "Match the following: Draft Approver",
+      "correct_answer": "c",
+      "explanation": "Draft Approver is a designated role authorized to approve drafts before dispatch.",
+      "match_block_id": "MOCK-05-MATCH10",
+      "match_pair": {
+        "left": "Draft Approver",
+        "right_key": "c",
+        "right_text": "User Role"
+      },
+      "question_number": 23
+    },
+    {
+      "id": "MOCK-05-M-04",
+      "unit": "U1",
+      "subtopic": "U1_S3_cpu_components",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "Match the following: Modem",
+      "match_block_id": "MOCK-05-MATCH10",
+      "match_pair": {
+        "left": "Modem",
+        "right_key": "d",
+        "right_text": "Digital ↔ analog signal converter"
+      },
+      "correct_answer": "d",
+      "explanation": "Connects digital systems over analog phone lines.",
+      "question_number": 24
+    },
+    {
+      "id": "MOCK-05-M-05",
+      "unit": "U2",
+      "subtopic": "U2_S4_linux_admin",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "open_source",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "Match the following: inode (Linux)",
+      "match_block_id": "MOCK-05-MATCH10",
+      "match_pair": {
+        "left": "inode (Linux)",
+        "right_key": "e",
+        "right_text": "Stores file metadata & pointers"
+      },
+      "correct_answer": "e",
+      "explanation": "Tracks permissions, owner, size, and disk blocks.",
+      "question_number": 25
+    },
+    {
+      "id": "MOCK-05-M-06",
+      "unit": "U3",
+      "subtopic": "U3_S3_tables_objects_structure",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "Match the following: Table of Contents",
+      "match_block_id": "MOCK-05-MATCH10",
+      "match_pair": {
+        "left": "Table of Contents",
+        "right_key": "f",
+        "right_text": "Auto-lists headings & page numbers"
+      },
+      "correct_answer": "f",
+      "explanation": "Generated dynamically from Heading styles.",
+      "question_number": 26
+    },
+    {
+      "id": "MOCK-05-M-07",
+      "unit": "U4",
+      "subtopic": "U4_S1_basics_addressing_entry",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "Match the following: Active Cell",
+      "match_block_id": "MOCK-05-MATCH10",
+      "match_pair": {
+        "left": "Active Cell",
+        "right_key": "g",
+        "right_text": "Currently selected grid cell"
+      },
+      "correct_answer": "g",
+      "explanation": "Highlighted target where typed input goes.",
+      "question_number": 27
+    },
+    {
+      "id": "MOCK-05-M-08",
+      "unit": "U5",
+      "subtopic": "U5_S1_slides_themes_formatting",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "Match the following: Gradient Fill",
+      "match_block_id": "MOCK-05-MATCH10",
+      "match_pair": {
+        "left": "Gradient Fill",
+        "right_key": "h",
+        "right_text": "Smooth blend of multiple colors"
+      },
+      "correct_answer": "h",
+      "explanation": "Supports linear, radial, rectangular, and path fills.",
+      "question_number": 28
+    },
+    {
+      "id": "MOCK-05-M-09",
+      "unit": "U6",
+      "subtopic": "U6_S4_workflow_approval_lifecycle",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "e_office",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "Match the following: Reopen Closed File",
+      "match_block_id": "MOCK-05-MATCH10",
+      "match_pair": {
+        "left": "Reopen Closed File",
+        "right_key": "i",
+        "right_text": "Restores archived file for action"
+      },
+      "correct_answer": "i",
+      "explanation": "Continues workflow preserving past history.",
+      "question_number": 29
+    },
+    {
+      "id": "MOCK-05-M-10",
+      "unit": "U7",
+      "subtopic": "U7_S3_search_email_web_apps",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "match",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "Match the following: Portal",
+      "match_block_id": "MOCK-05-MATCH10",
+      "match_pair": {
+        "left": "Portal",
+        "right_key": "j",
+        "right_text": "Gateway to multiple web services"
+      },
+      "correct_answer": "j",
+      "explanation": "Centralized access point like government citizen portals.",
+      "question_number": 30
+    },
+    {
+      "id": "MOCK-05-TF-01",
+      "unit": "U3",
+      "subtopic": "U3_S4_tools_security_printing",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "difficult",
+      "source_tag": "govt_model:GOVT-U3-TF-04",
+      "question_text": "Digital signatures are based on asymmetric (public-key) cryptography.",
+      "correct_answer": "true",
+      "explanation": "Digital signatures sign a document hash with a private key and verify it using the corresponding public key.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "question_number": 31
+    },
+    {
+      "id": "MOCK-05-TF-02",
+      "unit": "U5",
+      "subtopic": "U5_S1_slides_themes_formatting",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "easy",
+      "source_tag": "govt_model:GOVT-U5-TF-05",
+      "question_text": "Slide Master changes affect only one selected slide.",
+      "correct_answer": "false",
+      "explanation": "Slide Master changes propagate across every slide based on that master or layout.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "question_number": 32
+    },
+    {
+      "id": "MOCK-05-TF-03",
+      "unit": "U1",
+      "subtopic": "U1_S4_io_ports_setup",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "A digital camera transfers photos to a PC via USB cable, memory card, or wireless link.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "true",
+      "explanation": "Standard transfers use USB, SD card readers, or Wi-Fi/Bluetooth.",
+      "question_number": 33
+    },
+    {
+      "id": "MOCK-05-TF-04",
+      "unit": "U2",
+      "subtopic": "U2_S3_windows_apps_shortcuts",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "WordPad supports richer font formatting and inserting objects compared to Notepad.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "true",
+      "explanation": "WordPad handles .rtf/.docx formatted text while Notepad handles plain .txt only.",
+      "question_number": 34
+    },
+    {
+      "id": "MOCK-05-TF-05",
+      "unit": "U3",
+      "subtopic": "U3_S1_docs_editing",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "Pressing Ctrl + H opens the Replace dialog directly in MS Word.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "true",
+      "explanation": "Ctrl+H jumps straight to Find and Replace.",
+      "question_number": 35
+    },
+    {
+      "id": "MOCK-05-TF-06",
+      "unit": "U4",
+      "subtopic": "U4_S3_formatting_visibility_security",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "Hiding a worksheet tab permanently erases all formulas inside that tab.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "false",
+      "explanation": "Hidden sheets remain intact and still calculate normally.",
+      "question_number": 36
+    },
+    {
+      "id": "MOCK-05-TF-07",
+      "unit": "U5",
+      "subtopic": "U5_S2_graphics_ink_media",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "ms_office",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "PowerPoint Draw tools work with a mouse as well as touch screens or stylus pens.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "true",
+      "explanation": "Inking supports mouse, finger touch, and digital pens.",
+      "question_number": 37
+    },
+    {
+      "id": "MOCK-05-TF-08",
+      "unit": "U7",
+      "subtopic": "U7_S1_networks_connections",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "easy",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "A WAN covers a much wider geographical area than an office room LAN.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "true",
+      "explanation": "WAN interconnects networks across cities, nations, and continents.",
+      "question_number": 38
+    },
+    {
+      "id": "MOCK-05-TF-09",
+      "unit": "U7",
+      "subtopic": "U7_S4_google_workspace_gadgets",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "general",
+      "difficulty": "moderate",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "Default Windows photo tools cannot crop or rotate scanned images.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "false",
+      "explanation": "Built-in Windows Photos and MS Paint handle cropping, rotating, and resizing easily.",
+      "question_number": 39
+    },
+    {
+      "id": "MOCK-05-TF-10",
+      "unit": "U2",
+      "subtopic": "U2_S5_linux_commands",
+      "quiz_type": "model_test",
+      "quiz_id": "MOCK-05",
+      "question_type": "true_false",
+      "marks": 1,
+      "platform_tag": "open_source",
+      "difficulty": "difficult",
+      "source_tag": "FRESH_MOCK_05",
+      "question_text": "In Linux, the whoami command displays the username of the currently logged-in user.",
+      "options": {
+        "a": "True",
+        "b": "False"
+      },
+      "correct_answer": "true",
+      "explanation": "whoami outputs the effective username executing the command.",
+      "question_number": 40
+    }
+  ]
+}
