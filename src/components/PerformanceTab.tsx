@@ -73,45 +73,47 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
         </span>
       </div>
 
-      {/* Primary KPI Grid */}
+      {/* Modern 2x2 Bento KPI Grid */}
       <div className="grid grid-cols-2 gap-2.5">
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5">
+        <div className="card-bento border-emerald-200/80 bg-gradient-to-br from-emerald-50/90 to-white p-4">
           <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700">
-            <CheckCircle2 className="h-4 w-4" /> Correct Answers
+            <CheckCircle2 className="h-4 w-4 text-emerald-500" /> Correct
           </div>
-          <div className="mt-1 text-2xl font-extrabold text-emerald-950">
+          <div className="tabular-nums mt-1.5 text-2xl font-black text-emerald-950">
             {progress.totalCorrectCount || 0}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3.5">
+        <div className="card-bento border-rose-200/80 bg-gradient-to-br from-rose-50/90 to-white p-4">
           <div className="flex items-center gap-1.5 text-[11px] font-bold text-rose-700">
-            <XCircle className="h-4 w-4" /> Wrong Answers
+            <XCircle className="h-4 w-4 text-rose-500" /> Wrong
           </div>
-          <div className="mt-1 text-2xl font-extrabold text-rose-950">
+          <div className="tabular-nums mt-1.5 text-2xl font-black text-rose-950">
             {progress.totalWrongCount || 0}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-indigo-200 bg-indigo-50 p-3.5">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-indigo-700">
-            <Trophy className="h-4 w-4" /> Overall Accuracy
+        <div className="card-bento border-amber-200/80 bg-gradient-to-br from-amber-50/90 to-white p-4">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-800">
+            <Clock className="h-4 w-4 text-amber-500" /> Study Time
           </div>
-          <div className="mt-1 text-2xl font-extrabold text-[#05166E]">{overallAccuracy}%</div>
-          <div className="text-[10px] font-semibold text-indigo-700">
-            {completedCount}/{allQuizzes.length} quizzes • {totalBestMarks} marks
+          <div className="tabular-nums mt-1.5 text-2xl font-black text-amber-950">
+            {formatStudyTime(progress.studySeconds || 0)}
+          </div>
+          <div className="tabular-nums text-[10px] font-semibold text-amber-800">
+            Best streak: {progress.streak.best}d
           </div>
         </div>
 
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3.5">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-800">
-            <Clock className="h-4 w-4" /> Study Time
+        <div className="card-bento border-indigo-200/80 bg-gradient-to-br from-indigo-50/90 to-white p-4">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-indigo-700">
+            <Trophy className="h-4 w-4 text-[#05166E]" /> Accuracy
           </div>
-          <div className="mt-1 text-2xl font-extrabold text-amber-950">
-            {formatStudyTime(progress.studySeconds || 0)}
+          <div className="tabular-nums mt-1.5 text-2xl font-black text-[#05166E]">
+            {overallAccuracy}%
           </div>
-          <div className="text-[10px] font-semibold text-amber-800">
-            Best streak: {progress.streak.best}d
+          <div className="tabular-nums text-[10px] font-semibold text-indigo-700">
+            {completedCount}/{allQuizzes.length} done • {totalBestMarks} marks
           </div>
         </div>
       </div>

@@ -37,18 +37,18 @@ export const BottomNav: React.FC<BottomNavProps> = ({ active, onChange }) => {
               key={id}
               type="button"
               onClick={() => onChange(id)}
-              className={`flex min-w-0 flex-col items-center justify-center gap-0.5 py-2 text-[9.5px] font-bold tracking-tight transition-colors ${
+              className={`tap-press flex min-w-0 flex-col items-center justify-center gap-0.5 py-2 text-[9.5px] font-bold tracking-tight whitespace-nowrap ${
                 isActive ? 'text-[#05166E]' : 'text-slate-500 active:text-slate-800'
               }`}
             >
               <span
-                className={`flex h-7 w-9 items-center justify-center rounded-2xl transition-all ${
-                  isActive ? 'bg-indigo-100 text-[#05166E] shadow-xs' : 'text-slate-500'
+                className={`flex h-7 w-10 items-center justify-center rounded-full transition-all ${
+                  isActive ? 'bg-[#05166E]/10 text-[#05166E]' : 'text-slate-500'
                 }`}
               >
-                <Icon className={`h-[17px] w-[17px] ${isActive ? 'stroke-[2.3]' : 'stroke-[1.9]'}`} />
+                <Icon className={`h-[17px] w-[17px] ${isActive ? 'stroke-[2.4]' : 'stroke-[1.9]'}`} />
               </span>
-              <span className="truncate">{label}</span>
+              <span className="max-w-full truncate px-0.5">{label}</span>
             </button>
           );
         })}

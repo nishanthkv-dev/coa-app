@@ -314,38 +314,53 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
           </p>
         </div>
 
-        <div className="space-y-3 pt-1">
+        <div className="grid grid-cols-2 gap-3 pt-1">
           {cards.map((c) => {
             const Icon = c.icon;
             const pct = c.total ? Math.round((c.done / c.total) * 100) : 0;
+            const shortTitle =
+              c.id === 'units'
+                ? 'Units 1–7'
+                : c.id === 'pyq'
+                  ? 'Feb 2026 PYQs'
+                  : c.id === 'govt_model'
+                    ? 'Govt Model'
+                    : 'Model Tests';
+            const shortSub =
+              c.id === 'units'
+                ? 'Subtopics & Exams'
+                : c.id === 'pyq'
+                  ? '5 Official Batches'
+                  : c.id === 'govt_model'
+                    ? '7 Model Sets'
+                    : '5 Timed 50M Mocks';
             return (
               <button
                 key={c.id}
                 type="button"
                 onClick={() => openSection(c.id)}
-                className={`flex w-full items-center gap-3.5 rounded-2xl border p-4 text-left shadow-xs transition-all active:scale-[0.99] ${c.tone}`}
+                className={`tap-press flex flex-col justify-between rounded-3xl border p-4 text-left shadow-xs ${c.tone}`}
               >
-                <div
-                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-sm ${c.iconBg}`}
-                >
-                  <Icon className="h-6 w-6" />
+                <div className="flex items-center justify-between gap-2">
+                  <div
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl shadow-sm ${c.iconBg}`}
+                  >
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <span className="tabular-nums rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-extrabold text-slate-700 ring-1 ring-slate-200/80">
+                    {c.done}/{c.total}
+                  </span>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-extrabold text-slate-900">{c.title}</div>
-                  <div className="mt-0.5 text-xs text-slate-600">{c.subtitle}</div>
-                  <div className="mt-2 flex items-center gap-2">
-                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200/80">
-                      <div
-                        className="h-full rounded-full bg-blue-700 transition-all"
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                    <span className="text-[10px] font-bold text-slate-600">
-                      {c.done}/{c.total}
-                    </span>
+                <div className="mt-3">
+                  <div className="text-sm font-extrabold leading-tight text-slate-900">{shortTitle}</div>
+                  <div className="mt-0.5 text-[11px] font-medium text-slate-600">{shortSub}</div>
+                  <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80">
+                    <div
+                      className="h-full rounded-full bg-[#05166E] transition-all duration-300"
+                      style={{ width: `${pct}%` }}
+                    />
                   </div>
                 </div>
-                <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" />
               </button>
             );
           })}

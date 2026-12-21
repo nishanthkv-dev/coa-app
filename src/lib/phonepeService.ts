@@ -18,12 +18,16 @@ export interface CoaModuleSpec {
   shortTitle: string;
   priceInr: number;
   upgradePriceInr?: number;
+  valuePill: string;
+  valueLine: string;
   bonusBadge?: string;
   subtitle: string;
   highlights: string[];
   missing?: string[];
   isHero?: boolean;
 }
+
+export const COA_TRUST_LINE = '⚡ Instant Unlock • 🔒 Verified PhonePe UPI • ∞ Lifetime Exam Access';
 
 export const COA_MODULE_ORDER: CoaModuleKey[] = [
   'complete_pass',
@@ -38,6 +42,8 @@ export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = {
     title: 'All-in-One COA Mastery Pass',
     shortTitle: 'Complete COA Pass',
     priceInr: 199,
+    valuePill: '🍗 Less than 1 Chicken Biryani',
+    valueLine: 'Skip 1 biryani, pass your entire TN DoTE COA Exam (Theory Notes + FREE Theory PDF + All 2,000+ Quizzes + Practical Book)!',
     bonusBadge: 'Less than ₹3/day • Lifetime Exam Access',
     isHero: true,
     subtitle: 'Complete Paper I Theory + Paper II Practical + All 2,000+ Quizzes & PYQs in One Place.',
@@ -54,6 +60,8 @@ export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = {
     shortTitle: 'Theory + Quiz Combo',
     priceInr: 99,
     upgradePriceInr: 50,
+    valuePill: '🍕 Less than 1 Cafe Snack',
+    valueLine: 'Master all 31 Study Notes + FREE Theory Book PDF + Every Quiz & PYQ.',
     bonusBadge: '+ FREE Full Theory Book PDF Included!',
     isHero: true,
     subtitle: 'Master every June 2025 concept, revise with the FREE Theory Book PDF & test yourself.',
@@ -68,6 +76,8 @@ export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = {
     title: 'COA Complete Quiz Pack Only',
     shortTitle: 'Quiz Pack Only',
     priceInr: 49,
+    valuePill: '🫖 Less than 2 Teas & Snacks',
+    valueLine: 'All 2,000+ Quizzes, 14 Unit Exams, 5 PYQs & 5 Full Mocks.',
     subtitle: 'Practice questions, exams & mock tests without theory notes or the Theory Book PDF.',
     highlights: [
       'All 2,000+ Quizzes, 14 Unit Exams, 5 PYQs & 5 Full Mocks',
@@ -82,6 +92,8 @@ export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = {
     title: 'COA Practical Book',
     shortTitle: 'Practical Book',
     priceInr: 99,
+    valuePill: '☕ Less than 1 Cold Coffee',
+    valueLine: 'All 38 Practical Exercises, NIC e-Office v7 & DoTE Model Forms.',
     subtitle: 'All 38 Practical Exercises & DoTE Model Forms inside the smooth PDF reader.',
     highlights: [
       'All 38 official TN DoTE practical exercises',

@@ -1,18 +1,19 @@
 /**
- * Smart Once-a-Day Local Notification Service for COA Exam DoTE Prep.
+ * Smart Once-a-Day Duolingo-Style Local Notification Service for COA Exam DoTE Prep.
  *
  * Strict Play-Store-friendly behavior:
- * - At most 1 notification per calendar day (default 7:00 PM; user toggle + Morning 8 AM / Evening 7 PM in Profile).
- * - Fixed ID range (91001..91007): always cancels previously scheduled reminders before rescheduling so duplicates NEVER fire.
- * - Dynamic 7-day rotating messages:
- *   - Unpaid users -> high-converting Course reminders (₹99 Combo + FREE Theory PDF, ₹49 Quiz, ₹99 Practical), taps open `Courses`.
- *   - Paid users   -> motivating Duolingo-style Practice/Revision reminders with streak & weak unit, taps open `Home` / `Quizzes`.
- * - Instant auto-switch whenever `unlockedModules` updates (login restore, PhonePe return, payment verification).
+ * - At most 1 notification per calendar day (default 7:00 PM; toggle + Morning 8 AM / Evening 7 PM in Profile).
+ * - Fixed ID range (91001..91007): cancels previous scheduled IDs before rescheduling so duplicates NEVER fire.
+ * - Personalized with student's first name (or "Champ"), streak, revised count (X/31), next subtopic, & weakest unit:
+ *   - Unpaid students -> playful everyday-value nudges (Chicken Biryani ₹199, Cafe Snack ₹99, 2 Teas ₹49), taps open `Courses`.
+ *   - Paid students   -> Duolingo-style 7-day habit escalation, taps open `Home` / `Quizzes`.
+ * - Instant auto-reschedule on name change, quiz/theory completion, or purchase!
  * - Safe no-op on web browsers and when permission is denied.
  */
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import type { AppTab, NotificationPreference, StoredProgress, UnlockedModules } from '../types/coa';
+import { THEORY_NOTES } from '../data/theoryNotes';
 import { getUnitInsights } from './storage';
 
 export const COA_NOTIFICATION_CHANNEL_ID = 'coa_daily_study';
@@ -32,95 +33,98 @@ export function hasAnyPurchasedCourse(mods?: UnlockedModules): boolean {
   );
 }
 
-export function buildBuyCourseMessages(): NotificationTemplate[] {
+function getFirstName(progress: StoredProgress): string {
+  const raw = progress.profile?.name?.trim() || '';
+  if (!raw) return 'Champ';
+  const first = raw.split(/\s+/)[0];
+  return first.length >= 2 ? first.slice(0, 20) : 'Champ';
+}
+
+export function buildBuyCourseMessages(progress?: StoredProgress): NotificationTemplate[] {
+  const firstName = progress ? getFirstName(progress) : 'Champ';
   return [
     {
-      title: 'All-in-One COA Mastery Pass — ₹199',
-      body: '👑 Paper I Theory + Paper II Practical + FREE Theory PDF + 2,000+ Quizzes — less than ₹3/day!',
+      title: `Hey ${firstName}! Ready to Ace COA?`,
+      body: `🍗 Hey ${firstName}! Less than 1 Chicken Biryani (₹199) unlocks your entire COA Exam — Theory Notes + FREE PDF + 2,000+ Quizzes + Practical Book!`,
       targetTab: 'courses',
     },
     {
-      title: 'COA Exam DoTE Prep',
-      body: '🔥 Master TN DoTE COA! Get 31 Study Notes + 2,000+ Quizzes + FREE Theory Book PDF for ₹99.',
+      title: 'Less Than 2 Teas & Snacks ☕',
+      body: `🫖 Less than 2 teas & snacks (₹49) unlocks all 2,000+ COA Quizzes, PYQs & Full Mocks!`,
       targetTab: 'courses',
     },
     {
-      title: 'Boost Your Paper I Score',
-      body: '🎯 40% of COA Paper I is Two-Statement MCQs — unlock all 14 Unit Exams & Feb 2026 PYQs today!',
+      title: '40% of Paper I Is Easy Marks 🎯',
+      body: `🎯 40% of COA Paper I is Two-Statement MCQs — ready to unlock all 14 Unit Exams today, ${firstName}?`,
       targetTab: 'courses',
     },
     {
-      title: 'Ready Beyond Unit 1?',
-      body: '📘 Ready to go beyond Unit 1? Unlock Theory Notes + FREE Theory PDF + All Quizzes in 1 tap.',
+      title: 'Theory + Quiz + FREE PDF 🍕',
+      body: `🍕 Less than 1 Cafe Snack (₹99) unlocks all 31 Study Notes, FREE Theory Book PDF & Feb 2026 PYQs!`,
       targetTab: 'courses',
     },
     {
-      title: 'Best Value Combo — ₹99',
-      body: '✨ Don’t just guess answers! Pair 31 revision notes + FREE Theory Book PDF with every quiz for ₹99.',
+      title: 'Practical Exam Sorted? ☕',
+      body: `☕ Less than 1 Cold Coffee (₹99) gets you all 38 Practical Exercises, NIC e-Office v7 & DoTE Model Forms!`,
       targetTab: 'courses',
     },
     {
-      title: 'Complete Practical Guide',
-      body: '🖥️ Preparing for COA Practicals? Unlock all 38 Official Exercises & DoTE Model Forms PDF for ₹99.',
+      title: `Don’t Stop at Unit 1, ${firstName}!`,
+      body: `🚀 You’ve tried Unit 1 free! Unlock the Complete COA Pass (₹199) for lifetime exam access & zero stress.`,
       targetTab: 'courses',
     },
     {
-      title: 'Quizzes Only Option — ₹49',
-      body: '⚡ Just want mock practice? Unlock all 5 Feb 2026 PYQs, 7 Govt Model Sets & 5 Full Mocks from ₹49!',
-      targetTab: 'courses',
-    },
-    {
-      title: 'Clear COA with Confidence',
-      body: '🏆 Revise smarter every day: Study Theory → Mark Complete → Attend Quiz. Unlock your full pack now!',
+      title: 'One Smart Step to Distinction 🏆',
+      body: `👑 Hey ${firstName}, skip 1 biryani and invest ₹199 in your TN DoTE COA pass today — instant PhonePe unlock!`,
       targetTab: 'courses',
     },
   ];
 }
 
 export function buildDailyStudyMessages(progress: StoredProgress): NotificationTemplate[] {
+  const firstName = getFirstName(progress);
   const streak = progress.streak?.current || 0;
-  const revisedCount = progress.completedTheorySubtopics?.length || 0;
+  const revisedSet = new Set(progress.completedTheorySubtopics || []);
+  const revised = THEORY_NOTES.filter((n) => revisedSet.has(n.id)).length;
+  const nextNote = THEORY_NOTES.find((n) => !revisedSet.has(n.id) || !progress.bestScores[n.id]);
+  const nextTopic = nextNote ? nextNote.id : 'a 50-Mark Mock';
   const insights = getUnitInsights(progress);
-  const weakUnitLabel = insights.weakest?.unit || 'your weakest unit';
-  const streakLine =
-    streak > 0
-      ? `Keep your ${streak}-day streak alive!`
-      : 'Start a fresh study streak today!';
+  const weakUnit = insights.weakest?.unit || 'your focus unit';
 
   return [
     {
-      title: 'Time for Your 10-Min COA Boost',
-      body: `📚 10-minute COA study time! Read 1 subtopic note + attend its quiz. ${streakLine}`,
+      title: streak > 0 ? `${streak}-Day Streak Waiting 🔥` : `Start Your Streak, ${firstName} 🔥`,
+      body: `🔥 Hey ${firstName}, your ${streak}-day COA streak is waiting! 5 minutes on ${nextTopic} keeps it alive.`,
       targetTab: 'home',
     },
     {
-      title: 'Quick Revision Boost',
-      body: `⚡ Quick revision boost: Practice ${weakUnitLabel} today and lock in 45+/50!`,
+      title: `Two-Statement Check 👀`,
+      body: `👀 ${firstName}, these Two-Statement MCQs won't solve themselves! Crush ${weakUnit} in one quick quiz.`,
       targetTab: 'quizzes',
     },
     {
-      title: '50-Mark Exam Challenge',
-      body: '🏆 Ready for a 50-Mark Exam? Test yourself with a Unit Exam or Feb 2026 PYQ tonight.',
-      targetTab: 'quizzes',
-    },
-    {
-      title: 'Revision Progress Check',
-      body: `✅ You’ve revised ${revisedCount}/31 subtopics so far — mark 1 more complete today in 3 minutes!`,
+      title: 'Keep Your Streak Warm 🥺',
+      body: `🥺 Don't let your streak cool down! Read 1 short theory note & mark it complete before bed.`,
       targetTab: 'home',
     },
     {
-      title: 'Practice What Counts',
-      body: '🎯 Master Two-Statement 2M questions & Match-the-Following blocks with one focused session today.',
+      title: 'Tonight’s 40+/50 Challenge ⚡',
+      body: `⚡ Quick challenge: Can you hit 40+/50 on a Feb 2026 PYQ tonight, ${firstName}?`,
       targetTab: 'quizzes',
     },
     {
-      title: 'Keep Momentum Going',
-      body: `🔥 Consistency clears DoTE Paper I. ${streakLine} One quick quiz makes a big difference.`,
+      title: `${revised}/31 Topics Revised 🏆`,
+      body: `🏆 ${revised}/31 topics revised — 10 minutes today = stress-free Distinction on exam day!`,
       targetTab: 'home',
     },
     {
-      title: 'Weekend Mock Reminder',
-      body: '📝 Take a timed 1-hour / 50-mark Full Model Test to measure your real exam readiness.',
+      title: `1 Quick Quiz = Big Confidence`,
+      body: `🎯 ${firstName}, sharpen ${weakUnit} with one quick drill today — every mark brings you closer to 45+/50!`,
+      targetTab: 'quizzes',
+    },
+    {
+      title: 'Exam-Mode Simulation Time 📝',
+      body: `📝 Hey ${firstName}, take 1 timed 50-Mark Full Model Test today and check your real DoTE readiness!`,
       targetTab: 'quizzes',
     },
   ];
@@ -130,30 +134,24 @@ function getSlotHour(slot: NotificationPreference['slot']): { hour: number; minu
   return slot === 'morning' ? { hour: 8, minute: 0 } : { hour: 19, minute: 0 };
 }
 
-/**
- * Ensures the dedicated Android notification channel exists with #05166E accent color.
- */
 async function ensureChannel(): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   try {
     await LocalNotifications.createChannel({
       id: COA_NOTIFICATION_CHANNEL_ID,
       name: 'Daily COA Study Reminders',
-      description: 'Once-a-day reminders for TN DoTE COA revision, quizzes, and course updates.',
-      importance: 3, // DEFAULT (visible banner without intrusive sound spam)
-      visibility: 1, // PUBLIC
+      description: 'Once-a-day Duolingo-style reminders for TN DoTE COA revision, quizzes, and course updates.',
+      importance: 3,
+      visibility: 1,
       lights: true,
       lightColor: '#05166E',
       vibration: true,
     });
   } catch {
-    // Channel API is Android-only; ignore elsewhere
+    // Channel API is Android-only
   }
 }
 
-/**
- * Cancels all known COA daily notification IDs so duplicates can NEVER fire.
- */
 export async function cancelAllDailyStudyNotifications(): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   try {
@@ -168,7 +166,7 @@ export async function cancelAllDailyStudyNotifications(): Promise<void> {
       notifications: [...cancelIds].map((id) => ({ id })),
     });
   } catch {
-    // Never break app flow on notification cancel failure
+    // Non-fatal
   }
 }
 
@@ -210,7 +208,7 @@ export async function requestNotificationPermissionIfNeeded(forcePrompt = false)
 
 /**
  * Schedules EXACTLY 1 notification per calendar day for the next 7 days.
- * Automatically switches between Buy Course (Case A) and Study Practice (Case B).
+ * Automatically switches between playful Buy Course nudges and Duolingo-style Study Coach reminders.
  */
 export async function syncDailyStudyNotification(
   progress: StoredProgress,
@@ -249,7 +247,7 @@ export async function syncDailyStudyNotification(
 
   const pool =
     mode === 'buy_course'
-      ? buildBuyCourseMessages()
+      ? buildBuyCourseMessages(progress)
       : buildDailyStudyMessages(progress);
 
   const { hour, minute } = getSlotHour(pref.slot);
@@ -257,13 +255,15 @@ export async function syncDailyStudyNotification(
   const base = new Date(now);
   base.setHours(hour, minute, 0, 0);
 
-  // If today's chosen time has already passed (or is < 2 minutes away), start tomorrow
   const startDayOffset = base.getTime() <= now.getTime() + 120_000 ? 1 : 0;
 
   const notifications = DAILY_NOTIFICATION_IDS.map((id, idx) => {
     const at = new Date(base);
     at.setDate(base.getDate() + startDayOffset + idx);
-    const tpl = pool[(now.getDate() + idx) % pool.length];
+    // For paid users, cycle deterministically Day 1 -> Day 7 from idx so habit escalates cleanly
+    const tpl = mode === 'study_reminder'
+      ? pool[idx % pool.length]
+      : pool[(now.getDate() + idx) % pool.length];
     return {
       id,
       title: tpl.title,
@@ -290,10 +290,6 @@ export async function syncDailyStudyNotification(
   }
 }
 
-/**
- * Registers notification tap listener so tapping a reminder opens the right tab.
- * Returns a cleanup callback.
- */
 export function registerNotificationTapListener(
   onNavigate: (tab: AppTab) => void,
 ): () => void {

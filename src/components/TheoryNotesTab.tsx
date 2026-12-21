@@ -262,7 +262,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
               Read → Mark Complete → Take Quiz → Next Topic
             </p>
           </div>
-          <span className="shrink-0 rounded-full bg-white/15 px-2.5 py-1 text-xs font-extrabold text-amber-300">
+          <span className="tabular-nums shrink-0 rounded-full bg-white/15 px-2.5 py-1 text-xs font-extrabold text-amber-300 ring-1 ring-white/20">
             {revisedCount} / {THEORY_NOTES.length} Revised
           </span>
         </div>

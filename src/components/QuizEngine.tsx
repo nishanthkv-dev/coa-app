@@ -507,10 +507,10 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
           <div className="flex shrink-0 items-center gap-1.5">
             {isTimedExam && (
               <div
-                className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold ${
+                className={`tabular-nums inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold ${
                   secondsLeft < 300
                     ? 'bg-rose-500 text-white'
-                    : 'bg-white/15 text-white'
+                    : 'bg-white/15 text-white ring-1 ring-white/20'
                 }`}
               >
                 <Clock className="h-3.5 w-3.5" />
@@ -646,7 +646,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
                         key={key}
                         type="button"
                         onClick={() => selectSingleAnswer(singleQ, key)}
-                        className={`flex min-h-[60px] w-full items-center gap-3.5 rounded-2xl border-2 px-4 py-4 text-left text-[clamp(0.98rem,3.8vw,1.08rem)] font-semibold leading-snug shadow-xs transition-all active:scale-[0.99] ${
+                        className={`tap-press flex min-h-[60px] w-full items-center gap-3.5 rounded-2xl border-2 px-4 py-4 text-left text-[clamp(0.98rem,3.8vw,1.08rem)] font-semibold leading-snug shadow-xs ${
                           selected
                             ? 'border-[#05166E] bg-indigo-50 text-blue-950 ring-2 ring-indigo-200'
                             : 'border-slate-200 bg-white text-slate-900 active:bg-slate-50'

@@ -122,8 +122,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         {/* Pass 20/50 & Distinction 40+/50 Readiness Meter */}
         <div className="mt-4">
           <div className="mb-1 flex justify-between text-[10px] font-semibold text-blue-100">
-            <span>Projected Score</span>
-            <span>
+            <span>Projected Score • {readinessPct}% Done</span>
+            <span className="tabular-nums">
               {totalAttemptedMax > 0 ? `${projectedOutOf50} / 50` : 'Start a quiz to measure'}
             </span>
           </div>
@@ -146,23 +146,23 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </div>
 
         <div className="mt-4 grid grid-cols-4 gap-1.5 text-center">
-          <div className="rounded-2xl bg-white/10 px-1.5 py-2.5">
-            <div className="text-sm font-extrabold">{completedCount}/{allQuizzes.length}</div>
-            <div className="text-[9.5px] text-blue-100">Quizzes</div>
+          <div className="rounded-2xl bg-white/12 px-1.5 py-2.5 ring-1 ring-white/10">
+            <div className="tabular-nums text-sm font-extrabold">{completedCount}/{allQuizzes.length}</div>
+            <div className="text-[9.5px] font-medium text-blue-100">Quizzes</div>
           </div>
-          <div className="rounded-2xl bg-white/10 px-1.5 py-2.5">
-            <div className="text-sm font-extrabold">{revisedCount}/{THEORY_NOTES.length}</div>
-            <div className="text-[9.5px] text-blue-100">Revised</div>
-          </div>
-          <div className="rounded-2xl bg-white/10 px-1.5 py-2.5">
-            <div className="text-sm font-extrabold">
+          <div className="rounded-2xl bg-white/12 px-1.5 py-2.5 ring-1 ring-white/10">
+            <div className="tabular-nums text-sm font-extrabold">
               {totalAttemptedMax > 0 ? `${totalEarned}` : '—'}
             </div>
-            <div className="text-[9.5px] text-blue-100">Marks</div>
+            <div className="text-[9.5px] font-medium text-blue-100">Marks</div>
           </div>
-          <div className="rounded-2xl bg-white/10 px-1.5 py-2.5">
-            <div className="text-sm font-extrabold">{readinessPct}%</div>
-            <div className="text-[9.5px] text-blue-100">Ready</div>
+          <div className="rounded-2xl bg-white/12 px-1.5 py-2.5 ring-1 ring-white/10">
+            <div className="tabular-nums text-sm font-extrabold">{revisedCount}/{THEORY_NOTES.length}</div>
+            <div className="text-[9.5px] font-medium text-blue-100">Revised</div>
+          </div>
+          <div className="rounded-2xl bg-amber-400/20 px-1.5 py-2.5 ring-1 ring-amber-300/30">
+            <div className="tabular-nums text-sm font-extrabold text-amber-200">{progress.streak.current}d</div>
+            <div className="text-[9.5px] font-medium text-amber-100">Streak</div>
           </div>
         </div>
       </div>
@@ -242,22 +242,32 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </div>
       )}
 
-      {/* Hero Offer Banner for Unpaid Students (or Smart ₹50 Upgrade for Quiz-Only) */}
+      {/* Hero Offer Banner for Unpaid Students (Chicken Biryani value framing) */}
       {!hasAnyPaid && (
         <button
           type="button"
           onClick={() => onNavigateTab('courses')}
-          className="flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-amber-400 bg-gradient-to-r from-[#05166E] to-indigo-900 p-3.5 text-left text-white shadow-md active:opacity-95"
+          className="tap-press flex w-full items-center justify-between gap-3 rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-950 p-4 text-left text-white shadow-lg shadow-blue-950/20"
         >
           <div className="min-w-0">
-            <div className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-amber-300">
-              <Crown className="h-3 w-3" /> Complete Exam Pack • Less than ₹3/day
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-[9.5px] font-black uppercase text-slate-950">
+                <Crown className="h-3 w-3" /> Complete Pass
+              </span>
+              <span className="rounded-full bg-white/15 px-2 py-0.5 text-[9.5px] font-extrabold text-amber-200">
+                🍗 Less than 1 Biryani
+              </span>
             </div>
-            <div className="mt-0.5 text-xs font-extrabold">
-              All-in-One COA Pass — ₹199 (Theory + Practical + Quizzes)
+            <div className="mt-1.5 text-sm font-extrabold leading-snug">
+              All-in-One COA Pass — <span className="tabular-nums text-amber-300">₹199</span>
+            </div>
+            <div className="mt-0.5 text-[11px] text-blue-100">
+              31 Notes + FREE Theory PDF + 2,000+ Quizzes + Practical Book
             </div>
           </div>
-          <ChevronRight className="h-4 w-4 shrink-0 text-amber-300" />
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-400 text-[#05166E] shadow-sm">
+            <ChevronRight className="h-5 w-5" />
+          </span>
         </button>
       )}
 
@@ -419,47 +429,47 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <button
             type="button"
             onClick={() => onOpenQuizzesSection('pyq')}
-            className="flex flex-col items-start rounded-2xl border border-emerald-200/90 bg-gradient-to-br from-emerald-50 to-white p-3.5 text-left shadow-xs transition-transform active:scale-[0.98]"
+            className="tap-press flex flex-col items-start rounded-2xl border border-emerald-200 bg-white p-3.5 text-left shadow-xs"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white shadow-sm">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200">
               <History className="h-5 w-5" />
             </div>
-            <div className="mt-2.5 text-sm font-extrabold text-slate-900">Previous Year</div>
-            <div className="text-[11px] font-medium text-emerald-800">Feb 2026 Papers</div>
+            <div className="mt-2.5 text-sm font-extrabold text-slate-900">Feb 2026 PYQs</div>
+            <div className="text-[11px] font-medium text-emerald-700">5 Official Batches</div>
           </button>
 
           <button
             type="button"
             onClick={() => onOpenQuizzesSection('govt_model')}
-            className="flex flex-col items-start rounded-2xl border border-indigo-200/90 bg-gradient-to-br from-indigo-50 to-white p-3.5 text-left shadow-xs transition-transform active:scale-[0.98]"
+            className="tap-press flex flex-col items-start rounded-2xl border border-indigo-200 bg-white p-3.5 text-left shadow-xs"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-700 text-white shadow-sm">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-50 text-[#05166E] ring-1 ring-indigo-200">
               <Landmark className="h-5 w-5" />
             </div>
             <div className="mt-2.5 text-sm font-extrabold text-slate-900">Govt Model</div>
-            <div className="text-[11px] font-medium text-indigo-800">Official Sets</div>
+            <div className="text-[11px] font-medium text-indigo-700">7 Unit Model Sets</div>
           </button>
 
           <button
             type="button"
             onClick={() => onOpenQuizzesSection('model_tests')}
-            className="col-span-2 flex items-center justify-between rounded-2xl border border-amber-200/90 bg-gradient-to-r from-amber-50 via-white to-orange-50 p-4 text-left shadow-xs transition-transform active:scale-[0.99]"
+            className="tap-press col-span-2 flex items-center justify-between rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-white to-amber-50/40 p-4 text-left shadow-xs"
           >
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-sm">
-                <Crown className="h-6 w-6" />
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-400 text-[#05166E] shadow-xs">
+                <Crown className="h-5 w-5" />
               </div>
               <div>
                 <div className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
                   Full Model Tests
                   <Sparkles className="h-3.5 w-3.5 text-amber-500" />
                 </div>
-                <div className="text-xs font-medium text-slate-600">
-                  1-Hour • 50 Marks Exam Simulation
+                <div className="tabular-nums text-xs font-medium text-slate-600">
+                  5 Timed • 1-Hour / 50 Marks Simulations
                 </div>
               </div>
             </div>
-            <ChevronRight className="h-4 w-4 text-slate-400" />
+            <ChevronRight className="h-4 w-4 text-amber-600" />
           </button>
         </div>
       </div>

@@ -403,15 +403,42 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
         </div>
       )}
 
-      {/* Floating Page Pill */}
+      {/* Floating Translucent Bottom Zoom & Page Pill */}
       {!missing && numPages > 0 && (
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(true)}
-          className="absolute bottom-3 right-3 z-20 rounded-full bg-[#05166E]/90 px-3 py-1.5 text-[11px] font-bold text-white shadow-lg backdrop-blur-sm"
-        >
-          {currentPage} / {numPages}
-        </button>
+        <div className="pointer-events-auto absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/20 bg-[#05166E]/88 px-2 py-1 text-white shadow-xl backdrop-blur-md">
+          <button
+            type="button"
+            onClick={() => setZoom((z) => clampZoom(z - 0.2))}
+            aria-label="Zoom out"
+            className="tap-press flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white"
+          >
+            <ZoomOut className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setZoom(1.0)}
+            title="Reset zoom to Fit"
+            className="tabular-nums tap-press rounded-full bg-white/15 px-2.5 py-1 text-[10.5px] font-extrabold text-amber-200"
+          >
+            {zoom === 1 ? 'Fit' : `${Math.round(zoom * 100)}%`}
+          </button>
+          <button
+            type="button"
+            onClick={() => setZoom((z) => clampZoom(z + 0.2))}
+            aria-label="Zoom in"
+            className="tap-press flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white"
+          >
+            <ZoomIn className="h-3.5 w-3.5" />
+          </button>
+          <span className="mx-0.5 h-4 w-px bg-white/25" />
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            className="tabular-nums tap-press rounded-full px-2.5 py-1 text-[10.5px] font-extrabold text-white"
+          >
+            {currentPage}/{numPages}
+          </button>
+        </div>
       )}
 
       {/* Quick Jump Drawer */}
