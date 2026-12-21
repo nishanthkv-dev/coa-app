@@ -4,6 +4,8 @@ import {
   BellOff,
   CheckCircle2,
   Edit3,
+  ExternalLink,
+  FileText,
   Loader2,
   Lock,
   LogOut,
@@ -11,8 +13,10 @@ import {
   MapPin,
   Moon,
   Phone,
+  Shield,
   ShieldCheck,
   Sun,
+  Trash2,
   User,
   X,
 } from 'lucide-react';
@@ -55,13 +59,13 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  // Popup modal state for onboarding / editing profile (Email ID is ALWAYS read-only!)
-  const [modalMode, setModalMode] = useState<'complete' | 'edit' | null>(null);
+  // Popup modal state for onboarding / editing profile / account deletion (Email ID is ALWAYS read-only!)
+  const [modalMode, setModalMode] = useState<'complete' | 'edit' | 'delete' | null>(null);
 
   useEffect(() => {
     if (!registerBackHandler) return;
     registerBackHandler(() => {
-      if (modalMode === 'edit') {
+      if (modalMode === 'edit' || modalMode === 'delete') {
         setModalMode(null);
         return true;
       }
@@ -411,6 +415,55 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
             </div>
           );
         })()}
+
+        {/* Play Store Legal, Support & Account Deletion Card */}
+        <div className="card-bento space-y-1 p-3.5">
+          <div className="px-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Legal &amp; Support
+          </div>
+          {[
+            {
+              label: 'Privacy Policy',
+              href: 'https://typing-app-docs.vercel.app/coa-privacy-policy.html',
+              Icon: Shield,
+            },
+            {
+              label: 'Terms of Service',
+              href: 'https://typing-app-docs.vercel.app/coa-terms.html',
+              Icon: FileText,
+            },
+            {
+              label: 'Refund & Cancellation Policy',
+              href: 'https://typing-app-docs.vercel.app/coa-refund-policy.html',
+              Icon: ShieldCheck,
+            },
+          ].map(({ label, href, Icon }) => (
+            <a
+              key={label}
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="tap-press flex items-center justify-between rounded-xl px-2.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:bg-slate-100"
+            >
+              <span className="flex items-center gap-2.5">
+                <Icon className="h-4 w-4 text-slate-400" />
+                {label}
+              </span>
+              <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
+            </a>
+          ))}
+          <button
+            type="button"
+            onClick={() => setModalMode('delete')}
+            className="tap-press flex w-full items-center justify-between rounded-xl px-2.5 py-2.5 text-xs font-bold text-rose-600 hover:bg-rose-50 active:bg-rose-100"
+          >
+            <span className="flex items-center gap-2.5">
+              <Trash2 className="h-4 w-4" />
+              Request Account Deletion
+            </span>
+            <ExternalLink className="h-3.5 w-3.5 opacity-70" />
+          </button>
+        </div>
       </div>
 
       <footer className="flex flex-col items-center gap-1 pt-8 text-center text-[11px] text-slate-400">
@@ -426,7 +479,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
       </footer>
 
       {/* Complete Your Profile / Edit Profile Popup Modal */}
-      {modalMode && (
+      {(modalMode === 'complete' || modalMode === 'edit') && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[2px]">
           <form
             onSubmit={handleSaveModal}
@@ -518,6 +571,57 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
               {busy ? 'Saving...' : modalMode === 'complete' ? 'Save & Continue' : 'Save Changes'}
             </button>
           </form>
+        </div>
+      )}
+
+      {/* Request Account Deletion Modal (Google Play Account Deletion Policy) */}
+      {modalMode === 'delete' && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[2px]">
+          <div className="w-full max-w-sm space-y-3 rounded-3xl bg-white p-5 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-extrabold text-slate-900">
+                Request Account Deletion
+              </h2>
+              <button
+                type="button"
+                onClick={() => setModalMode(null)}
+                aria-label="Close dialog"
+                className="rounded-lg p-1 text-slate-400 active:bg-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="text-xs leading-relaxed text-slate-600">
+              We permanently delete your profile, Google email link, quiz scores, accuracy stats, and revision tracker within <strong>7 business days</strong> upon verification.
+            </p>
+            <div className="space-y-2 pt-1">
+              <a
+                href={`mailto:support.kvntech@gmail.com?subject=${encodeURIComponent(
+                  `COA Account Deletion Request${existing?.email ? ` — ${existing.email}` : ''}`,
+                )}&body=${encodeURIComponent(
+                  `Please permanently delete my COA Exam DoTE Prep account and personal data.\n\nRegistered Email: ${existing?.email || '(enter your Google email)'}\nUID: ${existing?.uid || 'N/A'}\n`,
+                )}`}
+                className="tap-press flex w-full items-center justify-center gap-2 rounded-2xl bg-rose-600 py-3 text-xs font-extrabold text-white"
+              >
+                <Mail className="h-4 w-4" /> Email Deletion Request
+              </a>
+              <a
+                href="https://typing-app-docs.vercel.app/coa-account-deletion.html"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="tap-press flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 py-2.5 text-xs font-bold text-slate-800"
+              >
+                <ExternalLink className="h-3.5 w-3.5" /> Open Web Deletion Form
+              </a>
+              <button
+                type="button"
+                onClick={() => setModalMode(null)}
+                className="w-full rounded-xl py-2 text-xs font-bold text-slate-500"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
