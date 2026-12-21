@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 @layer base {
-  html, body {
+  html, body, #root {
     height: 100%;
-    overflow-x: hidden;
+    overflow: hidden;
     -webkit-tap-highlight-color: transparent;
   }
 }

@@ -19,7 +19,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ active, onChange }) => {
   return (
     <nav
       aria-label="Primary"
-      className="safe-pb sticky bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md"
+      className="safe-pb z-30 shrink-0 border-t border-slate-200 bg-white"
     >
       <div className="grid grid-cols-5">
         {TABS.map(({ id, label, Icon }) => {

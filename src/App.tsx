@@ -45,9 +45,17 @@ export const App: React.FC = () => {
   const [loadingQuiz, setLoadingQuiz] = useState(false);
 
   const childBackHandlerRef = useRef<(() => boolean) | null>(null);
+  const mainRef = useRef<HTMLElement | null>(null);
   const registerBackHandler = (fn: () => boolean) => {
     childBackHandlerRef.current = fn;
   };
+
+  // Always start at the top when switching tabs so top cards are never clipped
+  useEffect(() => {
+    if (mainRef.current) {
+      mainRef.current.scrollTop = 0;
+    }
+  }, [activeTab]);
 
   // Status bar setup matching #05166E deep royal navy
   useEffect(() => {
@@ -178,8 +186,8 @@ export const App: React.FC = () => {
   const showBrandHeader = activeTab !== 'practical' && activeTab !== 'theory';
 
   return (
-    <div className="flex min-h-[100dvh] w-full items-center justify-center bg-[#05166E] sm:bg-slate-950 sm:py-4">
-      <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-slate-50 shadow-2xl sm:h-[min(860px,calc(100vh-2rem))] sm:max-w-[440px] sm:rounded-[28px] sm:border sm:border-slate-800">
+    <div className="flex h-dvh w-full flex-col overflow-hidden bg-[#05166E] sm:items-center sm:justify-center sm:bg-slate-950 sm:py-4">
+      <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-slate-50 shadow-2xl sm:h-[min(860px,calc(100vh-2rem))] sm:max-w-[440px] sm:rounded-[28px] sm:border sm:border-slate-800">
         {!manifest && !error && (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-[#05166E] text-white">
             <img
@@ -253,7 +261,7 @@ export const App: React.FC = () => {
               </header>
             )}
 
-            <main className="shell-scroll min-h-0 flex-1 overflow-y-auto">
+            <main ref={mainRef} className="shell-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
               {activeTab === 'home' && (
                 <HomeDashboard
                   manifest={manifest}
