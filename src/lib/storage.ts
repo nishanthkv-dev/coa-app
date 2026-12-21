@@ -184,15 +184,24 @@ export function saveProfile(profile: StudentProfile | null): StoredProgress {
   return next;
 }
 
-export function saveUnlockedModules(mods: Partial<UnlockedModules>): StoredProgress {
+export function saveUnlockedModules(
+  mods: Partial<UnlockedModules>,
+  authoritative = false,
+): StoredProgress {
   const cur = readProgress();
   const next: StoredProgress = {
     ...cur,
-    unlockedModules: {
-      practical: Boolean(mods.practical ?? cur.unlockedModules.practical),
-      theory: Boolean(mods.theory ?? cur.unlockedModules.theory),
-      quiz: Boolean(mods.quiz ?? cur.unlockedModules.quiz),
-    },
+    unlockedModules: authoritative
+      ? {
+          practical: Boolean(mods.practical),
+          theory: Boolean(mods.theory),
+          quiz: Boolean(mods.quiz),
+        }
+      : {
+          practical: Boolean(mods.practical ?? cur.unlockedModules.practical),
+          theory: Boolean(mods.theory ?? cur.unlockedModules.theory),
+          quiz: Boolean(mods.quiz ?? cur.unlockedModules.quiz),
+        },
   };
   writeProgress(next);
   return next;

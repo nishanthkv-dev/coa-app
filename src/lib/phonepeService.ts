@@ -81,11 +81,18 @@ export interface CoaInitiatePaymentResponse {
 export interface CoaPaymentStatusResponse {
   ok: boolean;
   error?: string;
+  code?: string;
+  verified?: boolean;
+  unlocked?: boolean;
+  status?: 'PENDING' | 'PAID' | 'FAILED';
+  message?: string;
   payment?: {
     txnId: string;
     moduleKey: CoaModuleKey;
     amount: number;
     status: 'PENDING' | 'PAID' | 'FAILED';
+    verified?: boolean;
+    unlocked?: boolean;
   };
   unlockedModules?: UnlockedModules;
 }
@@ -132,8 +139,10 @@ export async function initiateCoaPhonePeCheckout(params: {
 }
 
 export async function checkCoaPaymentStatus(txnId: string): Promise<CoaPaymentStatusResponse> {
+  const idToken = await getCurrentFirebaseIdToken();
   const res = await fetch(`${COA_API_BASE}/api/coa/payments/status/${encodeURIComponent(txnId)}`, {
     method: 'GET',
+    headers: idToken ? { Authorization: `Bearer ${idToken}` } : undefined,
   });
   return (await res.json()) as CoaPaymentStatusResponse;
 }

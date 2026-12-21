@@ -118,9 +118,9 @@ export const App: React.FC = () => {
     try {
       const res = await checkCoaPaymentStatus(latest.pendingPayment.txnId);
       if (res.unlockedModules) {
-        setProgress(saveUnlockedModules(res.unlockedModules));
+        setProgress(saveUnlockedModules(res.unlockedModules, true));
       }
-      if (res.payment?.status === 'PAID') {
+      if (res.payment?.status === 'PAID' && res.verified !== false) {
         setProgress(savePendingPayment(null));
         setQuizPaywallOpen(false);
         setPaymentError(null);
@@ -128,10 +128,13 @@ export const App: React.FC = () => {
       } else if (res.payment?.status === 'FAILED') {
         setProgress(savePendingPayment(null));
         if (!quiet) {
-          setPaymentError('Payment was cancelled or failed. Please try again.');
+          setPaymentError(res.message || 'Payment was cancelled or failed. Please try again.');
         }
       } else if (!quiet) {
-        setPaymentMessage('Payment is still pending verification. Please check again in a moment.');
+        setPaymentMessage(
+          res.message ||
+            'Payment verification is in progress. Please tap Recheck Status in a moment — do not pay twice.',
+        );
       }
     } catch {
       if (!quiet) setPaymentError('Unable to verify payment status right now.');
@@ -157,7 +160,8 @@ export const App: React.FC = () => {
     if (progress.profile?.uid) {
       void pullCoaCloudData(progress.profile.uid).then((cloud) => {
         if (cloud?.unlockedModules) {
-          setProgress(saveUnlockedModules(cloud.unlockedModules));
+          // Server is authoritative — prevents tampered localStorage from self-unlocking
+          setProgress(saveUnlockedModules(cloud.unlockedModules, true));
         }
       });
     }
