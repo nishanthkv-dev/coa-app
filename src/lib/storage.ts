@@ -1,15 +1,18 @@
 import type {
   MistakeRecord,
+  PendingPaymentRef,
   QuizAttempt,
   StoredProgress,
   StreakState,
   StudentProfile,
   UnitAccuracyRecord,
+  UnlockedModules,
 } from '../types/coa';
 
 const STORAGE_KEY = 'coa_prep_progress_v2';
 
 const DEFAULT_STREAK: StreakState = { current: 0, best: 0, lastStudyDate: null };
+const DEFAULT_UNLOCKED: UnlockedModules = { practical: false, theory: false, quiz: false };
 
 const DEFAULT_PROGRESS: StoredProgress = {
   bestScores: {},
@@ -21,6 +24,8 @@ const DEFAULT_PROGRESS: StoredProgress = {
   pdfPages: { practical: 1, theory: 1 },
   lastPdfTab: null,
   profile: null,
+  unlockedModules: DEFAULT_UNLOCKED,
+  pendingPayment: null,
 };
 
 function todayKey(): string {
@@ -51,6 +56,12 @@ export function readProgress(): StoredProgress {
       },
       lastPdfTab: parsed.lastPdfTab ?? null,
       profile: parsed.profile ?? null,
+      unlockedModules: {
+        practical: Boolean(parsed.unlockedModules?.practical),
+        theory: Boolean(parsed.unlockedModules?.theory),
+        quiz: Boolean(parsed.unlockedModules?.quiz),
+      },
+      pendingPayment: parsed.pendingPayment ?? null,
     };
   } catch {
     return DEFAULT_PROGRESS;
@@ -169,6 +180,27 @@ export function savePdfPage(kind: 'practical' | 'theory', page: number): StoredP
 export function saveProfile(profile: StudentProfile | null): StoredProgress {
   const cur = readProgress();
   const next: StoredProgress = { ...cur, profile };
+  writeProgress(next);
+  return next;
+}
+
+export function saveUnlockedModules(mods: Partial<UnlockedModules>): StoredProgress {
+  const cur = readProgress();
+  const next: StoredProgress = {
+    ...cur,
+    unlockedModules: {
+      practical: Boolean(mods.practical ?? cur.unlockedModules.practical),
+      theory: Boolean(mods.theory ?? cur.unlockedModules.theory),
+      quiz: Boolean(mods.quiz ?? cur.unlockedModules.quiz),
+    },
+  };
+  writeProgress(next);
+  return next;
+}
+
+export function savePendingPayment(pending: PendingPaymentRef | null): StoredProgress {
+  const cur = readProgress();
+  const next: StoredProgress = { ...cur, pendingPayment: pending };
   writeProgress(next);
   return next;
 }

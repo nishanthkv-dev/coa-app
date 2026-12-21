@@ -6,11 +6,13 @@ import { Loader2, AlertCircle } from 'lucide-react';
 import type {
   AppTab,
   BankManifest,
+  CoaModuleKey,
   QuestionItem,
   QuizAttempt,
   QuizEntry,
   StoredProgress,
   StudentProfile,
+  UnlockedModules,
 } from './types/coa';
 import { loadManifest, loadQuestionsByIds, loadQuizQuestions } from './lib/bankLoader';
 import {
@@ -18,16 +20,25 @@ import {
   readProgress,
   recordAttempt,
   savePdfPage,
+  savePendingPayment,
   saveProfile,
+  saveUnlockedModules,
   toggleBookmark,
 } from './lib/storage';
-import { syncCoaProfileToCloud } from './lib/firebaseService';
+import { pullCoaCloudData, syncCoaProfileToCloud } from './lib/firebaseService';
+import {
+  checkCoaPaymentStatus,
+  initiateCoaPhonePeCheckout,
+  isPdfUnlocked,
+  isQuizUnlocked,
+} from './lib/phonepeService';
 import { BottomNav } from './components/BottomNav';
 import { HomeDashboard } from './components/HomeDashboard';
 import { QuizzesTab, type QuizSection } from './components/QuizzesTab';
 import { PdfReaderTab } from './components/PdfReaderTab';
 import { ProfileTab } from './components/ProfileTab';
 import { QuizEngine } from './components/QuizEngine';
+import { PaywallCard } from './components/PaywallCard';
 
 export const App: React.FC = () => {
   const [manifest, setManifest] = useState<BankManifest | null>(null);
@@ -36,6 +47,10 @@ export const App: React.FC = () => {
   const [initialQuizSection, setInitialQuizSection] = useState<QuizSection | null>(null);
   const [progress, setProgress] = useState<StoredProgress>(() => readProgress());
   const [exitModalOpen, setExitModalOpen] = useState(false);
+  const [quizPaywallOpen, setQuizPaywallOpen] = useState(false);
+  const [paymentBusyKey, setPaymentBusyKey] = useState<CoaModuleKey | null>(null);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [paymentMessage, setPaymentMessage] = useState<string | null>(null);
 
   const [activeQuiz, setActiveQuiz] = useState<{
     entry: QuizEntry;
@@ -97,7 +112,124 @@ export const App: React.FC = () => {
       .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load study content.'));
   }, []);
 
+  const verifyPendingPayment = async (quiet = false) => {
+    const latest = readProgress();
+    if (!latest.pendingPayment?.txnId) return;
+    try {
+      const res = await checkCoaPaymentStatus(latest.pendingPayment.txnId);
+      if (res.unlockedModules) {
+        setProgress(saveUnlockedModules(res.unlockedModules));
+      }
+      if (res.payment?.status === 'PAID') {
+        setProgress(savePendingPayment(null));
+        setQuizPaywallOpen(false);
+        setPaymentError(null);
+        setPaymentMessage('Payment verified! Your course module is now unlocked.');
+      } else if (res.payment?.status === 'FAILED') {
+        setProgress(savePendingPayment(null));
+        if (!quiet) {
+          setPaymentError('Payment was cancelled or failed. Please try again.');
+        }
+      } else if (!quiet) {
+        setPaymentMessage('Payment is still pending verification. Please check again in a moment.');
+      }
+    } catch {
+      if (!quiet) setPaymentError('Unable to verify payment status right now.');
+    }
+  };
+
+  // Auto-check pending payment and cloud unlocks when returning to the app
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void verifyPendingPayment(true);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    let subPromise: Promise<{ remove: () => Promise<void> }> | null = null;
+    if (Capacitor.isNativePlatform()) {
+      subPromise = CapApp.addListener('appStateChange', ({ isActive }) => {
+        if (isActive) {
+          void verifyPendingPayment(true);
+        }
+      });
+    }
+    if (progress.profile?.uid) {
+      void pullCoaCloudData(progress.profile.uid).then((cloud) => {
+        if (cloud?.unlockedModules) {
+          setProgress(saveUnlockedModules(cloud.unlockedModules));
+        }
+      });
+    }
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      if (subPromise) void subPromise.then((h) => h.remove()).catch(() => undefined);
+    };
+  }, [progress.profile?.uid]);
+
+  const handleBuyModule = async (moduleKey: CoaModuleKey) => {
+    setPaymentError(null);
+    setPaymentMessage(null);
+    if (!progress.profile?.uid) {
+      setQuizPaywallOpen(false);
+      setActiveTab('profile');
+      setPaymentError('Please sign in with Google first to buy and unlock courses.');
+      return;
+    }
+    setPaymentBusyKey(moduleKey);
+    try {
+      const res = await initiateCoaPhonePeCheckout({
+        moduleKey,
+        email: progress.profile.email,
+        name: progress.profile.name,
+        mobile: progress.profile.mobileNumber,
+      });
+      if (res.code === 'ALREADY_UNLOCKED' && res.unlockedModules) {
+        setProgress(saveUnlockedModules(res.unlockedModules));
+        setQuizPaywallOpen(false);
+        setPaymentMessage('This module is already unlocked on your account!');
+        return;
+      }
+      if (!res.ok || !res.payment?.txnId) {
+        setPaymentError(res.error || 'Could not start PhonePe checkout.');
+        return;
+      }
+      setProgress(
+        savePendingPayment({
+          txnId: res.payment.txnId,
+          moduleKey,
+          createdAt: new Date().toISOString(),
+        }),
+      );
+      if (res.gateway?.redirectUrl) {
+        setPaymentMessage('PhonePe checkout opened. Complete payment and return to unlock automatically.');
+        if (Capacitor.isNativePlatform()) {
+          window.open(res.gateway.redirectUrl, '_system');
+        } else {
+          window.open(res.gateway.redirectUrl, '_blank', 'noopener,noreferrer');
+        }
+      } else {
+        setPaymentError(
+          res.gateway?.error || 'PhonePe gateway did not return a checkout link. Please retry shortly.',
+        );
+      }
+    } catch (err) {
+      setPaymentError(err instanceof Error ? err.message : 'Payment initiation failed.');
+    } finally {
+      setPaymentBusyKey(null);
+    }
+  };
+
+  const handleUpdateUnlockedModules = (mods: Partial<UnlockedModules>) => {
+    setProgress(saveUnlockedModules(mods));
+  };
+
   const handleStartQuiz = async (entry: QuizEntry, openReview = false) => {
+    if (!isQuizUnlocked(entry.quiz_id, progress.unlockedModules)) {
+      setPaymentError(null);
+      setQuizPaywallOpen(true);
+      return;
+    }
     setLoadingQuiz(true);
     try {
       const qs = await loadQuizQuestions(entry);
@@ -111,7 +243,6 @@ export const App: React.FC = () => {
 
   const handleStartWeakestUnit = async (unitNum: number) => {
     if (!manifest) return;
-    // Open the first uncompleted subtopic or first subtopic of that unit
     const unitQuizzes = manifest.modules.units.filter((q) => q.unit === unitNum);
     const nextQuiz = unitQuizzes.find((q) => !progress.bestScores[q.quiz_id]) ?? unitQuizzes[0];
     if (nextQuiz) {
@@ -124,6 +255,11 @@ export const App: React.FC = () => {
 
   const handleRetryMistakes = async () => {
     if (!manifest) return;
+    if (!progress.unlockedModules.quiz) {
+      setPaymentError(null);
+      setQuizPaywallOpen(true);
+      return;
+    }
     const ids = Object.values(progress.mistakes)
       .sort((a, b) => b.wrongCount - a.wrongCount)
       .map((m) => m.questionId);
@@ -281,45 +417,103 @@ export const App: React.FC = () => {
                   initialSection={initialQuizSection}
                   onClearInitialSection={() => setInitialQuizSection(null)}
                   onStartQuiz={handleStartQuiz}
+                  onRequestUnlockQuiz={() => {
+                    setPaymentError(null);
+                    setQuizPaywallOpen(true);
+                  }}
                 />
               )}
 
-              {activeTab === 'practical' && (
-                <PdfReaderTab
-                  kind="practical"
-                  title="COA Practical Book"
-                  pdfUrl="./pdfs/coa_practical.pdf"
-                  dropPathHint="public/pdfs/coa_practical.pdf"
-                  initialPage={progress.pdfPages.practical}
-                  onPageChange={(p) => setProgress(savePdfPage('practical', p))}
-                  registerBackHandler={registerBackHandler}
-                />
-              )}
+              {activeTab === 'practical' &&
+                (isPdfUnlocked('practical', progress.unlockedModules) ? (
+                  <PdfReaderTab
+                    kind="practical"
+                    title="COA Practical Book"
+                    pdfUrl="./pdfs/coa_practical.pdf"
+                    dropPathHint="public/pdfs/coa_practical.pdf"
+                    initialPage={progress.pdfPages.practical}
+                    onPageChange={(p) => setProgress(savePdfPage('practical', p))}
+                    registerBackHandler={registerBackHandler}
+                  />
+                ) : (
+                  <div className="flex min-h-full items-center justify-center p-4">
+                    <PaywallCard
+                      moduleKey="practical"
+                      busy={paymentBusyKey === 'practical'}
+                      error={paymentError}
+                      onBuy={(k) => void handleBuyModule(k)}
+                    />
+                  </div>
+                ))}
 
-              {activeTab === 'theory' && (
-                <PdfReaderTab
-                  kind="theory"
-                  title="COA Theory Book"
-                  pdfUrl="./pdfs/coa_theory.pdf"
-                  dropPathHint="public/pdfs/coa_theory.pdf"
-                  initialPage={progress.pdfPages.theory}
-                  onPageChange={(p) => setProgress(savePdfPage('theory', p))}
-                  registerBackHandler={registerBackHandler}
-                />
-              )}
+              {activeTab === 'theory' &&
+                (isPdfUnlocked('theory', progress.unlockedModules) ? (
+                  <PdfReaderTab
+                    kind="theory"
+                    title="COA Theory Book"
+                    pdfUrl="./pdfs/coa_theory.pdf"
+                    dropPathHint="public/pdfs/coa_theory.pdf"
+                    initialPage={progress.pdfPages.theory}
+                    onPageChange={(p) => setProgress(savePdfPage('theory', p))}
+                    registerBackHandler={registerBackHandler}
+                  />
+                ) : (
+                  <div className="flex min-h-full items-center justify-center p-4">
+                    <PaywallCard
+                      moduleKey="theory"
+                      busy={paymentBusyKey === 'theory'}
+                      error={paymentError}
+                      onBuy={(k) => void handleBuyModule(k)}
+                    />
+                  </div>
+                ))}
 
               {activeTab === 'profile' && (
                 <ProfileTab
                   manifest={manifest}
                   progress={progress}
+                  paymentBusyKey={paymentBusyKey}
+                  paymentError={paymentError}
+                  paymentMessage={paymentMessage}
                   onSaveProfile={handleSaveProfile}
                   onMergeCloudScores={handleMergeCloudScores}
+                  onUpdateUnlockedModules={handleUpdateUnlockedModules}
+                  onBuyModule={(k) => void handleBuyModule(k)}
+                  onVerifyPendingPayment={() => void verifyPendingPayment(false)}
+                  onNavigateTab={setActiveTab}
                 />
               )}
             </main>
 
             <BottomNav active={activeTab} onChange={setActiveTab} />
           </>
+        )}
+
+        {/* Unlock Quiz Pack Modal */}
+        {quizPaywallOpen && manifest && (
+          <div className="absolute inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[2px]">
+            <div className="relative w-full max-w-md">
+              <button
+                type="button"
+                aria-label="Close unlock dialog"
+                onClick={() => setQuizPaywallOpen(false)}
+                className="mb-2 ml-auto block rounded-full bg-white/90 px-3 py-1 text-xs font-extrabold text-slate-800 shadow-sm"
+              >
+                Close ✕
+              </button>
+              <PaywallCard
+                moduleKey="quiz"
+                busy={paymentBusyKey === 'quiz'}
+                error={paymentError}
+                onBuy={(k) => void handleBuyModule(k)}
+                onTryFreeQuiz={() => {
+                  const freeEntry = manifest.modules.units.find((q) => q.quiz_id === 'U1-ST1');
+                  setQuizPaywallOpen(false);
+                  if (freeEntry) void handleStartQuiz(freeEntry, false);
+                }}
+              />
+            </div>
+          </div>
         )}
 
         {/* Exit App Confirmation Modal (Android Hardware Back on Home) */}

@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
 import {
   AlertCircle,
+  BookMarked,
+  BookOpenCheck,
   CheckCircle2,
   Cloud,
+  FileText,
   Flame,
   Loader2,
   LogOut,
@@ -10,11 +13,19 @@ import {
   MapPin,
   Phone,
   ShieldCheck,
-  Sparkles,
+  ShoppingBag,
   TrendingUp,
   User,
 } from 'lucide-react';
-import { UNIT_SHORT_NAMES, type BankManifest, type StoredProgress, type StudentProfile } from '../types/coa';
+import {
+  UNIT_SHORT_NAMES,
+  type AppTab,
+  type BankManifest,
+  type CoaModuleKey,
+  type StoredProgress,
+  type StudentProfile,
+  type UnlockedModules,
+} from '../types/coa';
 import { getUnitInsights } from '../lib/storage';
 import {
   pullCoaCloudData,
@@ -22,20 +33,34 @@ import {
   signOutCoa,
   syncCoaProfileToCloud,
 } from '../lib/firebaseService';
-import { COA_PAYMENTS_ENABLED } from '../lib/phonepeService';
+import { COA_MODULE_CATALOG } from '../lib/phonepeService';
 
 interface ProfileTabProps {
   manifest: BankManifest;
   progress: StoredProgress;
+  paymentBusyKey: CoaModuleKey | null;
+  paymentError: string | null;
+  paymentMessage: string | null;
   onSaveProfile: (profile: StudentProfile | null) => void;
   onMergeCloudScores: (scores: StoredProgress['bestScores']) => void;
+  onUpdateUnlockedModules: (mods: Partial<UnlockedModules>) => void;
+  onBuyModule: (moduleKey: CoaModuleKey) => void;
+  onVerifyPendingPayment: () => void;
+  onNavigateTab: (tab: AppTab) => void;
 }
 
 export const ProfileTab: React.FC<ProfileTabProps> = ({
   manifest,
   progress,
+  paymentBusyKey,
+  paymentError,
+  paymentMessage,
   onSaveProfile,
   onMergeCloudScores,
+  onUpdateUnlockedModules,
+  onBuyModule,
+  onVerifyPendingPayment,
+  onNavigateTab,
 }) => {
   const existing = progress.profile;
   const [name, setName] = useState(existing?.name ?? '');
@@ -98,6 +123,9 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
           }
         }
         onMergeCloudScores(cloud.bestScores);
+      }
+      if (cloud?.unlockedModules) {
+        onUpdateUnlockedModules(cloud.unlockedModules);
       }
       const synced = await syncCoaProfileToCloud(merged, mergedScores, cloudExtra);
       setMessage(
@@ -267,20 +295,146 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
         </div>
       )}
 
-      {/* Free Access Status (PhonePe wired behind feature flag) */}
-      <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">
-          <Sparkles className="h-5 w-5" />
-        </div>
-        <div>
-          <div className="text-xs font-extrabold text-emerald-950">
-            {COA_PAYMENTS_ENABLED ? 'Course Membership' : 'All Modules Free & Unlocked'}
+      {/* My Courses & Buy Course (Isolated COA PhonePe Store) */}
+      {(() => {
+        const keys: CoaModuleKey[] = ['practical', 'theory', 'quiz'];
+        const owned = keys.filter((k) => progress.unlockedModules[k]);
+        const unowned = keys.filter((k) => !progress.unlockedModules[k]);
+        const iconFor = (k: CoaModuleKey) =>
+          k === 'practical' ? FileText : k === 'theory' ? BookMarked : BookOpenCheck;
+        const tabFor = (k: CoaModuleKey): AppTab =>
+          k === 'practical' ? 'practical' : k === 'theory' ? 'theory' : 'quizzes';
+
+        return (
+          <div className="space-y-3">
+            {paymentError && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800">
+                {paymentError}
+              </div>
+            )}
+            {paymentMessage && (
+              <div className="flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+                <CheckCircle2 className="h-4 w-4 shrink-0" /> {paymentMessage}
+              </div>
+            )}
+            {progress.pendingPayment && (
+              <button
+                type="button"
+                onClick={onVerifyPendingPayment}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 py-2.5 text-xs font-extrabold text-amber-900 active:bg-amber-100"
+              >
+                <ShieldCheck className="h-4 w-4" /> Verify Pending Payment ({COA_MODULE_CATALOG[progress.pendingPayment.moduleKey].shortTitle})
+              </button>
+            )}
+
+            {/* My Courses */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  My Courses
+                </h2>
+                <span className="text-[10px] font-extrabold text-emerald-700">
+                  {owned.length} Unlocked
+                </span>
+              </div>
+              {owned.length === 0 ? (
+                <p className="mt-2 text-xs text-slate-500">
+                  No paid courses unlocked yet. Try <strong>Unit 1 Subtopic 1</strong> for free or buy any module below.
+                </p>
+              ) : (
+                <div className="mt-2.5 space-y-2">
+                  {owned.map((k) => {
+                    const spec = COA_MODULE_CATALOG[k];
+                    const Icon = iconFor(k);
+                    return (
+                      <div
+                        key={k}
+                        className="flex items-center justify-between gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3"
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">
+                            <Icon className="h-4 w-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="truncate text-xs font-extrabold text-emerald-950">
+                              {spec.title}
+                            </div>
+                            <div className="text-[10px] font-bold text-emerald-700">Unlocked</div>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => onNavigateTab(tabFor(k))}
+                          className="shrink-0 rounded-lg bg-emerald-700 px-3 py-1.5 text-[11px] font-bold text-white"
+                        >
+                          Open
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Buy Course */}
+            {unowned.length > 0 && (
+              <div className="rounded-2xl border border-indigo-200 bg-white p-4 shadow-xs">
+                <div className="flex items-center gap-1.5">
+                  <ShoppingBag className="h-4 w-4 text-[#05166E]" />
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Buy Course
+                  </h2>
+                </div>
+                <div className="mt-3 space-y-2.5">
+                  {unowned.map((k) => {
+                    const spec = COA_MODULE_CATALOG[k];
+                    const Icon = iconFor(k);
+                    const isBusy = paymentBusyKey === k;
+                    return (
+                      <div
+                        key={k}
+                        className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5"
+                      >
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="flex min-w-0 items-start gap-2.5">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#05166E] to-indigo-700 text-white">
+                              <Icon className="h-4 w-4" />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-xs font-extrabold text-slate-900">
+                                {spec.title}
+                              </div>
+                              <div className="mt-0.5 text-[11px] leading-snug text-slate-600">
+                                {spec.subtitle}
+                              </div>
+                            </div>
+                          </div>
+                          <span className="shrink-0 rounded-lg bg-indigo-100 px-2 py-1 text-xs font-extrabold text-[#05166E]">
+                            ₹{spec.priceInr}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={paymentBusyKey !== null}
+                          onClick={() => onBuyModule(k)}
+                          className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#05166E] py-2.5 text-xs font-extrabold text-white active:opacity-90 disabled:opacity-60"
+                        >
+                          {isBusy ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <ShieldCheck className="h-3.5 w-3.5 text-amber-300" />
+                          )}
+                          {isBusy ? 'Opening PhonePe...' : `Buy Now (PhonePe) — ₹${spec.priceInr}`}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
-          <div className="text-[11px] text-emerald-800">
-            Enjoy full access to all units, model tests, and study books.
-          </div>
-        </div>
-      </div>
+        );
+      })()}
 
       {/* Google Sign-In Button */}
       {!existing?.uid && (

@@ -15,12 +15,14 @@ import {
   History,
   Landmark,
   Layers,
+  Lock,
   Monitor,
   Presentation,
   RotateCcw,
 } from 'lucide-react';
 import type { BankManifest, QuizEntry, StoredProgress } from '../types/coa';
 import { UNIT_NAMES } from '../types/coa';
+import { FREE_QUIZ_IDS, isQuizUnlocked } from '../lib/phonepeService';
 
 const UNIT_STYLE: Record<
   number,
@@ -43,6 +45,7 @@ interface QuizzesTabProps {
   initialSection: QuizSection | null;
   onClearInitialSection: () => void;
   onStartQuiz: (entry: QuizEntry, openReview?: boolean) => void;
+  onRequestUnlockQuiz: () => void;
 }
 
 export const QuizzesTab: React.FC<QuizzesTabProps> = ({
@@ -51,6 +54,7 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
   initialSection,
   onClearInitialSection,
   onStartQuiz,
+  onRequestUnlockQuiz,
 }) => {
   const [selectedSection, setSelectedSection] = useState<QuizSection | null>(initialSection);
   const [expandedUnit, setExpandedUnit] = useState<number | null>(1);
@@ -71,14 +75,18 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
     const rec = progress.bestScores[entry.quiz_id];
     const passMark = Math.ceil(entry.max_marks * 0.4);
     const passed = rec ? rec.score >= passMark : false;
+    const isFree = FREE_QUIZ_IDS.has(entry.quiz_id);
+    const unlocked = isQuizUnlocked(entry.quiz_id, progress.unlockedModules);
 
     return (
       <div
         key={entry.quiz_id}
         className={`rounded-2xl border p-3.5 transition-colors ${
-          isExamStyle
-            ? 'border-blue-200 bg-blue-50/70'
-            : 'border-slate-200 bg-white'
+          !unlocked
+            ? 'border-slate-200 bg-slate-50/90'
+            : isExamStyle
+              ? 'border-blue-200 bg-blue-50/70'
+              : 'border-slate-200 bg-white'
         }`}
       >
         <div className="flex items-start justify-between gap-2">
@@ -95,6 +103,15 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
                   {badgeLabel}
                 </span>
               )}
+              {isFree ? (
+                <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-emerald-800">
+                  FREE
+                </span>
+              ) : !unlocked ? (
+                <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-amber-800">
+                  <Lock className="h-2.5 w-2.5" /> Locked
+                </span>
+              ) : null}
               <span className="text-sm font-bold leading-snug text-slate-900">
                 {entry.title.replace(/^U\d\s+—\s+/, '')}
               </span>
@@ -125,9 +142,18 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
           </div>
         </div>
 
-        {/* Action buttons: Start OR View Answers + Retake */}
+        {/* Action buttons: Unlock OR Start OR View Answers + Retake */}
         <div className="mt-3 flex gap-2">
-          {rec ? (
+          {!unlocked ? (
+            <button
+              type="button"
+              onClick={onRequestUnlockQuiz}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#05166E] to-indigo-700 py-2.5 text-xs font-extrabold text-white shadow-xs active:opacity-90"
+            >
+              <Lock className="h-3.5 w-3.5 text-amber-300" />
+              Unlock Quiz Pack — ₹49
+            </button>
+          ) : rec ? (
             <>
               <button
                 type="button"
@@ -154,7 +180,7 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
                   : 'bg-slate-900 active:bg-slate-800'
               }`}
             >
-              Start {isExamStyle ? '50-Mark Exam' : 'Practice Quiz'}
+              Start {isExamStyle ? '50-Mark Exam' : isFree ? 'Free Quiz' : 'Practice Quiz'}
               <ChevronRight className="h-3.5 w-3.5" />
             </button>
           )}
@@ -222,7 +248,9 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
         <div>
           <h1 className="text-lg font-extrabold text-slate-900">Choose Practice Mode</h1>
           <p className="text-xs text-slate-500">
-            All sections are free and include detailed answer explanations.
+            {progress.unlockedModules.quiz
+              ? 'Quiz Pack unlocked — full access to all exams, PYQs & explanations.'
+              : 'Unit 1 Subtopic 1 is free to try. Unlock all quizzes, PYQs & mocks for ₹49.'}
           </p>
         </div>
 

@@ -31,6 +31,7 @@ import type {
   StreakState,
   StudentProfile,
   UnitAccuracyRecord,
+  UnlockedModules,
 } from '../types/coa';
 
 export const COA_API_BASE = 'https://typing-thalaiva-backend.onrender.com';
@@ -314,6 +315,7 @@ export async function syncCoaProfileToCloud(
 export async function pullCoaCloudData(uid: string): Promise<{
   profile?: Partial<StudentProfile>;
   bestScores?: Record<string, QuizScoreRecord>;
+  unlockedModules?: UnlockedModules;
 } | null> {
   if (!uid) return null;
 
@@ -346,6 +348,9 @@ export async function pullCoaCloudData(uid: string): Promise<{
         const json = (await resp.json()) as { student?: Record<string, unknown> };
         const st = json.student;
         if (st) {
+          const um = (st.unlockedModules && typeof st.unlockedModules === 'object'
+            ? st.unlockedModules
+            : {}) as Record<string, unknown>;
           return {
             profile: {
               name: typeof st.fullName === 'string' ? st.fullName : '',
@@ -355,6 +360,11 @@ export async function pullCoaCloudData(uid: string): Promise<{
             bestScores: mapBackendScores(
               ((st.quizScores ?? st.bestScores) as Record<string, unknown>) ?? {},
             ),
+            unlockedModules: {
+              practical: Boolean(um.practical),
+              theory: Boolean(um.theory),
+              quiz: Boolean(um.quiz),
+            },
           };
         }
       }

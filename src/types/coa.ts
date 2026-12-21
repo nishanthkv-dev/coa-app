@@ -4,6 +4,19 @@ export type PlatformTag = 'ms_office' | 'open_source' | 'e_office' | 'general';
 export type Difficulty = 'easy' | 'moderate' | 'difficult';
 export type QuizMode = 'practice' | 'exam';
 export type AppTab = 'home' | 'quizzes' | 'practical' | 'theory' | 'profile';
+export type CoaModuleKey = 'practical' | 'theory' | 'quiz';
+
+export interface UnlockedModules {
+  practical: boolean;
+  theory: boolean;
+  quiz: boolean;
+}
+
+export interface PendingPaymentRef {
+  txnId: string;
+  moduleKey: CoaModuleKey;
+  createdAt: string;
+}
 
 export interface QuizEntry {
   quiz_id: string;
@@ -145,6 +158,8 @@ export interface StoredProgress {
   };
   lastPdfTab: 'practical' | 'theory' | null;
   profile: StudentProfile | null;
+  unlockedModules: UnlockedModules;
+  pendingPayment: PendingPaymentRef | null;
 }
 
 export const UNIT_NAMES: Record<number, string> = {
