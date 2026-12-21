@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   BookMarked,
@@ -48,6 +48,7 @@ interface QuizzesTabProps {
   onStartQuiz: (entry: QuizEntry, openReview?: boolean) => void;
   onRequestUnlockQuiz: () => void;
   onOpenTheorySubtopic?: (subtopicId: string) => void;
+  registerBackHandler?: (fn: () => boolean) => void;
 }
 
 export const QuizzesTab: React.FC<QuizzesTabProps> = ({
@@ -58,9 +59,26 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
   onStartQuiz,
   onRequestUnlockQuiz,
   onOpenTheorySubtopic,
+  registerBackHandler,
 }) => {
   const [selectedSection, setSelectedSection] = useState<QuizSection | null>(initialSection);
   const [expandedUnit, setExpandedUnit] = useState<number | null>(1);
+
+  useEffect(() => {
+    if (initialSection) setSelectedSection(initialSection);
+  }, [initialSection]);
+
+  useEffect(() => {
+    if (!registerBackHandler) return;
+    registerBackHandler(() => {
+      if (selectedSection) {
+        setSelectedSection(null);
+        onClearInitialSection();
+        return true;
+      }
+      return false;
+    });
+  }, [registerBackHandler, selectedSection, onClearInitialSection]);
 
   const openSection = (sec: QuizSection) => {
     setSelectedSection(sec);

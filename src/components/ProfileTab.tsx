@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Bell,
   BellOff,
@@ -35,6 +35,8 @@ interface ProfileTabProps {
   onMergeCloudScores: (scores: StoredProgress['bestScores']) => void;
   onUpdateUnlockedModules: (mods: Partial<UnlockedModules>) => void;
   onUpdateNotificationPref: (pref: NotificationPreference) => void;
+  onSignedIn?: () => void;
+  registerBackHandler?: (fn: () => boolean) => void;
 }
 
 export const ProfileTab: React.FC<ProfileTabProps> = ({
@@ -43,6 +45,8 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
   onMergeCloudScores,
   onUpdateUnlockedModules,
   onUpdateNotificationPref,
+  onSignedIn,
+  registerBackHandler,
 }) => {
   const existing = progress.profile;
   const isSignedIn = Boolean(existing?.email);
@@ -53,6 +57,17 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
 
   // Popup modal state for onboarding / editing profile (Email ID is ALWAYS read-only!)
   const [modalMode, setModalMode] = useState<'complete' | 'edit' | null>(null);
+
+  useEffect(() => {
+    if (!registerBackHandler) return;
+    registerBackHandler(() => {
+      if (modalMode === 'edit') {
+        setModalMode(null);
+        return true;
+      }
+      return false;
+    });
+  }, [registerBackHandler, modalMode]);
   const [draftName, setDraftName] = useState('');
   const [draftArea, setDraftArea] = useState('');
   const [draftMobile, setDraftMobile] = useState('');
@@ -89,6 +104,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
       }
 
       onSaveProfile(merged);
+      if (onSignedIn) onSignedIn();
 
       // Show Complete Your Profile popup if any required detail is missing
       const needsDetails =

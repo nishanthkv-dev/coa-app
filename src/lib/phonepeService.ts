@@ -211,7 +211,14 @@ export async function initiateCoaPhonePeCheckout(params: {
       mobile: params.mobile,
     }),
   });
-  return (await res.json()) as CoaInitiatePaymentResponse;
+  const data = (await res.json().catch(() => null)) as CoaInitiatePaymentResponse | null;
+  if (!data) {
+    return {
+      ok: false,
+      error: `Payment server returned an unexpected response (HTTP ${res.status}). Please try again.`,
+    };
+  }
+  return data;
 }
 
 export async function checkCoaPaymentStatus(txnId: string): Promise<CoaPaymentStatusResponse> {
@@ -220,5 +227,15 @@ export async function checkCoaPaymentStatus(txnId: string): Promise<CoaPaymentSt
     method: 'GET',
     headers: idToken ? { Authorization: `Bearer ${idToken}` } : undefined,
   });
-  return (await res.json()) as CoaPaymentStatusResponse;
+  const data = (await res.json().catch(() => null)) as CoaPaymentStatusResponse | null;
+  if (!data) {
+    return {
+      ok: false,
+      verified: false,
+      status: 'PENDING',
+      error: `Could not parse status response (HTTP ${res.status}).`,
+      message: 'Payment verification is in progress. Please tap Recheck Status in a moment — do not pay twice.',
+    };
+  }
+  return data;
 }

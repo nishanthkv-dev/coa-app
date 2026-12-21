@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
-import { Loader2, AlertCircle, UserCircle2 } from 'lucide-react';
+import { Loader2, AlertCircle, CheckCircle2, UserCircle2, X } from 'lucide-react';
 import type {
   AppTab,
   BankManifest,
@@ -76,9 +76,22 @@ export const App: React.FC = () => {
   const [loadingQuiz, setLoadingQuiz] = useState(false);
 
   const childBackHandlerRef = useRef<(() => boolean) | null>(null);
+  const uidRef = useRef<string | undefined>(progress.profile?.uid);
   const mainRef = useRef<HTMLElement | null>(null);
   const registerBackHandler = (fn: () => boolean) => {
     childBackHandlerRef.current = fn;
+  };
+  useEffect(() => {
+    uidRef.current = progress.profile?.uid;
+  }, [progress.profile?.uid]);
+
+  const navigateTab = (tab: AppTab) => {
+    childBackHandlerRef.current = null;
+    setActivePdf(null);
+    if (tab === 'theory' && activeTab === 'theory') {
+      setSelectedTheoryId(null);
+    }
+    setActiveTab(tab);
   };
 
   // Always start at the top when switching tabs or opening a Theory note
@@ -124,7 +137,7 @@ export const App: React.FC = () => {
     return () => window.clearInterval(id);
   }, [activePdf]);
 
-  // Android Hardware Back Button handler
+  // Android Hardware Back Button handler — peels back exactly 1 screen/modal at a time
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     const subPromise = CapApp.addListener('backButton', () => {
@@ -141,10 +154,19 @@ export const App: React.FC = () => {
       }
       if (activePdf) {
         if (childBackHandlerRef.current && childBackHandlerRef.current()) return;
+        childBackHandlerRef.current = null;
         setActivePdf(null);
         return;
       }
+      if (activeTab === 'theory' && selectedTheoryId) {
+        setSelectedTheoryId(null);
+        return;
+      }
+      if ((activeTab === 'quizzes' || activeTab === 'profile') && childBackHandlerRef.current) {
+        if (childBackHandlerRef.current()) return;
+      }
       if (activeTab !== 'home') {
+        childBackHandlerRef.current = null;
         setActiveTab('home');
         return;
       }
@@ -153,7 +175,7 @@ export const App: React.FC = () => {
     return () => {
       void subPromise.then((h) => h.remove()).catch(() => undefined);
     };
-  }, [activeTab, activeQuiz, activePdf, exitModalOpen, quizPaywallOpen]);
+  }, [activeTab, activeQuiz, activePdf, selectedTheoryId, exitModalOpen, quizPaywallOpen]);
 
   useEffect(() => {
     loadManifest()
@@ -161,11 +183,23 @@ export const App: React.FC = () => {
       .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load study content.'));
   }, []);
 
-  const verifyPendingPayment = async (quiet = false, overrideTxnId?: string, overrideModuleKey?: CoaModuleKey) => {
+  const verifyPendingPayment = async (
+    quiet = false,
+    overrideTxnId?: string,
+    overrideModuleKey?: CoaModuleKey,
+    fromDeepLink = false,
+  ) => {
     const latest = readProgress();
-    const txnId = overrideTxnId || latest.pendingPayment?.txnId;
+    const txnId = (overrideTxnId || latest.pendingPayment?.txnId || '').trim();
     const modKey = overrideModuleKey || latest.pendingPayment?.moduleKey;
-    if (!txnId) return;
+    if (!txnId || !txnId.startsWith('COA_')) {
+      if (!quiet) {
+        setProgress(savePendingPayment(null));
+        setPaymentMessage(null);
+        setPaymentError('Payment was cancelled — no course was unlocked. Try again anytime.');
+      }
+      return;
+    }
     try {
       const res = await checkCoaPaymentStatus(txnId);
       if (res.unlockedModules) {
@@ -174,28 +208,40 @@ export const App: React.FC = () => {
         // Instant auto-switch: paying students immediately switch off Buy Course reminders
         void syncDailyStudyNotification(updated);
       }
-      if (res.payment?.status === 'PAID' && res.verified !== false) {
+      // Security: strictly require BOTH server verified === true AND status === 'PAID'
+      if (res.payment?.status === 'PAID' && res.verified === true) {
         setProgress(savePendingPayment(null));
         setQuizPaywallOpen(false);
         setPaymentError(null);
         setPaymentMessage('Payment verified! Your course module is now unlocked.');
+        if (fromDeepLink) {
+          setActiveQuiz(null);
+          setActivePdf(null);
+        }
         if (modKey === 'complete_pass') setActiveTab('courses');
         else if (modKey === 'practical') setActiveTab('practical');
         else if (modKey === 'theory_quiz_combo') setActiveTab('theory');
         else if (modKey === 'quiz') setActiveTab('quizzes');
       } else if (res.payment?.status === 'FAILED') {
         setProgress(savePendingPayment(null));
-        if (!quiet) {
-          setPaymentError(res.message || 'Payment was cancelled or failed — no amount was charged.');
+        setPaymentMessage(null);
+        if (!quiet || fromDeepLink) {
+          setPaymentError(
+            res.message || 'Payment was cancelled — no course was unlocked. Try again anytime.',
+          );
         }
       } else if (!quiet) {
+        setPaymentError(null);
         setPaymentMessage(
           res.message ||
             'Payment verification is in progress. Please tap Recheck Status in a moment — do not pay twice.',
         );
       }
     } catch {
-      if (!quiet) setPaymentError('Unable to verify payment status right now.');
+      if (!quiet) {
+        setPaymentMessage(null);
+        setPaymentError('Unable to verify payment status right now. No course was unlocked.');
+      }
     }
   };
 
@@ -229,19 +275,11 @@ export const App: React.FC = () => {
             modParam === 'quiz'
               ? (modParam as CoaModuleKey)
               : undefined;
-          const statusParam = (parsed.searchParams.get('status') || '').trim().toUpperCase();
-          if (statusParam === 'CANCELLED' || statusParam === 'FAILED') {
-            setProgress(savePendingPayment(null));
-            setPaymentError('Payment was cancelled — no amount was charged. You can try again anytime.');
-            return;
-          }
-          if (txnId) {
-            void verifyPendingPayment(false, txnId, modKey);
-          } else {
-            void verifyPendingPayment(false);
-          }
-          if (progress.profile?.uid) {
-            void pullCoaCloudData(progress.profile.uid).then((cloud) => {
+          // Security: NEVER trust URL status=PAID or status=CANCELLED — always verify via backend
+          void verifyPendingPayment(false, txnId || undefined, modKey, true);
+          const uid = uidRef.current;
+          if (uid) {
+            void pullCoaCloudData(uid).then((cloud) => {
               if (cloud?.unlockedModules) {
                 const updated = saveUnlockedModules(cloud.unlockedModules, true);
                 setProgress(updated);
@@ -295,7 +333,9 @@ export const App: React.FC = () => {
         mobile: progress.profile.mobileNumber,
       });
       if (res.code === 'ALREADY_UNLOCKED' && res.unlockedModules) {
-        setProgress(saveUnlockedModules(res.unlockedModules));
+        const updated = saveUnlockedModules(res.unlockedModules, true);
+        setProgress(updated);
+        void syncDailyStudyNotification(updated);
         setQuizPaywallOpen(false);
         setPaymentMessage('This module is already unlocked on your account!');
         return;
@@ -564,7 +604,7 @@ export const App: React.FC = () => {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setActiveTab('profile')}
+                  onClick={() => navigateTab('profile')}
                   aria-label="Open Student Profile"
                   className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 transition-all active:scale-95 ${
                     activeTab === 'profile'
@@ -583,6 +623,37 @@ export const App: React.FC = () => {
                   )}
                 </button>
               </header>
+            )}
+
+            {/* Global Payment Status Banner (visible on EVERY tab — including Profile redirect & deep link return) */}
+            {(paymentError || paymentMessage) && (
+              <div
+                className={`flex shrink-0 items-start justify-between gap-2 border-b px-4 py-2 text-xs font-semibold ${
+                  paymentError
+                    ? 'border-rose-200 bg-rose-50 text-rose-900'
+                    : 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                }`}
+              >
+                <div className="flex items-start gap-2">
+                  {paymentError ? (
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                  ) : (
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  )}
+                  <span>{paymentError || paymentMessage}</span>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Dismiss notice"
+                  onClick={() => {
+                    setPaymentError(null);
+                    setPaymentMessage(null);
+                  }}
+                  className="shrink-0 rounded p-0.5 opacity-70 hover:opacity-100"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
             )}
 
             <main ref={mainRef} className="shell-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
@@ -664,6 +735,7 @@ export const App: React.FC = () => {
                         setPaymentError(null);
                         setQuizPaywallOpen(true);
                       }}
+                      registerBackHandler={registerBackHandler}
                     />
                   )}
 
@@ -743,20 +815,22 @@ export const App: React.FC = () => {
                       onMergeCloudScores={handleMergeCloudScores}
                       onUpdateUnlockedModules={handleUpdateUnlockedModules}
                       onUpdateNotificationPref={handleUpdateNotificationPref}
+                      onSignedIn={() => setPaymentError(null)}
+                      registerBackHandler={registerBackHandler}
                     />
                   )}
                 </>
               )}
             </main>
 
-            {!activePdf && <BottomNav active={activeTab} onChange={setActiveTab} />}
+            {!activePdf && <BottomNav active={activeTab} onChange={navigateTab} />}
           </>
         )}
 
-        {/* Unlock Quiz Pack Modal */}
+        {/* Unlock Quiz Pack Modal (scrollable for compact 320px–360px phones) */}
         {quizPaywallOpen && manifest && (
-          <div className="absolute inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[2px]">
-            <div className="relative w-full max-w-md">
+          <div className="shell-scroll absolute inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-[2px]">
+            <div className="relative my-auto w-full max-w-md">
               <button
                 type="button"
                 aria-label="Close unlock dialog"

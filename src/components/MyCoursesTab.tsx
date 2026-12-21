@@ -33,8 +33,6 @@ interface MyCoursesTabProps {
 export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
   progress,
   paymentBusyKey,
-  paymentError,
-  paymentMessage,
   onBuyModule,
   onVerifyPendingPayment,
   onOpenPdf,
@@ -55,17 +53,6 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
           One-time payment • Instant unlock • Verified PhonePe UPI
         </p>
       </div>
-
-      {paymentError && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800">
-          {paymentError}
-        </div>
-      )}
-      {paymentMessage && (
-        <div className="flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
-          <CheckCircle2 className="h-4 w-4 shrink-0" /> {paymentMessage}
-        </div>
-      )}
 
       {progress.pendingPayment && (
         <button
