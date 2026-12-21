@@ -190,6 +190,26 @@ export async function signOutCoa(): Promise<void> {
   }
 }
 
+export async function getCurrentFirebaseIdToken(): Promise<string | null> {
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const res = await FirebaseAuthentication.getIdToken({ forceRefresh: false });
+      if (res?.token) return res.token;
+    } catch {
+      // Fallback to JS auth instance below
+    }
+  }
+  try {
+    const { auth: fbAuth } = ensureFirebase();
+    if (fbAuth.currentUser) {
+      return await fbAuth.currentUser.getIdToken();
+    }
+  } catch {
+    // Ignore
+  }
+  return null;
+}
+
 export async function syncCoaProfileToCloud(
   profile: StudentProfile,
   bestScores: Record<string, QuizScoreRecord>,
@@ -201,40 +221,85 @@ export async function syncCoaProfileToCloud(
 ): Promise<boolean> {
   if (!profile.uid) return false;
   try {
-    const { db: firestore } = ensureFirebase();
-    const ref = doc(firestore, 'coa_students', profile.uid);
-    const compactScores: Record<string, Omit<QuizScoreRecord, 'lastAnswers'>> = {};
-    let quizzesCompleted = 0;
-    let totalBestMarks = 0;
+    const idToken = await getCurrentFirebaseIdToken();
+    const quizScores: Record<
+      string,
+      {
+        bestScore: number;
+        latestScore: number;
+        maxMarks: number;
+        attempts: number;
+        passed: boolean;
+        lastAttemptedAt: string;
+      }
+    > = {};
     for (const [qid, rec] of Object.entries(bestScores)) {
-      quizzesCompleted += 1;
-      totalBestMarks += rec.score;
-      compactScores[qid] = {
-        score: rec.score,
-        latestScore: rec.latestScore,
-        maxMarks: rec.maxMarks,
-        attempts: rec.attempts,
-        lastMode: rec.lastMode,
-        lastAt: rec.lastAt,
+      const maxMarks = rec.maxMarks || 0;
+      const passMark = maxMarks === 50 ? 20 : Math.ceil(maxMarks * 0.4);
+      quizScores[qid] = {
+        bestScore: rec.score,
+        latestScore: rec.latestScore ?? rec.score,
+        maxMarks,
+        attempts: rec.attempts || 1,
+        passed: maxMarks > 0 && rec.score >= passMark,
+        lastAttemptedAt: rec.lastAt || new Date().toISOString(),
       };
     }
+
+    const topMistakes = extra?.mistakes
+      ? Object.values(extra.mistakes)
+          .sort((a, b) => b.wrongCount - a.wrongCount)
+          .slice(0, 50)
+          .map((m) => ({
+            questionId: m.questionId,
+            unit: m.unit,
+            wrongCount: m.wrongCount,
+            lastWrongAt: m.lastWrongAt,
+          }))
+      : [];
+
+    if (idToken) {
+      const resp = await fetch(`${COA_API_BASE}/api/coa/student/sync`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          email: profile.email,
+          fullName: profile.name,
+          area: profile.areaName,
+          mobile: profile.mobileNumber,
+          authProvider: profile.provider ?? 'google',
+          appVersion: '1.0.0',
+          quizScores,
+          unitStats: extra?.unitStats ?? {},
+          topMistakes,
+          currentStreak: extra?.streak?.current ?? 0,
+          bestStreak: extra?.streak?.best ?? 0,
+        }),
+      });
+      if (resp.ok) return true;
+    }
+
+    // Fallback: direct Firestore write if backend API is unreachable
+    const { db: firestore } = ensureFirebase();
+    const ref = doc(firestore, 'coa_students', profile.uid);
     await setDoc(
       ref,
       {
         uid: profile.uid,
         email: profile.email,
-        name: profile.name,
-        areaName: profile.areaName,
-        mobileNumber: profile.mobileNumber,
-        photoUrl: profile.photoUrl ?? '',
-        provider: profile.provider ?? 'google',
+        fullName: profile.name,
+        area: profile.areaName,
+        mobile: profile.mobileNumber,
+        authProvider: profile.provider ?? 'google',
         appNamespace: 'coa_prep',
-        quizzesCompleted,
-        totalBestMarks,
-        bestScores: compactScores,
+        quizScores,
         ...(extra?.unitStats ? { unitStats: extra.unitStats } : {}),
-        ...(extra?.mistakes ? { mistakes: extra.mistakes } : {}),
-        ...(extra?.streak ? { streak: extra.streak } : {}),
+        topMistakes,
+        currentStreak: extra?.streak?.current ?? 0,
+        bestStreak: extra?.streak?.best ?? 0,
         lastActiveAt: new Date().toISOString(),
         updatedAt: serverTimestamp(),
       },
@@ -251,6 +316,54 @@ export async function pullCoaCloudData(uid: string): Promise<{
   bestScores?: Record<string, QuizScoreRecord>;
 } | null> {
   if (!uid) return null;
+
+  const mapBackendScores = (raw: Record<string, unknown>): Record<string, QuizScoreRecord> => {
+    const out: Record<string, QuizScoreRecord> = {};
+    for (const [qid, v] of Object.entries(raw || {})) {
+      if (!v || typeof v !== 'object') continue;
+      const r = v as Record<string, unknown>;
+      const score = Number(r.bestScore ?? r.score ?? 0);
+      out[qid] = {
+        score,
+        latestScore: Number(r.latestScore ?? score),
+        maxMarks: Number(r.maxMarks ?? 0),
+        attempts: Number(r.attempts ?? 1),
+        lastMode: (r.lastMode as QuizScoreRecord['lastMode']) ?? 'practice',
+        lastAt: String(r.lastAttemptedAt ?? r.lastAt ?? new Date().toISOString()),
+      };
+    }
+    return out;
+  };
+
+  try {
+    const idToken = await getCurrentFirebaseIdToken();
+    if (idToken) {
+      const resp = await fetch(`${COA_API_BASE}/api/coa/student/me`, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${idToken}` },
+      });
+      if (resp.ok) {
+        const json = (await resp.json()) as { student?: Record<string, unknown> };
+        const st = json.student;
+        if (st) {
+          return {
+            profile: {
+              name: typeof st.fullName === 'string' ? st.fullName : '',
+              areaName: typeof st.area === 'string' ? st.area : '',
+              mobileNumber: typeof st.mobile === 'string' ? st.mobile : '',
+            },
+            bestScores: mapBackendScores(
+              ((st.quizScores ?? st.bestScores) as Record<string, unknown>) ?? {},
+            ),
+          };
+        }
+      }
+      if (resp.status === 404) return null;
+    }
+  } catch {
+    // Fall back to direct Firestore read below
+  }
+
   try {
     const { db: firestore } = ensureFirebase();
     const snap = await getDoc(doc(firestore, 'coa_students', uid));
@@ -258,11 +371,13 @@ export async function pullCoaCloudData(uid: string): Promise<{
     const data = snap.data();
     return {
       profile: {
-        name: typeof data.name === 'string' ? data.name : '',
-        areaName: typeof data.areaName === 'string' ? data.areaName : '',
-        mobileNumber: typeof data.mobileNumber === 'string' ? data.mobileNumber : '',
+        name: typeof data.fullName === 'string' ? data.fullName : typeof data.name === 'string' ? data.name : '',
+        areaName: typeof data.area === 'string' ? data.area : typeof data.areaName === 'string' ? data.areaName : '',
+        mobileNumber: typeof data.mobile === 'string' ? data.mobile : typeof data.mobileNumber === 'string' ? data.mobileNumber : '',
       },
-      bestScores: (data.bestScores as Record<string, QuizScoreRecord>) ?? {},
+      bestScores: mapBackendScores(
+        ((data.quizScores ?? data.bestScores) as Record<string, unknown>) ?? {},
+      ),
     };
   } catch {
     return null;
