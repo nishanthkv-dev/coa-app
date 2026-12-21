@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://typingthalaiva.app/schemas/coa-question-bank.schema.json",
+  "title": "COA New Pattern (June 2025) Question Bank Item",
+  "description": "Strict schema for subtopic quizzes, unit-level 50-mark exams, Feb 2026 PYQs, and full-syllabus model tests.",
+  "type": "object",
+  "required": [
+    "id",
+    "unit",
+    "subtopic",
+    "quiz_type",
+    "question_type",
+    "marks",
+    "platform_tag",
+    "difficulty",
+    "source_tag",
+    "question_text",
+    "correct_answer",
+    "explanation"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(U[1-7]-(ST[1-5]|EXAM-[12])-[0-9]{3}|PYQ-FEB26-B[1-5]-(MCQ|2S|M|TF)-[0-9]{2}|GOVT-U[1-7]-(MCQ|2S|M|TF)-[0-9]{2}|MOCK-[0-9]{2}-(MCQ|2S|M|TF)-[0-9]{2})$",
+      "description": "Unique stable identifier encoding origin, unit/batch/mock, type, and sequence."
+    },
+    "unit": {
+      "type": "string",
+      "enum": ["U1", "U2", "U3", "U4", "U5", "U6", "U7"]
+    },
+    "subtopic": {
+      "type": "string",
+      "minLength": 3,
+      "description": "Subtopic slug matching 01_syllabus_blueprint.json (e.g., U1_S1_intro_history_types)."
+    },
+    "quiz_type": {
+      "type": "string",
+      "enum": ["subtopic", "unit_exam", "pyq", "govt_model", "model_test"]
+    },
+    "quiz_id": {
+      "type": "string",
+      "description": "Grouping identifier for rendering a quiz (e.g., PYQ-FEB26-B1, U1-ST1, U1-EXAM, MOCK-01)."
+    },
+    "question_number": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 40,
+      "description": "1-based display order within the quiz."
+    },
+    "question_type": {
+      "type": "string",
+      "enum": ["mcq", "two_statement", "match", "true_false"]
+    },
+    "marks": {
+      "type": "integer",
+      "enum": [1, 2]
+    },
+    "platform_tag": {
+      "type": "string",
+      "enum": ["ms_office", "open_source", "e_office", "general"]
+    },
+    "difficulty": {
+      "type": "string",
+      "enum": ["easy", "moderate", "difficult"]
+    },
+    "source_tag": {
+      "type": "string",
+      "minLength": 3,
+      "description": "Traceability tag (e.g., PYQ_FEB26_B1, OLD_EBOOK_FILTERED, NEW_SYLLABUS_EXACT, NIC_EOFFICE_WORKFLOW)."
+    },
+    "question_text": {
+      "type": "string",
+      "minLength": 5
+    },
+    "statements": {
+      "type": "object",
+      "description": "Required when question_type is two_statement.",
+      "required": ["I", "II"],
+      "additionalProperties": false,
+      "properties": {
+        "I": { "type": "string", "minLength": 5 },
+        "II": { "type": "string", "minLength": 5 }
+      }
+    },
+    "options": {
+      "type": "object",
+      "description": "Option map keyed by lowercase option ID (a/b/c/d for mcq & two_statement; a/b for true_false). For match items, omit and use match_block_options or match_pair.",
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "match_block_id": {
+      "type": "string",
+      "description": "Groups 10 match pairs into one 10-mark Match the Following block in unit_exam/pyq/model_test quizzes."
+    },
+    "match_pair": {
+      "type": "object",
+      "description": "Required when question_type is match. Stores the left prompt and its exact correct right-column text for flexible rendering (standalone pair or shuffled 10-pair block).",
+      "required": ["left", "right_key", "right_text"],
+      "additionalProperties": false,
+      "properties": {
+        "left": { "type": "string", "minLength": 1 },
+        "right_key": { "type": "string", "pattern": "^[a-j]$" },
+        "right_text": { "type": "string", "minLength": 1 }
+      }
+    },
+    "correct_answer": {
+      "type": "string",
+      "description": "For mcq/two_statement: 'a'|'b'|'c'|'d'. For true_false: 'true'|'false'. For match: matching right-column key 'a'..'j'."
+    },
+    "explanation": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 400,
+      "description": "Concise 1-2 line rationale confirming why the answer is right (and correcting any common misconception)."
+    },
+    "key_status": {
+      "type": "string",
+      "enum": ["original", "verified_unchanged", "corrected_from_source_pdf", "disputed_clarified"],
+      "description": "Optional audit flag used primarily for PYQ banks."
+    },
+    "source_pdf_answer": {
+      "type": "string",
+      "description": "Original answer printed in the coaching PDF when key_status is corrected_from_source_pdf or disputed_clarified."
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "question_type": { "const": "two_statement" } } },
+      "then": {
+        "required": ["statements", "options"],
+        "properties": {
+          "marks": { "const": 2 },
+          "correct_answer": { "enum": ["a", "b", "c", "d"] },
+          "quiz_type": { "enum": ["unit_exam", "pyq", "govt_model", "model_test"] }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "question_type": { "const": "mcq" } } },
+      "then": {
+        "required": ["options"],
+        "properties": {
+          "marks": { "const": 1 },
+          "correct_answer": { "enum": ["a", "b", "c", "d"] }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "question_type": { "const": "true_false" } } },
+      "then": {
+        "required": ["options"],
+        "properties": {
+          "marks": { "const": 1 },
+          "correct_answer": { "enum": ["true", "false"] }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "question_type": { "const": "match" } } },
+      "then": {
+        "required": ["match_pair"],
+        "properties": {
+          "marks": { "const": 1 },
+          "correct_answer": { "pattern": "^[a-j]$" }
+        }
+      }
+    }
+  ]
+}

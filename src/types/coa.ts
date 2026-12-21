@@ -3,7 +3,7 @@ export type QuestionType = 'mcq' | 'two_statement' | 'match' | 'true_false';
 export type PlatformTag = 'ms_office' | 'open_source' | 'e_office' | 'general';
 export type Difficulty = 'easy' | 'moderate' | 'difficult';
 export type QuizMode = 'practice' | 'exam';
-export type AppTab = 'home' | 'quizzes' | 'practical' | 'theory';
+export type AppTab = 'home' | 'quizzes' | 'practical' | 'theory' | 'profile';
 
 export interface QuizEntry {
   quiz_id: string;
@@ -86,10 +86,32 @@ export interface QuizAttempt {
   attempted_at: string;
   duration_seconds: number;
   section_scores: Record<string, { earned: number; total: number }>;
+  answers?: Record<string, string>;
+}
+
+export interface QuizScoreRecord {
+  score: number; // best score
+  latestScore: number; // most recent score
+  maxMarks: number;
+  attempts: number;
+  lastMode: QuizMode;
+  lastAt: string;
+  lastAnswers?: Record<string, string>;
+}
+
+export interface StudentProfile {
+  uid?: string;
+  email: string;
+  name: string;
+  areaName: string;
+  mobileNumber: string;
+  photoUrl?: string;
+  provider?: 'google' | 'local';
+  updatedAt: string;
 }
 
 export interface StoredProgress {
-  bestScores: Record<string, { score: number; maxMarks: number; attempts: number; lastMode: QuizMode; lastAt: string }>;
+  bestScores: Record<string, QuizScoreRecord>;
   recentAttempt: QuizAttempt | null;
   bookmarks: string[];
   pdfPages: {
@@ -97,6 +119,7 @@ export interface StoredProgress {
     theory: number;
   };
   lastPdfTab: 'practical' | 'theory' | null;
+  profile: StudentProfile | null;
 }
 
 export const UNIT_NAMES: Record<number, string> = {

@@ -1,0 +1,475 @@
+{
+  "blueprint_version": "1.0",
+  "syllabus_effective": "June 2025",
+  "authority": "Government of Tamil Nadu — Department of Technical Education (DoTE), Chennai - 25",
+  "exam_pattern": {
+    "duration_minutes": 60,
+    "max_marks": 50,
+    "pass_marks": 20,
+    "sections": [
+      { "section": "I", "question_type": "mcq", "count": 10, "marks_per_question": 1, "total_marks": 10 },
+      { "section": "II", "question_type": "two_statement", "count": 10, "marks_per_question": 2, "total_marks": 20 },
+      { "section": "III", "question_type": "match", "count": 10, "marks_per_question": 1, "total_marks": 10 },
+      { "section": "IV", "question_type": "true_false", "count": 10, "marks_per_question": 1, "total_marks": 10 }
+    ]
+  },
+  "difficulty_targets": {
+    "easy": 0.50,
+    "moderate": 0.37,
+    "difficult": 0.13
+  },
+  "official_theory_weightage": {
+    "ms_windows_and_ms_office": 0.70,
+    "linux_and_open_source_office": 0.30,
+    "preferable_open_source_suites": ["LibreOffice", "OpenOffice", "WPS Office"]
+  },
+  "excluded_legacy_topics": [
+    "MS Access",
+    "OpenOffice Base",
+    "LibreOffice Base",
+    "Database tables/forms/queries/reports from legacy Unit 5",
+    "SQL",
+    "Relational database design / primary key / foreign key (DBMS unit)"
+  ],
+  "excluded_regex_audit_terms": [
+    "ms access",
+    "openoffice base",
+    "open office base",
+    "open office - base",
+    "libreoffice base",
+    "\\bprimary key\\b",
+    "\\bforeign key\\b",
+    "\\bsql\\b",
+    "\\baccess database\\b",
+    "\\bms-access\\b",
+    "\\bdbms\\b",
+    "\\brdbms\\b"
+  ],
+  "units": [
+    {
+      "unit": "U1",
+      "title": "Basics of Computer",
+      "subtopics": [
+        {
+          "id": "U1_S1_intro_history_types",
+          "title": "Introduction, Generations, Characteristics & Types of Computers",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "general",
+          "syllabus_bullets": [
+            "Definition of computer, history and generations (1st to 5th)",
+            "Applications, advantages, terms related to computer",
+            "Characteristics: speed, storage, versatility, diligence",
+            "Hardware & software; block diagram & working principle",
+            "Types by working: analog, digital, hybrid (ADC/DAC)",
+            "Types by size: mainframe, mini, supercomputer, workstation, micro, desktop, laptop, palmtop",
+            "Types by processor: XT, AT, Pentium (i3, i5, i7)"
+          ]
+        },
+        {
+          "id": "U1_S2_memory",
+          "title": "Memory Units, Primary & Secondary Storage",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "general",
+          "syllabus_bullets": [
+            "Memory units and representation (bit, byte, KB, MB, GB, TB)",
+            "Primary memory: RAM, ROM, PROM, EPROM, EEPROM, DDR, cache",
+            "Secondary memory: Hard disk, SSD, CD, DVD, Blu-ray Disc, Pen Drive, Magnetic tape, Zip disk"
+          ]
+        },
+        {
+          "id": "U1_S3_cpu_components",
+          "title": "CPU & Internal System Components",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "general",
+          "syllabus_bullets": [
+            "Components of CPU / system unit: motherboard, processor, ALU, CU",
+            "Hard disk, SSD, RAM, ROM, SMPS & connecting wires",
+            "Graphics card, sound card, network card (NIC), modem"
+          ]
+        },
+        {
+          "id": "U1_S4_io_ports_setup",
+          "title": "Input/Output Devices, Ports & Installation",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "general",
+          "syllabus_bullets": [
+            "Input devices: keyboard, mouse, scanner, digital camera, joystick, graphic tablet",
+            "Output devices: monitor, printer, plotter",
+            "Connecting ports: serial port, parallel port (DB-25 / 8 data lines), USB port, legacy PS/2",
+            "Installation of scanner and printer; connecting monitor, mouse, keyboard to system unit"
+          ]
+        }
+      ],
+      "unit_exam": { "id": "U1-EXAM", "questions": 40, "marks": 50 }
+    },
+    {
+      "unit": "U2",
+      "title": "Operating Systems: MS-Windows & Linux",
+      "subtopics": [
+        {
+          "id": "U2_S1_os_concepts_types",
+          "title": "OS Definition, Functions & Types",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "general",
+          "syllabus_bullets": [
+            "Definition and functions of Operating System",
+            "Types: single-user single-task, single-user multi-tasking, multi-user",
+            "Real-time, mobile, cloud-based, network, virtual, embedded, distributed, time-sharing, batch OS"
+          ]
+        },
+        {
+          "id": "U2_S2_windows_admin_desktop",
+          "title": "Windows Administration, Booting, Desktop & GUI",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "ms_office",
+          "syllabus_bullets": [
+            "Installing Windows, booting, user accounts, file systems & special files, backups & restoration",
+            "GUI: definition, standards, cursors/pointers, icons, menus, shared data",
+            "Desktop icons: My Computer, My Documents, Network Neighbourhood, Recycle Bin, Quick Launch, System Tray, Start Menu, Taskbar",
+            "Dialog boxes: list box, spin control, slider, drop-down list, radio button, check box, text box, OK/Cancel"
+          ]
+        },
+        {
+          "id": "U2_S3_windows_apps_shortcuts",
+          "title": "Window Parts, Menus, Accessories & Shortcuts",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "ms_office",
+          "syllabus_bullets": [
+            "Parts of a window: title bar, menu bar, scroll bar, status bar, minimize/maximize/close/resize/move",
+            "Windows menus: Start, Help, Preview; Logoff & Shutdown",
+            "Keyboard accelerators / hotkeys / shortcuts",
+            "Notepad & WordPad (open/save, format, print, insert objects, find & replace)",
+            "MS Paint, Calculator, Personalising Windows"
+          ]
+        },
+        {
+          "id": "U2_S4_linux_admin",
+          "title": "Linux Introduction, Features, Architecture & Administration",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "open_source",
+          "syllabus_bullets": [
+            "Introduction to Linux & features (open-source, portable, secure, multi-user)",
+            "Components of Linux (kernel, shell, utilities, file system)",
+            "Linux process and thread management",
+            "Linux file management system & directory hierarchy"
+          ]
+        },
+        {
+          "id": "U2_S5_linux_commands",
+          "title": "Linux Commands & Utilities (All 23 Syllabus Commands)",
+          "planned_subtopic_questions": 15,
+          "platform_focus": "open_source",
+          "syllabus_bullets": [
+            "File/text viewing & comparison: cat, tail, more, cmp, diff, wc, sort, merge",
+            "Directory & file operations: mkdir, cd, rmdir, pwd, cp, mv, chmod",
+            "Users, processes & communication: passwd, who, whoami, kill, write, wall, mail, news"
+          ]
+        }
+      ],
+      "unit_exam": { "id": "U2-EXAM", "questions": 40, "marks": 50 }
+    },
+    {
+      "unit": "U3",
+      "title": "Word Processing: MS-Word & OpenOffice Writer",
+      "subtopics": [
+        {
+          "id": "U3_S1_docs_editing",
+          "title": "Working with Documents, Editing & Shortcuts",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "ms_office",
+          "syllabus_bullets": [
+            "Open/save/Save As, editing text, insert, delete, cut/copy/paste/clipboard",
+            "Undo/redo, find/search/replace, Ctrl+A/C/V/X/F/H/Z/Y/S/P",
+            "Converting formats (PDF, web), importing/exporting, sending files",
+            "Toolbars, horizontal/vertical rulers, icons, help"
+          ]
+        },
+        {
+          "id": "U3_S2_formatting_page_style",
+          "title": "Text, Paragraph & Page Formatting",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "ms_office",
+          "syllabus_bullets": [
+            "Font styles/size/color, typeface (bold, italic, underline), case, highlighting, special symbols, Format Painter",
+            "Paragraph style: alignment, indents, line spacing, margins, bullets & numbering",
+            "Page style: margins, layout, paper tray, borders & shading, columns, header & footer, footnotes & endnotes",
+            "Manual page/column/line/section breaks, frames, anchoring & wrapping, document styles"
+          ]
+        },
+        {
+          "id": "U3_S3_tables_objects_structure",
+          "title": "Tables, Graphics, TOC, Master Documents & Web Pages",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "ms_office",
+          "syllabus_bullets": [
+            "Tables: settings, borders, alignment, insert/delete, merge, split, sort, formula",
+            "Drawing: inserting ClipArt, pictures/files, shapes",
+            "Table of Contents, Index, page numbering, date & time, author, master documents, web pages"
+          ]
+        },
+        {
+          "id": "U3_S4_tools_security_printing",
+          "title": "Tools, Mail Merge, Track Changes, Security & Printing",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "ms_office",
+          "syllabus_bullets": [
+            "Word completion, spell check, Mail Merge (main document, data source, envelopes/labels)",
+            "Templates, book contents, letters/faxes, wizards",
+            "Tracking changes & comments, security, digital signature",
+            "Printing documents, print preview & shortcut keys"
+          ]
+        },
+        {
+          "id": "U3_S5_open_source_writer",
+          "title": "OpenOffice / LibreOffice / WPS Writer Equivalents",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "open_source",
+          "syllabus_bullets": [
+            "OpenOffice/LibreOffice Writer interface, .odt format, compatibility with .docx",
+            "Styles & Formatting, Page Style, Mail Merge Wizard, Word Completion, PDF Export",
+            "Key differences vs MS Word (Navigator, frames, paper tray/printing, templates)"
+          ]
+        }
+      ],
+      "unit_exam": { "id": "U3-EXAM", "questions": 40, "marks": 50 }
+    },
+    {
+      "unit": "U4",
+      "title": "Calculations and Data Sheets: MS-Excel & OpenOffice Calc",
+      "subtopics": [
+        {
+          "id": "U4_S1_basics_addressing_entry",
+          "title": "Spreadsheet Basics, Addressing & Data Entry",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "ms_office",
+          "syllabus_bullets": [
+            "Spreadsheet types, applications (budgeting, accounting, analysis), menus, toolbars, help, shortcuts",
+            "Open/save/margins, import/export (CSV, PDF), sending files",
+            "Rows, columns, cells, active cell, headers, referring & selecting cells, Tab key",
+            "Entering/deleting data, cut/copy/paste, undo/redo, Fill Handle, find/replace, insert cells/rows/cols/sheets (Ctrl++), external data, pictures, manual breaks"
+          ]
+        },
+        {
+          "id": "U4_S2_formulas_functions",
+          "title": "Formulas, Functions & Error Handling",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "ms_office",
+          "syllabus_bullets": [
+            "Formula editing, totals in row/column, arithmetic operators (+, -, *, /, ^)",
+            "Built-in functions: SUM, AVERAGE, COUNT, MIN, MAX, IF, etc.",
+            "Cell referencing (relative, absolute, mixed), formula auditing & error checking"
+          ]
+        },
+        {
+          "id": "U4_S3_formatting_visibility_security",
+          "title": "Formatting, Layout, Hiding/Locking & Security",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "ms_office",
+          "syllabus_bullets": [
+            "Labelling columns/rows, cell/row/column/sheet formatting & styles",
+            "Number categories, alignment, font, borders & shading, highlighting/Conditional Formatting",
+            "Row height, column width, sheet naming/reordering, background/color, visibility (hide/unhide)",
+            "Locking/protecting cells & sheets, anchoring objects, sheet security"
+          ]
+        },
+        {
+          "id": "U4_S4_data_tools_charts_pivot",
+          "title": "Sorting, Filtering, Validation, Charts, Pivot Tables & Tools",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "ms_office",
+          "syllabus_bullets": [
+            "Sorting, Filtering, Data Validation, Consolidation, Subtotals",
+            "Creating Charts & drawings, printing spreadsheets",
+            "Spell check, templates, Pivot Tables, tracking changes, customization"
+          ]
+        },
+        {
+          "id": "U4_S5_open_source_calc",
+          "title": "OpenOffice / LibreOffice / WPS Calc Equivalents",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "open_source",
+          "syllabus_bullets": [
+            "OpenOffice/LibreOffice Calc interface, .ods format, compatibility with .xlsx",
+            "Formula syntax differences (semicolon vs comma separators), DataPilot/Pivot Table, Sheet tabs",
+            "PDF/CSV export, menus (Data, Sheet, Tools), shortcuts"
+          ]
+        }
+      ],
+      "unit_exam": { "id": "U4-EXAM", "questions": 40, "marks": 50 }
+    },
+    {
+      "unit": "U5",
+      "title": "Presentations: MS-PowerPoint & OpenOffice Impress",
+      "subtopics": [
+        {
+          "id": "U5_S1_slides_themes_formatting",
+          "title": "Creating, Formatting Slides, Layouts & Master",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "ms_office",
+          "syllabus_bullets": [
+            "New/Blank Presentation, templates (Design tab), slide backgrounds, layouts",
+            "Presentation style, adding text, colors, gradient/texture fills (linear, radial, rectangular, path)",
+            "Arranging/aligning/distributing objects, Header & Footer, Slide Master, Slide Sorter View"
+          ]
+        },
+        {
+          "id": "U5_S2_graphics_ink_media",
+          "title": "Graphics, SmartArt, Draw/Ink Tools & Media",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "ms_office",
+          "syllabus_bullets": [
+            "Inserting pictures, movies/videos (Insert tab, Trim Video), tables",
+            "Drawing pictures/shapes using Draw tools (Pen Tool, Lasso Select, Ink to Shape)",
+            "SmartArt diagrams & picture layouts, converting SmartArt to shapes"
+          ]
+        },
+        {
+          "id": "U5_S3_effects_printing_viewer",
+          "title": "Animations, Transitions, Handouts & Packaging",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "ms_office",
+          "syllabus_bullets": [
+            "Setting animation effects & slide transitions (automatic/manual)",
+            "Printing handouts (up to 9 slides/page), notes pages, outline, full-page slides",
+            "Packaging presentations & generating standalone presentation viewer / video export"
+          ]
+        },
+        {
+          "id": "U5_S4_open_source_impress",
+          "title": "OpenOffice / LibreOffice / WPS Impress Equivalents",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "open_source",
+          "syllabus_bullets": [
+            "OpenOffice/LibreOffice Impress interface, .odp format, compatibility with .pptx",
+            "Master Slides, reusable templates, transitions, Fontwork/Draw integration",
+            "Handouts printing, PDF/CD export, slide show shortcuts"
+          ]
+        }
+      ],
+      "unit_exam": { "id": "U5-EXAM", "questions": 40, "marks": 50 }
+    },
+    {
+      "unit": "U6",
+      "title": "e-Office Applications (NEW — June 2025)",
+      "subtopics": [
+        {
+          "id": "U6_S1_intro_roles_ui",
+          "title": "e-Office Introduction, User Roles, Access Control & UI",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "e_office",
+          "syllabus_bullets": [
+            "Purpose & benefits of e-Office (paperless governance, transparency, tracking)",
+            "User Roles and Access Control (role-based permissions, hierarchy)",
+            "Page Options and Controls, User Profile, Notifications & alerts"
+          ]
+        },
+        {
+          "id": "U6_S2_receipts_file_creation",
+          "title": "Receipts, Tapals & File Creation",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "e_office",
+          "syllabus_bullets": [
+            "Scanning physical documents, Receipt and Tapals (diarizing, inward mail)",
+            "Putting a receipt into a file, File Creation from receipt",
+            "File metadata/numbering, e-File vs physical file structure (Correspondence + Noting side)"
+          ]
+        },
+        {
+          "id": "U6_S3_noting_draft_referencing",
+          "title": "Noting (Green/Yellow/Quick), Drafts, Templates & Referencing",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "e_office",
+          "syllabus_bullets": [
+            "Note creation, Green Note (permanent official note) vs Yellow Note (editable/rough note)",
+            "Quick Noting, Draft creation, Templates",
+            "Referencing (linking pages/receipts/notes), Hashtags for tagging/search"
+          ]
+        },
+        {
+          "id": "U6_S4_workflow_approval_lifecycle",
+          "title": "Action, Signing, Approval, Dispatch & File Lifecycle",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "e_office",
+          "syllabus_bullets": [
+            "Initiate Action, Signing (eSign/DSC), Draft Approval (approval required before dispatch)",
+            "Dispatch / Disposal (finalization & outward communication)",
+            "Link File, Park File (temporary hold without closing), Close File, Reopening Closed File, Volume Creation"
+          ]
+        }
+      ],
+      "unit_exam": { "id": "U6-EXAM", "questions": 40, "marks": 50 }
+    },
+    {
+      "unit": "U7",
+      "title": "Digital Communication and Applications",
+      "subtopics": [
+        {
+          "id": "U7_S1_networks_connections",
+          "title": "Computer Networks & Internet Connections",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "general",
+          "syllabus_bullets": [
+            "Data communications, bandwidth, latency, types of networks (LAN, MAN, WAN)",
+            "Dial-up vs Broadband (ISDN, DSL, Cable, Fiber)",
+            "Wireless connections: Wi-Fi, WiMAX, Satellite (remote rural), Mobile data"
+          ]
+        },
+        {
+          "id": "U7_S2_internet_web_browsers",
+          "title": "Internet, Web Addressing, HTML Basics & Browsers",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "general",
+          "syllabus_bullets": [
+            "Definition, history & uses of Internet; Web, URL, naming convention, HTTP/HTTPS protocols",
+            "Basic web page structure (HTML tags such as table/head/metadata, hosting on web server)",
+            "Web browsers (desktop & mobile), browsing, cache, downloading/uploading, Ctrl+T new tab"
+          ]
+        },
+        {
+          "id": "U7_S3_search_email_web_apps",
+          "title": "Search Engines, Portals, Social Media, Blogs & Email",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "general",
+          "syllabus_bullets": [
+            "Search engines, web crawlers, indexing, advanced search & filters",
+            "Portals, social networking sites, blogs, e-commerce",
+            "Email: creating unique ID, read/save/print/forward/delete/Trash recovery, attachments, CC & BCC, passwords & notifications"
+          ]
+        },
+        {
+          "id": "U7_S4_google_workspace_gadgets",
+          "title": "Google Workspace, Office Gadgets & Default Scanning/Editing",
+          "planned_subtopic_questions": 12,
+          "platform_focus": "general",
+          "syllabus_bullets": [
+            "Applications of Google Forms, Google Docs, Google Slides, Google Sheets (cloud collaboration)",
+            "Executive electronic gadgets: smartphones & tablets (concepts & office uses)",
+            "Scanning an image/document and editing with default OS tools (Windows & Linux)"
+          ]
+        }
+      ],
+      "unit_exam": { "id": "U7-EXAM", "questions": 40, "marks": 50 }
+    }
+  ],
+  "final_exam_layer": {
+    "pyq_papers": { "count": 5, "questions_per_paper": 40, "marks_per_paper": 50, "total_questions": 200, "total_marks": 250 },
+    "model_tests": { "count": 5, "questions_per_paper": 40, "marks_per_paper": 50, "total_questions": 200, "total_marks": 250 }
+  },
+  "grand_totals": {
+    "subtopic_quizzes": 31,
+    "subtopic_questions": 375,
+    "subtopic_marks": 375,
+    "unit_exam_quizzes": 7,
+    "unit_exam_questions": 280,
+    "unit_exam_marks": 350,
+    "pyq_quizzes": 5,
+    "pyq_questions": 200,
+    "pyq_marks": 250,
+    "model_test_quizzes": 5,
+    "model_test_questions": 200,
+    "model_test_marks": 250,
+    "total_quizzes": 48,
+    "total_questions": 1055,
+    "total_marks": 1225
+  }
+}

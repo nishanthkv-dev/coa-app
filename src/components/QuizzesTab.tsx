@@ -1,10 +1,14 @@
 import React, { useState } from 'react';
 import {
+  ArrowLeft,
   Award,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   Clock,
+  Eye,
+  Layers,
+  RotateCcw,
   ShieldCheck,
   Target,
 } from 'lucide-react';
@@ -16,233 +20,327 @@ export type QuizSection = 'units' | 'pyq' | 'govt_model' | 'model_tests';
 interface QuizzesTabProps {
   manifest: BankManifest;
   progress: StoredProgress;
-  section: QuizSection;
-  onSectionChange: (s: QuizSection) => void;
-  onStartQuiz: (entry: QuizEntry) => void;
+  initialSection: QuizSection | null;
+  onClearInitialSection: () => void;
+  onStartQuiz: (entry: QuizEntry, openReview?: boolean) => void;
 }
-
-const SECTION_TABS: { id: QuizSection; label: string }[] = [
-  { id: 'units', label: 'Units 1–7' },
-  { id: 'pyq', label: 'PYQs' },
-  { id: 'govt_model', label: 'Govt Model' },
-  { id: 'model_tests', label: 'Mock Tests' },
-];
 
 export const QuizzesTab: React.FC<QuizzesTabProps> = ({
   manifest,
   progress,
-  section,
-  onSectionChange,
+  initialSection,
+  onClearInitialSection,
   onStartQuiz,
 }) => {
+  const [selectedSection, setSelectedSection] = useState<QuizSection | null>(initialSection);
   const [expandedUnit, setExpandedUnit] = useState<number | null>(1);
 
-  const renderQuizRow = (entry: QuizEntry, badgeLabel?: string, accent = 'blue') => {
-    const best = progress.bestScores[entry.quiz_id];
-    const isExam = entry.quiz_type === 'unit_exam' || entry.quiz_type === 'pyq' || entry.quiz_type === 'model_test';
-    const passed = best ? best.score >= Math.ceil(entry.max_marks * 0.4) : false;
+  const openSection = (sec: QuizSection) => {
+    setSelectedSection(sec);
+  };
 
-    const accentBox =
-      accent === 'emerald'
-        ? 'bg-emerald-50 border-emerald-200'
-        : accent === 'indigo'
-          ? 'bg-indigo-50 border-indigo-200'
-          : accent === 'amber'
-            ? 'bg-amber-50 border-amber-200'
-            : accent === 'exam'
-              ? 'bg-blue-50 border-blue-200'
-              : 'bg-white border-slate-200';
+  const goBack = () => {
+    setSelectedSection(null);
+    onClearInitialSection();
+  };
+
+  const countDone = (list: QuizEntry[]) =>
+    list.filter((q) => progress.bestScores[q.quiz_id]).length;
+
+  const renderQuizCard = (entry: QuizEntry, badgeLabel?: string, isExamStyle = false) => {
+    const rec = progress.bestScores[entry.quiz_id];
+    const passMark = Math.ceil(entry.max_marks * 0.4);
+    const passed = rec ? rec.score >= passMark : false;
 
     return (
-      <button
+      <div
         key={entry.quiz_id}
-        type="button"
-        onClick={() => onStartQuiz(entry)}
-        className={`flex w-full items-center justify-between gap-3 rounded-xl border p-3 text-left transition-colors active:opacity-90 ${accentBox}`}
+        className={`rounded-2xl border p-3.5 transition-colors ${
+          isExamStyle
+            ? 'border-blue-200 bg-blue-50/70'
+            : 'border-slate-200 bg-white'
+        }`}
       >
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {badgeLabel && (
-              <span className="rounded-md bg-slate-900/10 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-700">
-                {badgeLabel}
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {badgeLabel && (
+                <span
+                  className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                    isExamStyle
+                      ? 'bg-blue-700 text-white'
+                      : 'bg-slate-100 text-slate-700'
+                  }`}
+                >
+                  {badgeLabel}
+                </span>
+              )}
+              <span className="text-sm font-bold leading-snug text-slate-900">
+                {entry.title.replace(/^U\d\s+—\s+/, '')}
               </span>
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-x-2.5 text-[11px] font-medium text-slate-500">
+              <span>{entry.max_marks} Marks</span>
+              <span className="inline-flex items-center gap-0.5">
+                • <Clock className="h-3 w-3" /> {entry.duration_minutes} min
+              </span>
+              {rec && (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    passed
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : 'bg-amber-100 text-amber-800'
+                  }`}
+                >
+                  <CheckCircle2 className="h-3 w-3" />
+                  Best: {rec.score}/{rec.maxMarks}
+                </span>
+              )}
+            </div>
+            {rec && rec.attempts > 1 && (
+              <div className="mt-1 text-[10px] text-slate-500">
+                Latest: {rec.latestScore ?? rec.score}/{rec.maxMarks} • {rec.attempts} attempts
+              </div>
             )}
-            <span className="truncate text-sm font-semibold text-slate-900">
-              {entry.title.replace(/^U\d\s+—\s+/, '')}
-            </span>
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-slate-600">
-            <span>{entry.question_count} Qs</span>
-            <span>• {entry.max_marks} Marks</span>
-            <span className="inline-flex items-center gap-0.5">
-              • <Clock className="h-3 w-3" /> {entry.duration_minutes}m
-            </span>
-            {isExam && <span className="font-semibold text-blue-700">• Exam Mode</span>}
-          </div>
-          {best && (
-            <div
-              className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                passed ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+        </div>
+
+        {/* Action buttons: Start OR View Answers + Retake */}
+        <div className="mt-3 flex gap-2">
+          {rec ? (
+            <>
+              <button
+                type="button"
+                onClick={() => onStartQuiz(entry, true)}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-white py-2 text-xs font-bold text-blue-800 active:bg-blue-50"
+              >
+                <Eye className="h-3.5 w-3.5" /> View Answers
+              </button>
+              <button
+                type="button"
+                onClick={() => onStartQuiz(entry, false)}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-blue-800 py-2 text-xs font-bold text-white active:bg-blue-900"
+              >
+                <RotateCcw className="h-3.5 w-3.5" /> Retake
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onStartQuiz(entry, false)}
+              className={`inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold text-white ${
+                isExamStyle
+                  ? 'bg-blue-800 active:bg-blue-900'
+                  : 'bg-slate-900 active:bg-slate-800'
               }`}
             >
-              <CheckCircle2 className="h-3 w-3" />
-              Best: {best.score}/{best.maxMarks} ({best.attempts}×)
-            </div>
+              Start {isExamStyle ? '50-Mark Exam' : 'Practice Quiz'}
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
           )}
         </div>
-        <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
-      </button>
+      </div>
     );
+  };
+
+  // Top-level 4 Primary Category Cards
+  if (!selectedSection) {
+    const cards: {
+      id: QuizSection;
+      title: string;
+      subtitle: string;
+      done: number;
+      total: number;
+      icon: React.ComponentType<{ className?: string }>;
+      tone: string;
+      iconBg: string;
+    }[] = [
+      {
+        id: 'units',
+        title: 'Unit-Wise Quizzes (Units 1–7)',
+        subtitle: 'Subtopic practice + 50-mark unit exams',
+        done: countDone(manifest.modules.units),
+        total: manifest.modules.units.length,
+        icon: Layers,
+        tone: 'border-blue-200 bg-gradient-to-br from-blue-50 to-white',
+        iconBg: 'bg-blue-800 text-white',
+      },
+      {
+        id: 'pyq',
+        title: 'Previous Year Questions (PYQ)',
+        subtitle: 'Feb 2026 official exam batches (50M each)',
+        done: countDone(manifest.modules.pyq),
+        total: manifest.modules.pyq.length,
+        icon: Target,
+        tone: 'border-emerald-200 bg-gradient-to-br from-emerald-50 to-white',
+        iconBg: 'bg-emerald-600 text-white',
+      },
+      {
+        id: 'govt_model',
+        title: 'Govt Model Questions',
+        subtitle: 'Official unit-wise model sets (U1–U7)',
+        done: countDone(manifest.modules.govt_model),
+        total: manifest.modules.govt_model.length,
+        icon: ShieldCheck,
+        tone: 'border-indigo-200 bg-gradient-to-br from-indigo-50 to-white',
+        iconBg: 'bg-indigo-600 text-white',
+      },
+      {
+        id: 'model_tests',
+        title: 'Full Model Tests',
+        subtitle: '5 timed 1-hour / 50-mark mock exams',
+        done: countDone(manifest.modules.model_tests),
+        total: manifest.modules.model_tests.length,
+        icon: Award,
+        tone: 'border-amber-200 bg-gradient-to-br from-amber-50 to-white',
+        iconBg: 'bg-amber-500 text-white',
+      },
+    ];
+
+    return (
+      <div className="space-y-3 px-4 pb-6 pt-4">
+        <div>
+          <h1 className="text-lg font-extrabold text-slate-900">Choose Practice Mode</h1>
+          <p className="text-xs text-slate-500">
+            All sections are free and include detailed answer explanations.
+          </p>
+        </div>
+
+        <div className="space-y-3 pt-1">
+          {cards.map((c) => {
+            const Icon = c.icon;
+            const pct = c.total ? Math.round((c.done / c.total) * 100) : 0;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => openSection(c.id)}
+                className={`flex w-full items-center gap-3.5 rounded-2xl border p-4 text-left shadow-xs transition-all active:scale-[0.99] ${c.tone}`}
+              >
+                <div
+                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-sm ${c.iconBg}`}
+                >
+                  <Icon className="h-6 w-6" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-extrabold text-slate-900">{c.title}</div>
+                  <div className="mt-0.5 text-xs text-slate-600">{c.subtitle}</div>
+                  <div className="mt-2 flex items-center gap-2">
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200/80">
+                      <div
+                        className="h-full rounded-full bg-blue-700 transition-all"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <span className="text-[10px] font-bold text-slate-600">
+                      {c.done}/{c.total}
+                    </span>
+                  </div>
+                </div>
+                <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // Inside a Selected Section
+  const sectionTitles: Record<QuizSection, string> = {
+    units: 'Unit-Wise Quizzes (U1–U7)',
+    pyq: 'Previous Year Questions',
+    govt_model: 'Govt Model Questions',
+    model_tests: 'Full Model Tests',
   };
 
   return (
     <div className="flex h-full flex-col">
-      {/* Sub-navigation pills */}
-      <div className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 px-3 py-2.5 backdrop-blur-sm">
-        <div className="grid grid-cols-4 gap-1 rounded-xl bg-slate-100 p-1">
-          {SECTION_TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => onSectionChange(t.id)}
-              className={`rounded-lg px-1 py-1.5 text-[11px] font-bold transition-all ${
-                section === t.id
-                  ? 'bg-white text-blue-700 shadow-xs'
-                  : 'text-slate-600 active:text-slate-900'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+      <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-slate-200 bg-white/95 px-3 py-2.5 backdrop-blur-sm">
+        <button
+          type="button"
+          onClick={goBack}
+          className="inline-flex h-9 items-center gap-1 rounded-xl bg-slate-100 px-3 text-xs font-bold text-slate-700 active:bg-slate-200"
+        >
+          <ArrowLeft className="h-4 w-4" /> All
+        </button>
+        <h2 className="truncate text-sm font-extrabold text-slate-900">
+          {sectionTitles[selectedSection]}
+        </h2>
       </div>
 
       <div className="space-y-3 px-4 pb-6 pt-3">
-        {section === 'units' && (
-          <>
-            <p className="text-xs text-slate-500">
-              Start with bite-sized 1-mark subtopic quizzes, then take the full 50-mark Unit Exam.
-            </p>
-            {[1, 2, 3, 4, 5, 6, 7].map((unitNum) => {
-              const unitList = manifest.modules.units.filter((q) => q.unit === unitNum);
-              const subtopics = unitList.filter((q) => q.quiz_type === 'subtopic');
-              const exam = unitList.find((q) => q.quiz_type === 'unit_exam');
-              const done = unitList.filter((q) => progress.bestScores[q.quiz_id]).length;
-              const isOpen = expandedUnit === unitNum;
+        {selectedSection === 'units' &&
+          [1, 2, 3, 4, 5, 6, 7].map((unitNum) => {
+            const unitList = manifest.modules.units.filter((q) => q.unit === unitNum);
+            const subtopics = unitList.filter((q) => q.quiz_type === 'subtopic');
+            const exams = unitList.filter((q) => q.quiz_type === 'unit_exam');
+            const done = countDone(unitList);
+            const isOpen = expandedUnit === unitNum;
 
-              return (
-                <div
-                  key={unitNum}
-                  className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs"
+            return (
+              <div
+                key={unitNum}
+                className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs"
+              >
+                <button
+                  type="button"
+                  onClick={() => setExpandedUnit(isOpen ? null : unitNum)}
+                  className="flex w-full items-center justify-between gap-3 p-3.5 text-left active:bg-slate-50"
                 >
-                  <button
-                    type="button"
-                    onClick={() => setExpandedUnit(isOpen ? null : unitNum)}
-                    className="flex w-full items-center justify-between gap-3 p-3.5 text-left active:bg-slate-50"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold ${
-                          unitNum === 6
-                            ? 'bg-teal-600 text-white'
-                            : 'bg-blue-700 text-white'
-                        }`}
-                      >
-                        U{unitNum}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="truncate text-sm font-bold text-slate-900">
-                            {UNIT_NAMES[unitNum]}
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold ${
+                        unitNum === 6 ? 'bg-teal-600 text-white' : 'bg-blue-800 text-white'
+                      }`}
+                    >
+                      U{unitNum}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="truncate text-sm font-bold text-slate-900">
+                          {UNIT_NAMES[unitNum]}
+                        </span>
+                        {unitNum === 6 && (
+                          <span className="shrink-0 rounded bg-teal-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-teal-800">
+                            NEW
                           </span>
-                          {unitNum === 6 && (
-                            <span className="shrink-0 rounded bg-teal-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-teal-800">
-                              NEW
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-[11px] text-slate-500">
-                          {subtopics.length} Subtopics + 1 Unit Exam • {done}/{unitList.length} done
-                        </div>
+                        )}
+                      </div>
+                      <div className="text-[11px] font-medium text-slate-500">
+                        {done}/{unitList.length} completed
                       </div>
                     </div>
-                    <ChevronDown
-                      className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${
-                        isOpen ? 'rotate-180' : ''
-                      }`}
-                    />
-                  </button>
+                  </div>
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${
+                      isOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
 
-                  {isOpen && (
-                    <div className="space-y-2 border-t border-slate-100 bg-slate-50/70 p-3">
-                      {subtopics.map((st, idx) =>
-                        renderQuizRow(st, `ST${idx + 1}`, 'default'),
-                      )}
-                      {exam && (
-                        <div className="pt-1">
-                          {renderQuizRow(exam, '50M Exam', 'exam')}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </>
-        )}
-
-        {section === 'pyq' && (
-          <>
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
-              <div className="flex items-center gap-1.5 font-bold">
-                <Target className="h-4 w-4" />
-                Feb 2026 Government Exam Papers (Cleaned & Verified)
+                {isOpen && (
+                  <div className="space-y-2.5 border-t border-slate-100 bg-slate-50/70 p-3">
+                    {subtopics.map((st, idx) => renderQuizCard(st, `Part ${idx + 1}`, false))}
+                    {exams.map((ex, idx) =>
+                      renderQuizCard(ex, `50M Exam ${idx + 1}`, true),
+                    )}
+                  </div>
+                )}
               </div>
-              <p className="mt-0.5 text-emerald-800/90">
-                All 5 batches (40 Qs / 50 Marks each). Answer keys independently verified—including all 25 corrected Batch IV keys.
-              </p>
-            </div>
-            <div className="space-y-2.5">
-              {manifest.modules.pyq.map((q) => renderQuizRow(q, 'PYQ', 'emerald'))}
-            </div>
-          </>
-        )}
+            );
+          })}
 
-        {section === 'govt_model' && (
-          <>
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs text-indigo-900">
-              <div className="flex items-center gap-1.5 font-bold">
-                <ShieldCheck className="h-4 w-4" />
-                Standalone Government Model Questions (U1–U7)
-              </div>
-              <p className="mt-0.5 text-indigo-800/90">
-                7 unit-wise practice sets (20 Qs / 25 Marks each) with official terminology and instant explanations.
-              </p>
-            </div>
-            <div className="space-y-2.5">
-              {manifest.modules.govt_model.map((q) => renderQuizRow(q, `U${q.unit}`, 'indigo'))}
-            </div>
-          </>
-        )}
+        {selectedSection === 'pyq' &&
+          manifest.modules.pyq.map((q) => renderQuizCard(q, 'PYQ', true))}
 
-        {section === 'model_tests' && (
-          <>
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
-              <div className="flex items-center gap-1.5 font-bold">
-                <Award className="h-4 w-4" />
-                5 Full-Syllabus Model Test Papers (MT-01 to MT-05)
-              </div>
-              <p className="mt-0.5 text-amber-900/90">
-                Exact 60-minute / 50-mark Paper I exam simulation mixing verified Govt Model items with fresh June 2025 questions across all 7 units.
-              </p>
-            </div>
-            <div className="space-y-2.5">
-              {manifest.modules.model_tests.map((q, idx) =>
-                renderQuizRow(q, `MT-0${idx + 1}`, 'amber'),
-              )}
-            </div>
-          </>
-        )}
+        {selectedSection === 'govt_model' &&
+          manifest.modules.govt_model.map((q) => renderQuizCard(q, `Unit ${q.unit}`, false))}
+
+        {selectedSection === 'model_tests' &&
+          manifest.modules.model_tests.map((q, idx) =>
+            renderQuizCard(q, `Model ${idx + 1}`, true),
+          )}
       </div>
     </div>
   );

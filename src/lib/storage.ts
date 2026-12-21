@@ -1,6 +1,6 @@
-import type { QuizAttempt, StoredProgress } from '../types/coa';
+import type { QuizAttempt, StoredProgress, StudentProfile } from '../types/coa';
 
-const STORAGE_KEY = 'coa_prep_progress_v1';
+const STORAGE_KEY = 'coa_prep_progress_v2';
 
 const DEFAULT_PROGRESS: StoredProgress = {
   bestScores: {},
@@ -8,11 +8,12 @@ const DEFAULT_PROGRESS: StoredProgress = {
   bookmarks: [],
   pdfPages: { practical: 1, theory: 1 },
   lastPdfTab: null,
+  profile: null,
 };
 
 export function readProgress(): StoredProgress {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('coa_prep_progress_v1');
     if (!raw) return DEFAULT_PROGRESS;
     const parsed = JSON.parse(raw) as Partial<StoredProgress>;
     return {
@@ -24,6 +25,7 @@ export function readProgress(): StoredProgress {
         theory: parsed.pdfPages?.theory ?? 1,
       },
       lastPdfTab: parsed.lastPdfTab ?? null,
+      profile: parsed.profile ?? null,
     };
   } catch {
     return DEFAULT_PROGRESS;
@@ -48,10 +50,12 @@ export function recordAttempt(attempt: QuizAttempt): StoredProgress {
       ...cur.bestScores,
       [attempt.quiz_id]: {
         score: bestScore,
+        latestScore: attempt.score,
         maxMarks: attempt.max_marks,
         attempts: (prev?.attempts ?? 0) + 1,
         lastMode: attempt.mode,
         lastAt: attempt.attempted_at,
+        lastAnswers: attempt.answers ?? prev?.lastAnswers,
       },
     },
     recentAttempt: attempt,
@@ -80,6 +84,32 @@ export function savePdfPage(kind: 'practical' | 'theory', page: number): StoredP
     pdfPages: { ...cur.pdfPages, [kind]: Math.max(1, page) },
     lastPdfTab: kind,
   };
+  writeProgress(next);
+  return next;
+}
+
+export function saveProfile(profile: StudentProfile | null): StoredProgress {
+  const cur = readProgress();
+  const next: StoredProgress = { ...cur, profile };
+  writeProgress(next);
+  return next;
+}
+
+export function mergeCloudScores(cloudScores: Record<string, StoredProgress['bestScores'][string]>): StoredProgress {
+  const cur = readProgress();
+  const merged = { ...cur.bestScores };
+  for (const [qid, cRec] of Object.entries(cloudScores)) {
+    const lRec = merged[qid];
+    if (!lRec || cRec.score > lRec.score || cRec.attempts > lRec.attempts) {
+      merged[qid] = {
+        ...lRec,
+        ...cRec,
+        score: Math.max(cRec.score, lRec?.score ?? 0),
+        lastAnswers: lRec?.lastAnswers ?? cRec.lastAnswers,
+      };
+    }
+  }
+  const next: StoredProgress = { ...cur, bestScores: merged };
   writeProgress(next);
   return next;
 }

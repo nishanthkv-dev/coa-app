@@ -1,50 +1,47 @@
 {
-  "bank_id": "tn-dote-coa-june-2025",
-  "title": "TN DoTE COA (June 2025 Pattern) Complete Question Bank",
+  "bank_id": "tn-dote-coa-june-2025-v2",
+  "title": "Typing Thalaiva — COA (June 2025 Pattern) Question Bank",
   "syllabus_effective": "June 2025",
-  "schema_path": "02_question_schema.json",
-  "blueprint_path": "01_syllabus_blueprint.json",
-  "trend_analysis_path": "00_pyq_trend_analysis.md",
   "totals": {
     "total_modules": 4,
-    "total_quizzes": 55,
-    "total_questions": 1195,
-    "total_marks": 1400,
+    "total_quizzes": 62,
+    "total_questions": 2030,
+    "total_marks": 2305,
     "difficulty": {
-      "difficult": 57,
-      "easy": 778,
-      "moderate": 360
+      "difficult": 85,
+      "easy": 1435,
+      "moderate": 510
     },
     "platforms": {
-      "e_office": 142,
-      "general": 654,
-      "ms_office": 231,
-      "open_source": 168
+      "e_office": 254,
+      "general": 1008,
+      "ms_office": 473,
+      "open_source": 295
     },
     "units": {
-      "U1": 163,
-      "U2": 181,
-      "U3": 193,
-      "U4": 179,
-      "U5": 163,
-      "U6": 142,
-      "U7": 174
+      "U1": 275,
+      "U2": 308,
+      "U3": 323,
+      "U4": 309,
+      "U5": 275,
+      "U6": 254,
+      "U7": 286
     },
     "by_module": {
       "units": {
-        "quizzes": 38,
-        "questions": 655,
-        "marks": 725,
+        "quizzes": 45,
+        "questions": 1490,
+        "marks": 1630,
         "difficulty": {
-          "difficult": 38,
-          "easy": 379,
-          "moderate": 238
+          "difficult": 66,
+          "easy": 1036,
+          "moderate": 388
         },
         "platforms": {
-          "e_office": 88,
-          "general": 326,
-          "ms_office": 127,
-          "open_source": 114
+          "e_office": 200,
+          "general": 680,
+          "ms_office": 369,
+          "open_source": 241
         }
       },
       "pyq": {
@@ -104,16 +101,16 @@
         "title": "U1 — Introduction, Generations, Characteristics & Types of Computers",
         "unit": 1,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 7,
-          "true_false": 5
+          "mcq": 19,
+          "true_false": 11
         },
         "difficulty": {
-          "easy": 7,
-          "moderate": 5
+          "easy": 24,
+          "moderate": 6
         },
         "json_path": "units/unit1_basics_of_computer.json"
       },
@@ -122,17 +119,17 @@
         "title": "U1 — Memory Units, Primary & Secondary Storage",
         "unit": 1,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 5,
-          "true_false": 2,
+          "mcq": 17,
+          "true_false": 8,
           "match": 5
         },
         "difficulty": {
-          "easy": 7,
-          "moderate": 4,
+          "easy": 24,
+          "moderate": 5,
           "difficult": 1
         },
         "json_path": "units/unit1_basics_of_computer.json"
@@ -142,16 +139,16 @@
         "title": "U1 — CPU & Internal System Components",
         "unit": 1,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 7,
-          "true_false": 5
+          "mcq": 19,
+          "true_false": 11
         },
         "difficulty": {
-          "easy": 7,
-          "moderate": 5
+          "easy": 24,
+          "moderate": 6
         },
         "json_path": "units/unit1_basics_of_computer.json"
       },
@@ -160,23 +157,23 @@
         "title": "U1 — Input/Output Devices, Ports & Installation",
         "unit": 1,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 5,
-          "true_false": 2,
+          "mcq": 17,
+          "true_false": 8,
           "match": 5
         },
         "difficulty": {
-          "easy": 9,
-          "moderate": 3
+          "easy": 26,
+          "moderate": 4
         },
         "json_path": "units/unit1_basics_of_computer.json"
       },
       {
-        "quiz_id": "U1-EXAM",
-        "title": "U1 Final Exam — Basics of Computer",
+        "quiz_id": "U1-EXAM-1",
+        "title": "U1 Final Exam 1 — Basics of Computer",
         "unit": 1,
         "quiz_type": "unit_exam",
         "question_count": 40,
@@ -196,20 +193,41 @@
         "json_path": "units/unit1_basics_of_computer.json"
       },
       {
+        "quiz_id": "U1-EXAM-2",
+        "title": "U1 Final Exam 2 — Basics of Computer",
+        "unit": 1,
+        "quiz_type": "unit_exam",
+        "question_count": 40,
+        "max_marks": 50,
+        "duration_minutes": 60,
+        "question_types": {
+          "mcq": 10,
+          "two_statement": 10,
+          "match": 10,
+          "true_false": 10
+        },
+        "difficulty": {
+          "easy": 19,
+          "moderate": 17,
+          "difficult": 4
+        },
+        "json_path": "units/unit1_basics_of_computer.json"
+      },
+      {
         "quiz_id": "U2-ST1",
         "title": "U2 — OS Definition, Functions & Types",
         "unit": 2,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 7,
-          "true_false": 5
+          "mcq": 19,
+          "true_false": 11
         },
         "difficulty": {
-          "easy": 6,
-          "moderate": 5,
+          "easy": 23,
+          "moderate": 6,
           "difficult": 1
         },
         "json_path": "units/unit2_operating_systems.json"
@@ -219,17 +237,17 @@
         "title": "U2 — Windows Administration, Booting, Desktop & GUI",
         "unit": 2,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 5,
-          "true_false": 2,
+          "mcq": 17,
+          "true_false": 8,
           "match": 5
         },
         "difficulty": {
-          "easy": 9,
-          "moderate": 3
+          "easy": 26,
+          "moderate": 4
         },
         "json_path": "units/unit2_operating_systems.json"
       },
@@ -238,16 +256,16 @@
         "title": "U2 — Window Parts, Menus, Accessories & Shortcuts",
         "unit": 2,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 7,
-          "true_false": 5
+          "mcq": 19,
+          "true_false": 11
         },
         "difficulty": {
-          "easy": 10,
-          "moderate": 2
+          "easy": 27,
+          "moderate": 3
         },
         "json_path": "units/unit2_operating_systems.json"
       },
@@ -256,16 +274,16 @@
         "title": "U2 — Linux Introduction, Features, Architecture & Administration",
         "unit": 2,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 7,
-          "true_false": 5
+          "mcq": 19,
+          "true_false": 11
         },
         "difficulty": {
-          "easy": 6,
-          "moderate": 5,
+          "easy": 23,
+          "moderate": 6,
           "difficult": 1
         },
         "json_path": "units/unit2_operating_systems.json"
@@ -275,24 +293,24 @@
         "title": "U2 — Linux Commands & Utilities (All 23 Syllabus Commands)",
         "unit": 2,
         "quiz_type": "subtopic",
-        "question_count": 15,
-        "max_marks": 15,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 7,
-          "true_false": 3,
+          "mcq": 17,
+          "true_false": 8,
           "match": 5
         },
         "difficulty": {
-          "easy": 6,
-          "moderate": 8,
+          "easy": 20,
+          "moderate": 9,
           "difficult": 1
         },
         "json_path": "units/unit2_operating_systems.json"
       },
       {
-        "quiz_id": "U2-EXAM",
-        "title": "U2 Final Exam — Operating Systems: MS-Windows & Linux",
+        "quiz_id": "U2-EXAM-1",
+        "title": "U2 Final Exam 1 — Operating Systems: MS-Windows & Linux",
         "unit": 2,
         "quiz_type": "unit_exam",
         "question_count": 40,
@@ -312,20 +330,41 @@
         "json_path": "units/unit2_operating_systems.json"
       },
       {
+        "quiz_id": "U2-EXAM-2",
+        "title": "U2 Final Exam 2 — Operating Systems: MS-Windows & Linux",
+        "unit": 2,
+        "quiz_type": "unit_exam",
+        "question_count": 40,
+        "max_marks": 50,
+        "duration_minutes": 60,
+        "question_types": {
+          "mcq": 10,
+          "two_statement": 10,
+          "match": 10,
+          "true_false": 10
+        },
+        "difficulty": {
+          "easy": 19,
+          "moderate": 17,
+          "difficult": 4
+        },
+        "json_path": "units/unit2_operating_systems.json"
+      },
+      {
         "quiz_id": "U3-ST1",
         "title": "U3 — Working with Documents, Editing & Shortcuts",
         "unit": 3,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 7,
-          "true_false": 5
+          "mcq": 19,
+          "true_false": 11
         },
         "difficulty": {
-          "easy": 10,
-          "moderate": 2
+          "easy": 27,
+          "moderate": 3
         },
         "json_path": "units/unit3_word_processing.json"
       },
@@ -334,17 +373,17 @@
         "title": "U3 — Text, Paragraph & Page Formatting",
         "unit": 3,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 5,
-          "true_false": 2,
+          "mcq": 17,
+          "true_false": 8,
           "match": 5
         },
         "difficulty": {
-          "easy": 7,
-          "moderate": 5
+          "easy": 24,
+          "moderate": 6
         },
         "json_path": "units/unit3_word_processing.json"
       },
@@ -353,16 +392,16 @@
         "title": "U3 — Tables, Graphics, TOC, Master Documents & Web Pages",
         "unit": 3,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 7,
-          "true_false": 5
+          "mcq": 19,
+          "true_false": 11
         },
         "difficulty": {
-          "easy": 8,
-          "moderate": 4
+          "easy": 25,
+          "moderate": 5
         },
         "json_path": "units/unit3_word_processing.json"
       },
@@ -371,18 +410,18 @@
         "title": "U3 — Tools, Mail Merge, Track Changes, Security & Printing",
         "unit": 3,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 5,
-          "true_false": 2,
+          "mcq": 17,
+          "true_false": 8,
           "match": 5
         },
         "difficulty": {
-          "easy": 6,
+          "easy": 23,
           "difficult": 1,
-          "moderate": 5
+          "moderate": 6
         },
         "json_path": "units/unit3_word_processing.json"
       },
@@ -391,23 +430,23 @@
         "title": "U3 — OpenOffice / LibreOffice / WPS Writer Equivalents",
         "unit": 3,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 7,
-          "true_false": 5
+          "mcq": 19,
+          "true_false": 11
         },
         "difficulty": {
-          "easy": 5,
+          "easy": 22,
           "difficult": 2,
-          "moderate": 5
+          "moderate": 6
         },
         "json_path": "units/unit3_word_processing.json"
       },
       {
-        "quiz_id": "U3-EXAM",
-        "title": "U3 Final Exam — Word Processing: MS-Word & OpenOffice Writer",
+        "quiz_id": "U3-EXAM-1",
+        "title": "U3 Final Exam 1 — Word Processing: MS-Word & OpenOffice Writer",
         "unit": 3,
         "quiz_type": "unit_exam",
         "question_count": 40,
@@ -427,20 +466,41 @@
         "json_path": "units/unit3_word_processing.json"
       },
       {
+        "quiz_id": "U3-EXAM-2",
+        "title": "U3 Final Exam 2 — Word Processing: MS-Word & OpenOffice Writer",
+        "unit": 3,
+        "quiz_type": "unit_exam",
+        "question_count": 40,
+        "max_marks": 50,
+        "duration_minutes": 60,
+        "question_types": {
+          "mcq": 10,
+          "two_statement": 10,
+          "match": 10,
+          "true_false": 10
+        },
+        "difficulty": {
+          "easy": 19,
+          "moderate": 17,
+          "difficult": 4
+        },
+        "json_path": "units/unit3_word_processing.json"
+      },
+      {
         "quiz_id": "U4-ST1",
         "title": "U4 — Spreadsheet Basics, Addressing & Data Entry",
         "unit": 4,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 7,
-          "true_false": 5
+          "mcq": 19,
+          "true_false": 11
         },
         "difficulty": {
-          "easy": 10,
-          "moderate": 2
+          "easy": 27,
+          "moderate": 3
         },
         "json_path": "units/unit4_spreadsheets.json"
       },
@@ -449,17 +509,17 @@
         "title": "U4 — Formulas, Functions & Error Handling",
         "unit": 4,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 5,
-          "true_false": 2,
+          "mcq": 17,
+          "true_false": 8,
           "match": 5
         },
         "difficulty": {
-          "easy": 6,
-          "moderate": 5,
+          "easy": 23,
+          "moderate": 6,
           "difficult": 1
         },
         "json_path": "units/unit4_spreadsheets.json"
@@ -469,16 +529,16 @@
         "title": "U4 — Formatting, Layout, Hiding/Locking & Security",
         "unit": 4,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 7,
-          "true_false": 5
+          "mcq": 19,
+          "true_false": 11
         },
         "difficulty": {
-          "easy": 8,
-          "moderate": 4
+          "easy": 25,
+          "moderate": 5
         },
         "json_path": "units/unit4_spreadsheets.json"
       },
@@ -487,17 +547,17 @@
         "title": "U4 — Sorting, Filtering, Validation, Charts, Pivot Tables & Tools",
         "unit": 4,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 5,
-          "true_false": 2,
+          "mcq": 17,
+          "true_false": 8,
           "match": 5
         },
         "difficulty": {
-          "easy": 8,
-          "moderate": 4
+          "easy": 25,
+          "moderate": 5
         },
         "json_path": "units/unit4_spreadsheets.json"
       },
@@ -506,23 +566,23 @@
         "title": "U4 — OpenOffice / LibreOffice / WPS Calc Equivalents",
         "unit": 4,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 7,
-          "true_false": 5
+          "mcq": 19,
+          "true_false": 11
         },
         "difficulty": {
-          "easy": 7,
-          "moderate": 4,
+          "easy": 24,
+          "moderate": 5,
           "difficult": 1
         },
         "json_path": "units/unit4_spreadsheets.json"
       },
       {
-        "quiz_id": "U4-EXAM",
-        "title": "U4 Final Exam — Calculations and Data Sheets: MS-Excel & OpenOffice Calc",
+        "quiz_id": "U4-EXAM-1",
+        "title": "U4 Final Exam 1 — Calculations and Data Sheets: MS-Excel & OpenOffice Calc",
         "unit": 4,
         "quiz_type": "unit_exam",
         "question_count": 40,
@@ -542,20 +602,41 @@
         "json_path": "units/unit4_spreadsheets.json"
       },
       {
+        "quiz_id": "U4-EXAM-2",
+        "title": "U4 Final Exam 2 — Calculations and Data Sheets: MS-Excel & OpenOffice Calc",
+        "unit": 4,
+        "quiz_type": "unit_exam",
+        "question_count": 40,
+        "max_marks": 50,
+        "duration_minutes": 60,
+        "question_types": {
+          "mcq": 10,
+          "two_statement": 10,
+          "match": 10,
+          "true_false": 10
+        },
+        "difficulty": {
+          "easy": 19,
+          "moderate": 17,
+          "difficult": 4
+        },
+        "json_path": "units/unit4_spreadsheets.json"
+      },
+      {
         "quiz_id": "U5-ST1",
         "title": "U5 — Creating, Formatting Slides, Layouts & Master",
         "unit": 5,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 7,
-          "true_false": 5
+          "mcq": 19,
+          "true_false": 11
         },
         "difficulty": {
-          "easy": 8,
-          "moderate": 4
+          "easy": 25,
+          "moderate": 5
         },
         "json_path": "units/unit5_presentations.json"
       },
@@ -564,17 +645,17 @@
         "title": "U5 — Graphics, SmartArt, Draw/Ink Tools & Media",
         "unit": 5,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 5,
-          "true_false": 2,
+          "mcq": 17,
+          "true_false": 8,
           "match": 5
         },
         "difficulty": {
-          "moderate": 5,
-          "easy": 6,
+          "moderate": 6,
+          "easy": 23,
           "difficult": 1
         },
         "json_path": "units/unit5_presentations.json"
@@ -584,16 +665,16 @@
         "title": "U5 — Animations, Transitions, Handouts & Packaging",
         "unit": 5,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 7,
-          "true_false": 5
+          "mcq": 19,
+          "true_false": 11
         },
         "difficulty": {
-          "easy": 7,
-          "moderate": 5
+          "easy": 24,
+          "moderate": 6
         },
         "json_path": "units/unit5_presentations.json"
       },
@@ -602,24 +683,24 @@
         "title": "U5 — OpenOffice / LibreOffice / WPS Impress Equivalents",
         "unit": 5,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 5,
-          "true_false": 2,
+          "mcq": 17,
+          "true_false": 8,
           "match": 5
         },
         "difficulty": {
-          "easy": 7,
-          "moderate": 4,
+          "easy": 24,
+          "moderate": 5,
           "difficult": 1
         },
         "json_path": "units/unit5_presentations.json"
       },
       {
-        "quiz_id": "U5-EXAM",
-        "title": "U5 Final Exam — Presentations: MS-PowerPoint & OpenOffice Impress",
+        "quiz_id": "U5-EXAM-1",
+        "title": "U5 Final Exam 1 — Presentations: MS-PowerPoint & OpenOffice Impress",
         "unit": 5,
         "quiz_type": "unit_exam",
         "question_count": 40,
@@ -639,20 +720,41 @@
         "json_path": "units/unit5_presentations.json"
       },
       {
+        "quiz_id": "U5-EXAM-2",
+        "title": "U5 Final Exam 2 — Presentations: MS-PowerPoint & OpenOffice Impress",
+        "unit": 5,
+        "quiz_type": "unit_exam",
+        "question_count": 40,
+        "max_marks": 50,
+        "duration_minutes": 60,
+        "question_types": {
+          "mcq": 10,
+          "two_statement": 10,
+          "match": 10,
+          "true_false": 10
+        },
+        "difficulty": {
+          "easy": 19,
+          "moderate": 17,
+          "difficult": 4
+        },
+        "json_path": "units/unit5_presentations.json"
+      },
+      {
         "quiz_id": "U6-ST1",
         "title": "U6 — e-Office Introduction, User Roles, Access Control & UI",
         "unit": 6,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 7,
-          "true_false": 5
+          "mcq": 19,
+          "true_false": 11
         },
         "difficulty": {
-          "easy": 8,
-          "moderate": 4
+          "easy": 25,
+          "moderate": 5
         },
         "json_path": "units/unit6_e_office.json"
       },
@@ -661,17 +763,17 @@
         "title": "U6 — Receipts, Tapals & File Creation",
         "unit": 6,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 5,
-          "true_false": 2,
+          "mcq": 17,
+          "true_false": 8,
           "match": 5
         },
         "difficulty": {
-          "easy": 8,
-          "moderate": 4
+          "easy": 25,
+          "moderate": 5
         },
         "json_path": "units/unit6_e_office.json"
       },
@@ -680,16 +782,16 @@
         "title": "U6 — Noting (Green/Yellow/Quick), Drafts, Templates & Referencing",
         "unit": 6,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 7,
-          "true_false": 5
+          "mcq": 19,
+          "true_false": 11
         },
         "difficulty": {
-          "easy": 7,
-          "moderate": 5
+          "easy": 24,
+          "moderate": 6
         },
         "json_path": "units/unit6_e_office.json"
       },
@@ -698,23 +800,23 @@
         "title": "U6 — Action, Signing, Approval, Dispatch & File Lifecycle",
         "unit": 6,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 5,
-          "true_false": 2,
+          "mcq": 17,
+          "true_false": 8,
           "match": 5
         },
         "difficulty": {
-          "easy": 6,
-          "moderate": 6
+          "easy": 23,
+          "moderate": 7
         },
         "json_path": "units/unit6_e_office.json"
       },
       {
-        "quiz_id": "U6-EXAM",
-        "title": "U6 Final Exam — e-Office Applications (NEW — June 2025)",
+        "quiz_id": "U6-EXAM-1",
+        "title": "U6 Final Exam 1 — e-Office Applications (NEW — June 2025)",
         "unit": 6,
         "quiz_type": "unit_exam",
         "question_count": 40,
@@ -729,6 +831,27 @@
         "difficulty": {
           "easy": 22,
           "moderate": 14,
+          "difficult": 4
+        },
+        "json_path": "units/unit6_e_office.json"
+      },
+      {
+        "quiz_id": "U6-EXAM-2",
+        "title": "U6 Final Exam 2 — e-Office Applications (NEW — June 2025)",
+        "unit": 6,
+        "quiz_type": "unit_exam",
+        "question_count": 40,
+        "max_marks": 50,
+        "duration_minutes": 60,
+        "question_types": {
+          "mcq": 10,
+          "two_statement": 10,
+          "match": 10,
+          "true_false": 10
+        },
+        "difficulty": {
+          "easy": 19,
+          "moderate": 17,
           "difficult": 4
         },
         "json_path": "units/unit6_e_office.json"
@@ -738,16 +861,16 @@
         "title": "U7 — Computer Networks & Internet Connections",
         "unit": 7,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 7,
-          "true_false": 5
+          "mcq": 19,
+          "true_false": 11
         },
         "difficulty": {
-          "easy": 7,
-          "moderate": 5
+          "easy": 24,
+          "moderate": 6
         },
         "json_path": "units/unit7_digital_communication.json"
       },
@@ -756,17 +879,17 @@
         "title": "U7 — Internet, Web Addressing, HTML Basics & Browsers",
         "unit": 7,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 5,
-          "true_false": 2,
+          "mcq": 17,
+          "true_false": 8,
           "match": 5
         },
         "difficulty": {
-          "easy": 6,
-          "moderate": 5,
+          "easy": 23,
+          "moderate": 6,
           "difficult": 1
         },
         "json_path": "units/unit7_digital_communication.json"
@@ -776,16 +899,16 @@
         "title": "U7 — Search Engines, Portals, Social Media, Blogs & Email",
         "unit": 7,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 7,
-          "true_false": 5
+          "mcq": 19,
+          "true_false": 11
         },
         "difficulty": {
-          "easy": 8,
-          "moderate": 4
+          "easy": 25,
+          "moderate": 5
         },
         "json_path": "units/unit7_digital_communication.json"
       },
@@ -794,23 +917,23 @@
         "title": "U7 — Google Workspace, Office Gadgets & Default Scanning/Editing",
         "unit": 7,
         "quiz_type": "subtopic",
-        "question_count": 12,
-        "max_marks": 12,
-        "duration_minutes": 12,
+        "question_count": 30,
+        "max_marks": 30,
+        "duration_minutes": 20,
         "question_types": {
-          "mcq": 5,
-          "true_false": 2,
+          "mcq": 17,
+          "true_false": 8,
           "match": 5
         },
         "difficulty": {
-          "easy": 9,
-          "moderate": 3
+          "easy": 26,
+          "moderate": 4
         },
         "json_path": "units/unit7_digital_communication.json"
       },
       {
-        "quiz_id": "U7-EXAM",
-        "title": "U7 Final Exam — Digital Communication and Applications",
+        "quiz_id": "U7-EXAM-1",
+        "title": "U7 Final Exam 1 — Digital Communication and Applications",
         "unit": 7,
         "quiz_type": "unit_exam",
         "question_count": 40,
@@ -828,12 +951,33 @@
           "difficult": 4
         },
         "json_path": "units/unit7_digital_communication.json"
+      },
+      {
+        "quiz_id": "U7-EXAM-2",
+        "title": "U7 Final Exam 2 — Digital Communication and Applications",
+        "unit": 7,
+        "quiz_type": "unit_exam",
+        "question_count": 40,
+        "max_marks": 50,
+        "duration_minutes": 60,
+        "question_types": {
+          "mcq": 10,
+          "two_statement": 10,
+          "match": 10,
+          "true_false": 10
+        },
+        "difficulty": {
+          "easy": 19,
+          "moderate": 17,
+          "difficult": 4
+        },
+        "json_path": "units/unit7_digital_communication.json"
       }
     ],
     "pyq": [
       {
         "quiz_id": "PYQ-FEB26-B1",
-        "title": "Feb 2026 Actual Exam — Batch I",
+        "title": "Feb 2026 Exam — Batch I",
         "unit": null,
         "quiz_type": "pyq",
         "question_count": 40,
@@ -854,7 +998,7 @@
       },
       {
         "quiz_id": "PYQ-FEB26-B2",
-        "title": "Feb 2026 Actual Exam — Batch II",
+        "title": "Feb 2026 Exam — Batch II",
         "unit": null,
         "quiz_type": "pyq",
         "question_count": 40,
@@ -875,7 +1019,7 @@
       },
       {
         "quiz_id": "PYQ-FEB26-B3",
-        "title": "Feb 2026 Actual Exam — Batch III",
+        "title": "Feb 2026 Exam — Batch III",
         "unit": null,
         "quiz_type": "pyq",
         "question_count": 40,
@@ -895,7 +1039,7 @@
       },
       {
         "quiz_id": "PYQ-FEB26-B4",
-        "title": "Feb 2026 Actual Exam — Batch IV",
+        "title": "Feb 2026 Exam — Batch IV",
         "unit": null,
         "quiz_type": "pyq",
         "question_count": 40,
@@ -916,7 +1060,7 @@
       },
       {
         "quiz_id": "PYQ-FEB26-B5",
-        "title": "Feb 2026 Actual Exam — Batch V",
+        "title": "Feb 2026 Exam — Batch V",
         "unit": null,
         "quiz_type": "pyq",
         "question_count": 40,

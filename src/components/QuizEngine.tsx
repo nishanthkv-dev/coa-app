@@ -19,6 +19,8 @@ interface QuizEngineProps {
   entry: QuizEntry;
   questions: QuestionItem[];
   bookmarks: string[];
+  initialReview?: boolean;
+  savedAnswers?: Record<string, string>;
   onToggleBookmark: (questionId: string) => void;
   onComplete: (attempt: QuizAttempt) => void;
   onExit: () => void;
@@ -45,6 +47,8 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   entry,
   questions,
   bookmarks,
+  initialReview = false,
+  savedAnswers,
   onToggleBookmark,
   onComplete,
   onExit,
@@ -58,14 +62,27 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
 
   const [mode] = useState<QuizMode>(defaultMode);
   const [stepIndex, setStepIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [answers, setAnswers] = useState<Record<string, string>>(
+    initialReview && savedAnswers ? savedAnswers : {},
+  );
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const [flagged, setFlagged] = useState<Record<number, boolean>>({});
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const [showReview, setShowReview] = useState(false);
+  const [submitted, setSubmitted] = useState(initialReview);
+  const [showReview, setShowReview] = useState(initialReview);
   const [secondsLeft, setSecondsLeft] = useState(entry.duration_minutes * 60);
   const startedAtRef = useRef<number>(Date.now());
+
+  const handleRetake = () => {
+    setAnswers({});
+    setRevealed({});
+    setFlagged({});
+    setStepIndex(0);
+    setSubmitted(false);
+    setShowReview(false);
+    setSecondsLeft(entry.duration_minutes * 60);
+    startedAtRef.current = Date.now();
+  };
 
   // Build steps: group match items sharing a match_block_id into one interactive Match step
   const steps = useMemo<QuizStep[]>(() => {
@@ -123,6 +140,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
       attempted_at: new Date().toISOString(),
       duration_seconds: Math.max(1, Math.round((Date.now() - startedAtRef.current) / 1000)),
       section_scores: sectionScores,
+      answers: { ...answers },
     };
   };
 
@@ -265,12 +283,19 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
               onClick={() => setShowReview(true)}
               className="rounded-xl bg-blue-700 py-3 text-xs font-bold text-white shadow-sm active:bg-blue-800"
             >
-              Review All Answers
+              View Answers
+            </button>
+            <button
+              type="button"
+              onClick={handleRetake}
+              className="rounded-xl border border-blue-300 bg-blue-50 py-3 text-xs font-bold text-blue-900 active:bg-blue-100"
+            >
+              Retake Quiz
             </button>
             <button
               type="button"
               onClick={onExit}
-              className="rounded-xl border border-slate-300 bg-white py-3 text-xs font-bold text-slate-800 active:bg-slate-50"
+              className="col-span-2 rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-700 active:bg-slate-50"
             >
               Back to Quizzes
             </button>
@@ -292,13 +317,13 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
           >
             <ArrowLeft className="h-4 w-4" /> Score
           </button>
-          <span className="text-xs font-bold text-slate-900">Full Answer Review</span>
+          <span className="text-xs font-bold text-slate-900">Answers & Explanations</span>
           <button
             type="button"
-            onClick={onExit}
-            className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700"
+            onClick={handleRetake}
+            className="rounded-lg bg-blue-800 px-2.5 py-1 text-xs font-bold text-white"
           >
-            Exit
+            Retake
           </button>
         </div>
 

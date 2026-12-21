@@ -8,16 +8,19 @@
   }
 }
 
-.safe-pb {
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+.safe-pt {
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
-/* Custom thin scrollbars inside the mobile shell */
+.safe-pb {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+}
+
 .shell-scroll::-webkit-scrollbar {
   width: 4px;
   height: 4px;
 }
 .shell-scroll::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.3);
+  background: rgba(100, 116, 139, 0.35);
   border-radius: 9999px;
 }
