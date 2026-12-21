@@ -87,16 +87,38 @@ export interface QuizAttempt {
   duration_seconds: number;
   section_scores: Record<string, { earned: number; total: number }>;
   answers?: Record<string, string>;
+  unit_breakdown?: Record<string, { earned: number; total: number }>;
+  wrong_question_ids?: string[];
+  correct_question_ids?: string[];
 }
 
 export interface QuizScoreRecord {
-  score: number; // best score
-  latestScore: number; // most recent score
+  score: number;
+  latestScore: number;
   maxMarks: number;
   attempts: number;
   lastMode: QuizMode;
   lastAt: string;
   lastAnswers?: Record<string, string>;
+}
+
+export interface UnitAccuracyRecord {
+  earned: number;
+  total: number;
+  attempts: number;
+}
+
+export interface MistakeRecord {
+  questionId: string;
+  unit: string;
+  wrongCount: number;
+  lastWrongAt: string;
+}
+
+export interface StreakState {
+  current: number;
+  best: number;
+  lastStudyDate: string | null; // YYYY-MM-DD
 }
 
 export interface StudentProfile {
@@ -112,6 +134,9 @@ export interface StudentProfile {
 
 export interface StoredProgress {
   bestScores: Record<string, QuizScoreRecord>;
+  unitStats: Record<string, UnitAccuracyRecord>; // keyed by U1..U7
+  mistakes: Record<string, MistakeRecord>; // keyed by question.id
+  streak: StreakState;
   recentAttempt: QuizAttempt | null;
   bookmarks: string[];
   pdfPages: {

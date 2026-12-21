@@ -1,15 +1,37 @@
-import type { QuizAttempt, StoredProgress, StudentProfile } from '../types/coa';
+import type {
+  MistakeRecord,
+  QuizAttempt,
+  StoredProgress,
+  StreakState,
+  StudentProfile,
+  UnitAccuracyRecord,
+} from '../types/coa';
 
 const STORAGE_KEY = 'coa_prep_progress_v2';
 
+const DEFAULT_STREAK: StreakState = { current: 0, best: 0, lastStudyDate: null };
+
 const DEFAULT_PROGRESS: StoredProgress = {
   bestScores: {},
+  unitStats: {},
+  mistakes: {},
+  streak: DEFAULT_STREAK,
   recentAttempt: null,
   bookmarks: [],
   pdfPages: { practical: 1, theory: 1 },
   lastPdfTab: null,
   profile: null,
 };
+
+function todayKey(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function yesterdayKey(): string {
+  const d = new Date(Date.now() - 86_400_000);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
 export function readProgress(): StoredProgress {
   try {
@@ -18,6 +40,9 @@ export function readProgress(): StoredProgress {
     const parsed = JSON.parse(raw) as Partial<StoredProgress>;
     return {
       bestScores: parsed.bestScores ?? {},
+      unitStats: parsed.unitStats ?? {},
+      mistakes: parsed.mistakes ?? {},
+      streak: parsed.streak ?? DEFAULT_STREAK,
       recentAttempt: parsed.recentAttempt ?? null,
       bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [],
       pdfPages: {
@@ -40,25 +65,78 @@ export function writeProgress(next: StoredProgress): void {
   }
 }
 
+function advanceStreak(prev: StreakState): StreakState {
+  const today = todayKey();
+  if (prev.lastStudyDate === today) return prev;
+  const current = prev.lastStudyDate === yesterdayKey() ? prev.current + 1 : 1;
+  return {
+    current,
+    best: Math.max(prev.best, current),
+    lastStudyDate: today,
+  };
+}
+
 export function recordAttempt(attempt: QuizAttempt): StoredProgress {
   const cur = readProgress();
   const prev = cur.bestScores[attempt.quiz_id];
   const bestScore = prev ? Math.max(prev.score, attempt.score) : attempt.score;
+
+  // Update per-unit accuracy stats
+  const nextUnitStats: Record<string, UnitAccuracyRecord> = { ...cur.unitStats };
+  if (attempt.unit_breakdown) {
+    for (const [uc, val] of Object.entries(attempt.unit_breakdown)) {
+      const existing = nextUnitStats[uc] ?? { earned: 0, total: 0, attempts: 0 };
+      nextUnitStats[uc] = {
+        earned: existing.earned + val.earned,
+        total: existing.total + val.total,
+        attempts: existing.attempts + 1,
+      };
+    }
+  }
+
+  // Update Mistake Bank (increment wrong counts; decrement/clear when answered correctly on retry!)
+  const nextMistakes: Record<string, MistakeRecord> = { ...cur.mistakes };
+  const nowIso = attempt.attempted_at;
+  for (const wid of attempt.wrong_question_ids ?? []) {
+    const unitMatch = wid.match(/U([1-7])/);
+    const unitCode = unitMatch ? `U${unitMatch[1]}` : 'U1';
+    const existing = nextMistakes[wid];
+    nextMistakes[wid] = {
+      questionId: wid,
+      unit: existing?.unit ?? unitCode,
+      wrongCount: (existing?.wrongCount ?? 0) + 1,
+      lastWrongAt: nowIso,
+    };
+  }
+  if (attempt.quiz_id === 'MISTAKE-DRILL') {
+    for (const cid of attempt.correct_question_ids ?? []) {
+      delete nextMistakes[cid];
+    }
+  }
+
+  const nextBestScores =
+    attempt.quiz_id === 'MISTAKE-DRILL'
+      ? cur.bestScores
+      : {
+          ...cur.bestScores,
+          [attempt.quiz_id]: {
+            score: bestScore,
+            latestScore: attempt.score,
+            maxMarks: attempt.max_marks,
+            attempts: (prev?.attempts ?? 0) + 1,
+            lastMode: attempt.mode,
+            lastAt: attempt.attempted_at,
+            lastAnswers: attempt.answers ?? prev?.lastAnswers,
+          },
+        };
+
   const next: StoredProgress = {
     ...cur,
-    bestScores: {
-      ...cur.bestScores,
-      [attempt.quiz_id]: {
-        score: bestScore,
-        latestScore: attempt.score,
-        maxMarks: attempt.max_marks,
-        attempts: (prev?.attempts ?? 0) + 1,
-        lastMode: attempt.mode,
-        lastAt: attempt.attempted_at,
-        lastAnswers: attempt.answers ?? prev?.lastAnswers,
-      },
-    },
-    recentAttempt: attempt,
+    bestScores: nextBestScores,
+    unitStats: nextUnitStats,
+    mistakes: nextMistakes,
+    streak: advanceStreak(cur.streak),
+    recentAttempt: attempt.quiz_id === 'MISTAKE-DRILL' ? cur.recentAttempt : attempt,
   };
   writeProgress(next);
   return next;
@@ -95,7 +173,9 @@ export function saveProfile(profile: StudentProfile | null): StoredProgress {
   return next;
 }
 
-export function mergeCloudScores(cloudScores: Record<string, StoredProgress['bestScores'][string]>): StoredProgress {
+export function mergeCloudScores(
+  cloudScores: Record<string, StoredProgress['bestScores'][string]>,
+): StoredProgress {
   const cur = readProgress();
   const merged = { ...cur.bestScores };
   for (const [qid, cRec] of Object.entries(cloudScores)) {
@@ -112,4 +192,27 @@ export function mergeCloudScores(cloudScores: Record<string, StoredProgress['bes
   const next: StoredProgress = { ...cur, bestScores: merged };
   writeProgress(next);
   return next;
+}
+
+export function getUnitInsights(progress: StoredProgress): {
+  strongest: { unit: string; pct: number } | null;
+  weakest: { unit: string; pct: number } | null;
+  list: { unit: string; num: number; earned: number; total: number; pct: number }[];
+} {
+  const list = Object.entries(progress.unitStats)
+    .filter(([, v]) => v.total > 0)
+    .map(([unit, v]) => ({
+      unit,
+      num: parseInt(unit.replace('U', ''), 10) || 1,
+      earned: v.earned,
+      total: v.total,
+      pct: Math.round((v.earned / v.total) * 100),
+    }))
+    .sort((a, b) => b.pct - a.pct);
+
+  return {
+    strongest: list.length ? { unit: list[0].unit, pct: list[0].pct } : null,
+    weakest: list.length > 1 ? { unit: list[list.length - 1].unit, pct: list[list.length - 1].pct } : list.length ? { unit: list[0].unit, pct: list[0].pct } : null,
+    list,
+  };
 }

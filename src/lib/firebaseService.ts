@@ -1,10 +1,10 @@
 /**
- * Native Google Authentication & Cloud Sync service for COA Prep
+ * Native Google Authentication & Cloud Sync service for COA Exam DoTE Prep
  * Uses `@capacitor-firebase/authentication` on Android/iOS (zero WebView
  * `403: disallowed_useragent` block) and Firebase Auth popup on Web/PWA.
  *
- * Stores ALL COA student profiles & quiz progress in a separate Firestore
- * collection (`coa_students/{uid}`) so it never collides with typing app data.
+ * Surfaces exact diagnostic codes when Sign-In fails (never swallows errors)
+ * and syncs profiles, quiz marks, unit stats, streaks & mistakes to `coa_students/{uid}`.
  */
 import { Capacitor } from '@capacitor/core';
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
@@ -25,7 +25,13 @@ import {
   serverTimestamp,
   type Firestore,
 } from 'firebase/firestore';
-import type { QuizScoreRecord, StudentProfile } from '../types/coa';
+import type {
+  MistakeRecord,
+  QuizScoreRecord,
+  StreakState,
+  StudentProfile,
+  UnitAccuracyRecord,
+} from '../types/coa';
 
 export const COA_API_BASE = 'https://typing-thalaiva-backend.onrender.com';
 
@@ -52,7 +58,6 @@ function ensureFirebase(): { auth: Auth; db: Firestore } {
 }
 
 export async function signInWithGoogleCoa(): Promise<StudentProfile> {
-  // 1. Native Android / iOS Capacitor Google Sign-In via @capacitor-firebase/authentication
   if (Capacitor.isNativePlatform()) {
     let nativeRes;
     try {
@@ -60,32 +65,24 @@ export async function signInWithGoogleCoa(): Promise<StudentProfile> {
         scopes: ['profile', 'email'],
       });
     } catch (nativeErr) {
-      const msg = String(
-        (nativeErr as { message?: string; code?: string })?.message ??
-          (nativeErr as { code?: string })?.code ??
-          '',
-      );
-      if (/cancel|12501/i.test(msg)) {
-        throw new Error('Google Sign-In was cancelled.');
+      const errObj = nativeErr as { message?: string; code?: string | number };
+      const rawMsg = String(errObj?.message ?? errObj?.code ?? 'Unknown native error');
+      const codeStr = errObj?.code !== undefined ? ` [code: ${String(errObj.code)}]` : '';
+      if (/cancel|12501/i.test(rawMsg)) {
+        throw new Error(`Google Sign-In was cancelled.${codeStr}`);
       }
-      if (/10|developer|12500|sha|google-services/i.test(msg)) {
+      if (/10|developer|12500|sha|google-services|default_web_client_id/i.test(rawMsg)) {
         throw new Error(
-          'Google Sign-In needs google-services.json and the APK SHA-1 added in Firebase Console for com.typingthalaiva.coaprep. You can save your details below meanwhile.',
+          `Google Sign-In config error${codeStr}: ${rawMsg}. Verify google-services.json & debug SHA-1 are added in Firebase Console for com.typingthalaiva.coaprep.`,
         );
       }
-      if (/network|7\b/i.test(msg)) {
-        throw new Error('Network error during Google Sign-In. Please check your internet connection.');
-      }
-      throw new Error(
-        'Google Sign-In could not be completed on this device. Please save your details below.',
-      );
+      throw new Error(`Google Sign-In failed${codeStr}: ${rawMsg}`);
     }
 
     if (!nativeRes?.user?.uid) {
-      throw new Error('Google Sign-In was cancelled.');
+      throw new Error('Google Sign-In returned no user profile (cancelled).');
     }
 
-    // Exchange Google ID token for a Firebase Web SDK session (needed for Firestore rules checking request.auth.uid)
     let idToken: string | null = null;
     const googleIdToken = nativeRes.credential?.idToken ?? null;
     if (googleIdToken) {
@@ -130,7 +127,7 @@ export async function signInWithGoogleCoa(): Promise<StudentProfile> {
     };
   }
 
-  // 2. Web / PWA Firebase Auth popup flow
+  // Web / PWA popup flow
   const { auth: fbAuth } = ensureFirebase();
   const provider = new GoogleAuthProvider();
   provider.addScope('profile');
@@ -141,17 +138,13 @@ export async function signInWithGoogleCoa(): Promise<StudentProfile> {
   try {
     cred = await signInWithPopup(fbAuth, provider);
   } catch (popupErr) {
-    const code = String((popupErr as { code?: string })?.code ?? '');
+    const errObj = popupErr as { code?: string; message?: string };
+    const code = String(errObj?.code ?? '');
+    const msg = String(errObj?.message ?? 'Unknown error');
     if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
       throw new Error('Google Sign-In was cancelled.');
     }
-    if (code === 'auth/popup-blocked') {
-      throw new Error('Pop-up blocked by your browser. Please allow pop-ups and try again.');
-    }
-    if (code === 'auth/unauthorized-domain') {
-      throw new Error('This domain is not authorized for Google Sign-In. Please save details below.');
-    }
-    throw new Error('Unable to sign in with Google right now. You can save your details below.');
+    throw new Error(`Google Sign-In failed (${code || 'error'}): ${msg}`);
   }
 
   const user = cred.user;
@@ -166,7 +159,7 @@ export async function signInWithGoogleCoa(): Promise<StudentProfile> {
       body: JSON.stringify({ app: 'coa_prep' }),
     }).catch(() => undefined);
   } catch {
-    // Non-fatal offline fallback
+    // Non-fatal
   }
 
   return {
@@ -193,13 +186,18 @@ export async function signOutCoa(): Promise<void> {
     const { auth: fbAuth } = ensureFirebase();
     await fbSignOut(fbAuth);
   } catch {
-    // Ignore when signed in locally/offline
+    // Ignore
   }
 }
 
 export async function syncCoaProfileToCloud(
   profile: StudentProfile,
   bestScores: Record<string, QuizScoreRecord>,
+  extra?: {
+    unitStats?: Record<string, UnitAccuracyRecord>;
+    mistakes?: Record<string, MistakeRecord>;
+    streak?: StreakState;
+  },
 ): Promise<boolean> {
   if (!profile.uid) return false;
   try {
@@ -228,13 +226,15 @@ export async function syncCoaProfileToCloud(
         provider: profile.provider ?? 'google',
         appNamespace: 'coa_prep',
         bestScores: compactScores,
+        ...(extra?.unitStats ? { unitStats: extra.unitStats } : {}),
+        ...(extra?.mistakes ? { mistakes: extra.mistakes } : {}),
+        ...(extra?.streak ? { streak: extra.streak } : {}),
         updatedAt: serverTimestamp(),
       },
       { merge: true },
     );
     return true;
   } catch {
-    // Gracefully fall back to localStorage if Firestore rules aren't deployed yet
     return false;
   }
 }

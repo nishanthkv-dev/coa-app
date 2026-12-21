@@ -1,23 +1,30 @@
 import React from 'react';
 import {
+  AlertTriangle,
   Award,
   BookMarked,
   CheckCircle2,
   ChevronRight,
   Clock,
   FileText,
+  Flame,
   Play,
   ShieldCheck,
   Sparkles,
+  TrendingDown,
+  TrendingUp,
   Trophy,
 } from 'lucide-react';
 import type { AppTab, BankManifest, QuizEntry, StoredProgress } from '../types/coa';
 import { UNIT_SHORT_NAMES } from '../types/coa';
+import { getUnitInsights } from '../lib/storage';
 
 interface HomeDashboardProps {
   manifest: BankManifest;
   progress: StoredProgress;
   onStartQuiz: (entry: QuizEntry) => void;
+  onStartWeakestUnit: (unitNum: number) => void;
+  onRetryMistakes: () => void;
   onOpenQuizzesSection: (section: 'units' | 'pyq' | 'govt_model' | 'model_tests') => void;
   onNavigateTab: (tab: AppTab) => void;
 }
@@ -26,6 +33,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   manifest,
   progress,
   onStartQuiz,
+  onStartWeakestUnit,
+  onRetryMistakes,
   onOpenQuizzesSection,
   onNavigateTab,
 }) => {
@@ -48,7 +57,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     0,
   );
   const avgPct = totalAttemptedMax > 0 ? Math.round((totalEarned / totalAttemptedMax) * 100) : 0;
+  const projectedOutOf50 = Math.round((avgPct / 100) * 50);
 
+  const insights = getUnitInsights(progress);
+  const mistakeCount = Object.keys(progress.mistakes).length;
   const recentQuiz = progress.recentAttempt
     ? allQuizzes.find((q) => q.quiz_id === progress.recentAttempt?.quiz_id)
     : undefined;
@@ -58,48 +70,138 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     : 'Student';
 
   return (
-    <div className="space-y-4 px-4 pb-6 pt-3">
+    <div className="space-y-4 px-4 pb-6 pt-4">
       {/* Hero Readiness Card */}
-      <div className="rounded-3xl bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-800 p-5 text-white shadow-lg shadow-blue-950/20">
+      <div className="rounded-3xl bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-800 p-5 text-white shadow-lg shadow-blue-950/20">
         <div className="flex items-start justify-between gap-2">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-200">
               Welcome back, {greetingName}
             </p>
-            <h1 className="mt-0.5 text-xl font-extrabold leading-tight">
-              Your COA Preparation
+            <h1 className="mt-0.5 text-lg font-extrabold leading-tight">
+              COA Exam — TN DoTE Prep
             </h1>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-xs font-bold">
-            <Trophy className="h-3.5 w-3.5 text-amber-300" />
-            {readinessPct}%
+          {/* Daily Study Streak Pill */}
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-400/20 px-2.5 py-1 text-xs font-extrabold text-amber-300 ring-1 ring-amber-300/30">
+            <Flame className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+            {progress.streak.current}d
           </span>
         </div>
 
-        <div className="mt-3.5 h-2.5 w-full overflow-hidden rounded-full bg-white/20">
-          <div
-            className="h-full rounded-full bg-gradient-to-r from-emerald-300 to-teal-300 transition-all duration-500"
-            style={{ width: `${Math.max(readinessPct, completedCount > 0 ? 5 : 0)}%` }}
-          />
+        {/* Pass 20/50 & Distinction 40+/50 Readiness Meter */}
+        <div className="mt-4">
+          <div className="mb-1 flex justify-between text-[10px] font-semibold text-blue-100">
+            <span>Projected Score</span>
+            <span>
+              {totalAttemptedMax > 0 ? `${projectedOutOf50} / 50` : 'Start a quiz to measure'}
+            </span>
+          </div>
+          <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-white/20">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-amber-300 via-emerald-300 to-teal-300 transition-all duration-500"
+              style={{ width: `${Math.max(avgPct, completedCount > 0 ? 5 : 0)}%` }}
+            />
+            {/* 40% Pass marker (20/50) */}
+            <span className="absolute top-0 bottom-0 left-[40%] w-0.5 bg-white/70" title="Pass: 20/50" />
+            {/* 80% Distinction marker (40/50) */}
+            <span className="absolute top-0 bottom-0 left-[80%] w-0.5 bg-amber-300/90" title="Distinction: 40/50" />
+          </div>
+          <div className="mt-1 flex justify-between text-[9px] font-bold uppercase tracking-wider text-blue-200">
+            <span>0</span>
+            <span>Pass 20/50</span>
+            <span className="text-amber-300">Distinction 40+</span>
+            <span>50</span>
+          </div>
         </div>
 
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
           <div className="rounded-2xl bg-white/10 px-2 py-2.5">
             <div className="text-base font-extrabold">{completedCount}/{allQuizzes.length}</div>
-            <div className="text-[10px] text-blue-100">Completed</div>
+            <div className="text-[10px] text-blue-100">Done</div>
           </div>
           <div className="rounded-2xl bg-white/10 px-2 py-2.5">
             <div className="text-base font-extrabold">
               {totalAttemptedMax > 0 ? `${totalEarned}/${totalAttemptedMax}` : '—'}
             </div>
-            <div className="text-[10px] text-blue-100">Scored Marks</div>
+            <div className="text-[10px] text-blue-100">Marks</div>
           </div>
           <div className="rounded-2xl bg-white/10 px-2 py-2.5">
-            <div className="text-base font-extrabold">{totalAttemptedMax > 0 ? `${avgPct}%` : '—'}</div>
-            <div className="text-[10px] text-blue-100">Accuracy</div>
+            <div className="text-base font-extrabold">{readinessPct}%</div>
+            <div className="text-[10px] text-blue-100">Progress</div>
           </div>
         </div>
       </div>
+
+      {/* Mistake Bank Card */}
+      {mistakeCount > 0 && (
+        <button
+          type="button"
+          onClick={onRetryMistakes}
+          className="flex w-full items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-gradient-to-r from-rose-50 to-orange-50 p-3.5 text-left shadow-xs active:from-rose-100"
+        >
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-600 text-white shadow-sm">
+              <AlertTriangle className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-sm font-extrabold text-rose-950">
+                Review Mistakes ({mistakeCount})
+              </div>
+              <div className="text-[11px] font-medium text-rose-800">
+                Tap to retry your most missed questions
+              </div>
+            </div>
+          </div>
+          <ChevronRight className="h-4 w-4 shrink-0 text-rose-400" />
+        </button>
+      )}
+
+      {/* Performance Insights (Strongest & Weakest Units) */}
+      {insights.strongest && insights.weakest && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Performance Insights
+            </h2>
+            <Trophy className="h-4 w-4 text-amber-500" />
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-2.5">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+              <div className="flex items-center gap-1 text-[10px] font-bold uppercase text-emerald-700">
+                <TrendingUp className="h-3.5 w-3.5" /> Strongest
+              </div>
+              <div className="mt-1 truncate text-xs font-extrabold text-emerald-950">
+                {insights.strongest.unit}: {UNIT_SHORT_NAMES[parseInt(insights.strongest.unit.slice(1), 10)]}
+              </div>
+              <div className="text-sm font-extrabold text-emerald-700">
+                {insights.strongest.pct}%
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
+              <div className="flex items-center gap-1 text-[10px] font-bold uppercase text-amber-700">
+                <TrendingDown className="h-3.5 w-3.5" /> Focus Area
+              </div>
+              <div className="mt-1 truncate text-xs font-extrabold text-amber-950">
+                {insights.weakest.unit}: {UNIT_SHORT_NAMES[parseInt(insights.weakest.unit.slice(1), 10)]}
+              </div>
+              <div className="text-sm font-extrabold text-amber-700">
+                {insights.weakest.pct}%
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onStartWeakestUnit(parseInt(insights.weakest!.unit.slice(1), 10) || 1)}
+            className="mt-3 w-full rounded-xl bg-[#05166E] py-2.5 text-xs font-bold text-white shadow-xs active:opacity-90"
+          >
+            Practice Weakest Unit ({insights.weakest.unit})
+          </button>
+        </div>
+      )}
 
       {/* Quick Resume */}
       {(recentQuiz || progress.lastPdfTab) && (
@@ -114,7 +216,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               className="flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-xs active:bg-slate-50"
             >
               <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-800">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-900">
                   <Play className="h-4 w-4 fill-current" />
                 </div>
                 <div className="min-w-0">
@@ -177,7 +279,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               <Clock className="h-4 w-4" />
             </div>
             <div className="mt-2.5 text-sm font-bold text-slate-900">Previous Year</div>
-            <div className="text-[11px] font-medium text-emerald-800">Feb 2026 Exam Papers</div>
+            <div className="text-[11px] font-medium text-emerald-800">Feb 2026 Papers</div>
           </button>
 
           <button
@@ -189,7 +291,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               <ShieldCheck className="h-4 w-4" />
             </div>
             <div className="mt-2.5 text-sm font-bold text-slate-900">Govt Model</div>
-            <div className="text-[11px] font-medium text-indigo-800">Official Question Sets</div>
+            <div className="text-[11px] font-medium text-indigo-800">Official Sets</div>
           </button>
 
           <button
@@ -225,7 +327,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <button
             type="button"
             onClick={() => onOpenQuizzesSection('units')}
-            className="text-xs font-bold text-blue-700"
+            className="text-xs font-bold text-blue-800"
           >
             Open Units
           </button>
@@ -238,27 +340,21 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             const pct = unitQuizzes.length
               ? Math.round((doneList.length / unitQuizzes.length) * 100)
               : 0;
-            const unitEarned = doneList.reduce(
-              (s, q) => s + (progress.bestScores[q.quiz_id]?.score ?? 0),
-              0,
-            );
-            const unitMax = doneList.reduce(
-              (s, q) => s + (progress.bestScores[q.quiz_id]?.maxMarks ?? q.max_marks),
-              0,
-            );
+            const uStat = progress.unitStats[`U${unitNum}`];
+            const acc = uStat && uStat.total > 0 ? Math.round((uStat.earned / uStat.total) * 100) : null;
 
             return (
               <button
                 key={unitNum}
                 type="button"
-                onClick={() => onOpenQuizzesSection('units')}
+                onClick={() => onStartWeakestUnit(unitNum)}
                 className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-xs active:bg-slate-50"
               >
                 <div
                   className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold ${
                     unitNum === 6
                       ? 'bg-teal-100 text-teal-800'
-                      : 'bg-blue-50 text-blue-800'
+                      : 'bg-blue-50 text-blue-900'
                   }`}
                 >
                   U{unitNum}
@@ -276,14 +372,14 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
                     <div
                       className={`h-full rounded-full transition-all ${
-                        unitNum === 6 ? 'bg-teal-500' : 'bg-blue-700'
+                        unitNum === 6 ? 'bg-teal-500' : 'bg-[#05166E]'
                       }`}
                       style={{ width: `${pct}%` }}
                     />
                   </div>
-                  {unitMax > 0 && (
+                  {acc !== null && (
                     <div className="mt-1 text-[11px] font-semibold text-emerald-700">
-                      Scored: {unitEarned}/{unitMax} Marks
+                      Accuracy: {acc}% ({uStat.earned}/{uStat.total} marks)
                     </div>
                   )}
                 </div>
@@ -294,7 +390,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </div>
       </div>
 
-      {/* Clean Institute Footer */}
+      {/* Footer */}
       <footer className="flex flex-col items-center gap-1 pt-2 text-center text-[11px] text-slate-400">
         <img
           src="./brand/typing-thalaiva-watermark.png"

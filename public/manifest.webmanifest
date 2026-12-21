@@ -1,7 +1,7 @@
 {
-  "name": "COA Prep — By Typing Thalaiva",
-  "short_name": "COA Prep",
-  "description": "Certificate Course in Computer on Office Automation (COA) — By Typing Thalaiva, Powered by KVN Techno Labs",
+  "name": "COA Exam DoTE Prep",
+  "short_name": "COA DoTE Prep",
+  "description": "COA Exam — TN DoTE Preparation App by Typing Thalaiva • Powered by KVN Techno Labs",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#05166E",
