@@ -179,7 +179,8 @@ export const App: React.FC = () => {
         setQuizPaywallOpen(false);
         setPaymentError(null);
         setPaymentMessage('Payment verified! Your course module is now unlocked.');
-        if (modKey === 'practical') setActiveTab('practical');
+        if (modKey === 'complete_pass') setActiveTab('courses');
+        else if (modKey === 'practical') setActiveTab('practical');
         else if (modKey === 'theory_quiz_combo') setActiveTab('theory');
         else if (modKey === 'quiz') setActiveTab('quizzes');
       } else if (res.payment?.status === 'FAILED') {
@@ -222,7 +223,10 @@ export const App: React.FC = () => {
           const txnId = (parsed.searchParams.get('txnId') || '').trim();
           const modParam = (parsed.searchParams.get('moduleKey') || '').trim().toLowerCase();
           const modKey =
-            modParam === 'practical' || modParam === 'theory_quiz_combo' || modParam === 'quiz'
+            modParam === 'complete_pass' ||
+            modParam === 'practical' ||
+            modParam === 'theory_quiz_combo' ||
+            modParam === 'quiz'
               ? (modParam as CoaModuleKey)
               : undefined;
           const statusParam = (parsed.searchParams.get('status') || '').trim().toUpperCase();

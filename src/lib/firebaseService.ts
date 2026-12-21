@@ -14,6 +14,7 @@ import {
   GoogleAuthProvider,
   signInWithCredential,
   signInWithPopup,
+  signInWithRedirect,
   signOut as fbSignOut,
   type Auth,
 } from 'firebase/auth';
@@ -142,6 +143,10 @@ export async function signInWithGoogleCoa(): Promise<StudentProfile> {
     const errObj = popupErr as { code?: string; message?: string };
     const code = String(errObj?.code ?? '');
     const msg = String(errObj?.message ?? 'Unknown error');
+    if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+      await signInWithRedirect(fbAuth, provider);
+      throw new Error('Redirecting to Google Sign-In...');
+    }
     if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
       throw new Error('Google Sign-In was cancelled.');
     }
@@ -365,12 +370,19 @@ export async function pullCoaCloudData(uid: string): Promise<{
             bestScores: mapBackendScores(
               ((st.quizScores ?? st.bestScores) as Record<string, unknown>) ?? {},
             ),
-            unlockedModules: {
-              practical: Boolean(um.practical),
-              theory: Boolean(um.theory || um.theory_quiz_combo),
-              quiz: Boolean(um.quiz || um.theory_quiz_combo),
-              theory_quiz_combo: Boolean(um.theory_quiz_combo || (um.theory && um.quiz)),
-            },
+            unlockedModules: (() => {
+              const isAll = Boolean(um.complete_pass);
+              const prac = Boolean(um.practical || isAll);
+              const theo = Boolean(um.theory || um.theory_quiz_combo || isAll);
+              const qz = Boolean(um.quiz || um.theory_quiz_combo || isAll);
+              return {
+                practical: prac,
+                theory: theo,
+                quiz: qz,
+                theory_quiz_combo: Boolean(um.theory_quiz_combo || (theo && qz)),
+                complete_pass: Boolean(isAll || (prac && theo && qz)),
+              };
+            })(),
             completedTheorySubtopics: Array.isArray(st.completedTheorySubtopics)
               ? (st.completedTheorySubtopics as string[])
               : [],

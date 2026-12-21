@@ -27,14 +27,21 @@ export interface NotificationTemplate {
 
 export function hasAnyPurchasedCourse(mods?: UnlockedModules): boolean {
   if (!mods) return false;
-  return Boolean(mods.quiz || mods.theory || mods.practical || mods.theory_quiz_combo);
+  return Boolean(
+    mods.complete_pass || mods.quiz || mods.theory || mods.practical || mods.theory_quiz_combo,
+  );
 }
 
 export function buildBuyCourseMessages(): NotificationTemplate[] {
   return [
     {
+      title: 'All-in-One COA Mastery Pass — ₹199',
+      body: '👑 Paper I Theory + Paper II Practical + FREE Theory PDF + 2,000+ Quizzes — less than ₹3/day!',
+      targetTab: 'courses',
+    },
+    {
       title: 'COA Exam DoTE Prep',
-      body: '🔥 Master TN DoTE COA! Get 31 Study Notes + 2,000+ Quizzes + FREE Theory Book PDF for just ₹99.',
+      body: '🔥 Master TN DoTE COA! Get 31 Study Notes + 2,000+ Quizzes + FREE Theory Book PDF for ₹99.',
       targetTab: 'courses',
     },
     {

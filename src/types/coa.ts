@@ -5,13 +5,14 @@ export type Difficulty = 'easy' | 'moderate' | 'difficult';
 export type QuizMode = 'practice' | 'exam';
 export type AppTab = 'home' | 'quizzes' | 'practical' | 'theory' | 'courses' | 'performance' | 'profile';
 export type PdfViewerKind = 'practical' | 'theory';
-export type CoaModuleKey = 'theory_quiz_combo' | 'quiz' | 'practical';
+export type CoaModuleKey = 'complete_pass' | 'theory_quiz_combo' | 'quiz' | 'practical';
 
 export interface UnlockedModules {
   practical: boolean;
   theory: boolean;
   quiz: boolean;
   theory_quiz_combo: boolean;
+  complete_pass: boolean;
 }
 
 export interface PendingPaymentRef {

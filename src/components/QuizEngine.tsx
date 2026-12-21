@@ -289,6 +289,13 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
             <p className="mt-1 text-xs text-white/90">
               {pct}% accuracy • {answeredCount}/{questions.length} answered • {formatTime(attempt.duration_seconds)}
             </p>
+            <p className="mt-2 rounded-xl bg-white/15 px-3 py-1.5 text-[11.5px] font-semibold text-white">
+              {isDistinction
+                ? 'Outstanding! You are Distinction-ready for TN DoTE Paper I.'
+                : attempt.passed
+                  ? 'Great progress! Review wrong answers once to push into Distinction (80%+).'
+                  : 'Good warmup! Read the topic notes once, review mistakes & retake — your best score counts.'}
+            </p>
           </div>
 
           {/* Section Breakdown */}

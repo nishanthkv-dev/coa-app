@@ -25,9 +25,29 @@ export interface CoaModuleSpec {
   isHero?: boolean;
 }
 
-export const COA_MODULE_ORDER: CoaModuleKey[] = ['theory_quiz_combo', 'quiz', 'practical'];
+export const COA_MODULE_ORDER: CoaModuleKey[] = [
+  'complete_pass',
+  'theory_quiz_combo',
+  'practical',
+  'quiz',
+];
 
 export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = {
+  complete_pass: {
+    key: 'complete_pass',
+    title: 'All-in-One COA Mastery Pass',
+    shortTitle: 'Complete COA Pass',
+    priceInr: 199,
+    bonusBadge: 'Less than ₹3/day • Lifetime Exam Access',
+    isHero: true,
+    subtitle: 'Complete Paper I Theory + Paper II Practical + All 2,000+ Quizzes & PYQs in One Place.',
+    highlights: [
+      'All 31 Subtopic Study & Revision Notes + Mark-as-Complete Tracker',
+      'Full COA Theory Book PDF — FREE Included',
+      'All 2,000+ Quizzes, 14 Unit Exams, 5 PYQs, 7 Govt Model Sets & 5 Full Mocks',
+      'Full COA Practical Book PDF (38 Exercises, NIC e-Office v7 & Model Forms)',
+    ],
+  },
   theory_quiz_combo: {
     key: 'theory_quiz_combo',
     title: 'COA Theory Reading + Complete Quiz Combo',
@@ -110,6 +130,33 @@ export interface CoaPaymentStatusResponse {
   unlockedModules?: UnlockedModules;
 }
 
+export function getEffectiveCompletePassPrice(unlocked?: UnlockedModules): {
+  price: number;
+  isUpgrade: boolean;
+  label: string;
+} {
+  const hasCombo = Boolean(unlocked?.theory && unlocked?.quiz);
+  if (unlocked?.practical || hasCombo) {
+    return {
+      price: 100,
+      isUpgrade: true,
+      label: 'Smart upgrade — pay only ₹100 more to unlock EVERYTHING!',
+    };
+  }
+  if (unlocked?.quiz) {
+    return {
+      price: 150,
+      isUpgrade: true,
+      label: 'Smart upgrade — pay only ₹150 more for Theory Notes, FREE PDF & Practical Book!',
+    };
+  }
+  return {
+    price: 199,
+    isUpgrade: false,
+    label: 'Instant Activation • Verified PhonePe UPI • Lifetime Exam Access',
+  };
+}
+
 export function getEffectiveComboPrice(unlocked?: UnlockedModules): {
   price: number;
   isUpgrade: boolean;
@@ -121,17 +168,18 @@ export function getEffectiveComboPrice(unlocked?: UnlockedModules): {
 export function isQuizUnlocked(quizId: string, unlocked?: UnlockedModules): boolean {
   if (!COA_PAYMENTS_ENABLED) return true;
   if (FREE_QUIZ_IDS.has(quizId)) return true;
-  return Boolean(unlocked?.quiz || unlocked?.theory_quiz_combo);
+  return Boolean(unlocked?.complete_pass || unlocked?.quiz || unlocked?.theory_quiz_combo);
 }
 
 export function isTheoryUnlocked(subtopicId: string, unlocked?: UnlockedModules): boolean {
   if (!COA_PAYMENTS_ENABLED) return true;
   if (FREE_THEORY_IDS.has(subtopicId)) return true;
-  return Boolean(unlocked?.theory || unlocked?.theory_quiz_combo);
+  return Boolean(unlocked?.complete_pass || unlocked?.theory || unlocked?.theory_quiz_combo);
 }
 
 export function isPdfUnlocked(kind: 'practical' | 'theory', unlocked?: UnlockedModules): boolean {
   if (!COA_PAYMENTS_ENABLED) return true;
+  if (unlocked?.complete_pass) return true;
   if (kind === 'theory') return Boolean(unlocked?.theory || unlocked?.theory_quiz_combo);
   return Boolean(unlocked?.practical);
 }

@@ -18,6 +18,7 @@ const DEFAULT_UNLOCKED: UnlockedModules = {
   theory: false,
   quiz: false,
   theory_quiz_combo: false,
+  complete_pass: false,
 };
 const DEFAULT_NOTIFICATION_PREF: NotificationPreference = {
   enabled: true,
@@ -71,15 +72,20 @@ export function readProgress(): StoredProgress {
       },
       lastPdfTab: parsed.lastPdfTab ?? null,
       profile: parsed.profile ?? null,
-      unlockedModules: {
-        practical: Boolean(parsed.unlockedModules?.practical),
-        theory: Boolean(parsed.unlockedModules?.theory || parsed.unlockedModules?.theory_quiz_combo),
-        quiz: Boolean(parsed.unlockedModules?.quiz || parsed.unlockedModules?.theory_quiz_combo),
-        theory_quiz_combo: Boolean(
-          parsed.unlockedModules?.theory_quiz_combo ||
-            (parsed.unlockedModules?.theory && parsed.unlockedModules?.quiz),
-        ),
-      },
+      unlockedModules: (() => {
+        const um = parsed.unlockedModules;
+        const isAll = Boolean(um?.complete_pass);
+        const prac = Boolean(um?.practical || isAll);
+        const theo = Boolean(um?.theory || um?.theory_quiz_combo || isAll);
+        const qz = Boolean(um?.quiz || um?.theory_quiz_combo || isAll);
+        return {
+          practical: prac,
+          theory: theo,
+          quiz: qz,
+          theory_quiz_combo: Boolean(um?.theory_quiz_combo || (theo && qz)),
+          complete_pass: Boolean(isAll || (prac && theo && qz)),
+        };
+      })(),
       pendingPayment: parsed.pendingPayment ?? null,
       studySeconds: Number(parsed.studySeconds ?? 0) || 0,
       totalCorrectCount: Number(parsed.totalCorrectCount ?? 0) || 0,
@@ -221,21 +227,26 @@ export function saveUnlockedModules(
   authoritative = false,
 ): StoredProgress {
   const cur = readProgress();
+  const isAll = authoritative
+    ? Boolean(mods.complete_pass)
+    : Boolean(mods.complete_pass ?? cur.unlockedModules.complete_pass);
+  const rawPractical = authoritative
+    ? Boolean(mods.practical || isAll)
+    : Boolean((mods.practical ?? cur.unlockedModules.practical) || isAll);
   const rawTheory = authoritative
-    ? Boolean(mods.theory || mods.theory_quiz_combo)
-    : Boolean((mods.theory ?? cur.unlockedModules.theory) || mods.theory_quiz_combo);
+    ? Boolean(mods.theory || mods.theory_quiz_combo || isAll)
+    : Boolean((mods.theory ?? cur.unlockedModules.theory) || mods.theory_quiz_combo || isAll);
   const rawQuiz = authoritative
-    ? Boolean(mods.quiz || mods.theory_quiz_combo)
-    : Boolean((mods.quiz ?? cur.unlockedModules.quiz) || mods.theory_quiz_combo);
+    ? Boolean(mods.quiz || mods.theory_quiz_combo || isAll)
+    : Boolean((mods.quiz ?? cur.unlockedModules.quiz) || mods.theory_quiz_combo || isAll);
   const next: StoredProgress = {
     ...cur,
     unlockedModules: {
-      practical: authoritative
-        ? Boolean(mods.practical)
-        : Boolean(mods.practical ?? cur.unlockedModules.practical),
+      practical: rawPractical,
       theory: rawTheory,
       quiz: rawQuiz,
       theory_quiz_combo: Boolean(mods.theory_quiz_combo || (rawTheory && rawQuiz)),
+      complete_pass: Boolean(isAll || (rawPractical && rawTheory && rawQuiz)),
     },
   };
   writeProgress(next);

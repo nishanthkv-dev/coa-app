@@ -72,6 +72,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
   const revisedSet = new Set(progress.completedTheorySubtopics || []);
   const revisedCount = THEORY_NOTES.filter((n) => revisedSet.has(n.id)).length;
+  const hasAnyPaid = Boolean(
+    progress.unlockedModules.complete_pass ||
+      progress.unlockedModules.quiz ||
+      progress.unlockedModules.theory ||
+      progress.unlockedModules.practical,
+  );
   const isQuizOnlyOwner = Boolean(
     progress.unlockedModules.quiz && !progress.unlockedModules.theory,
   );
@@ -236,7 +242,25 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </div>
       )}
 
-      {/* Smart ₹50 Upgrade Hint for Quiz-Only Owners */}
+      {/* Hero Offer Banner for Unpaid Students (or Smart ₹50 Upgrade for Quiz-Only) */}
+      {!hasAnyPaid && (
+        <button
+          type="button"
+          onClick={() => onNavigateTab('courses')}
+          className="flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-amber-400 bg-gradient-to-r from-[#05166E] to-indigo-900 p-3.5 text-left text-white shadow-md active:opacity-95"
+        >
+          <div className="min-w-0">
+            <div className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-amber-300">
+              <Crown className="h-3 w-3" /> Complete Exam Pack • Less than ₹3/day
+            </div>
+            <div className="mt-0.5 text-xs font-extrabold">
+              All-in-One COA Pass — ₹199 (Theory + Practical + Quizzes)
+            </div>
+          </div>
+          <ChevronRight className="h-4 w-4 shrink-0 text-amber-300" />
+        </button>
+      )}
+
       {isQuizOnlyOwner && (
         <button
           type="button"
@@ -248,7 +272,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               Upgrade for ₹50 — Add 31 Notes + FREE Theory PDF
             </div>
             <div className="text-[11px] font-medium text-slate-600">
-              Smart upgrade discount applied automatically
+              Or ₹150 for Complete COA Pass (incl. Practical Book)
             </div>
           </div>
           <ChevronRight className="h-4 w-4 shrink-0 text-amber-700" />

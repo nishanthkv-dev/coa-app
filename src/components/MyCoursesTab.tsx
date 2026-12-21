@@ -3,6 +3,7 @@ import {
   BookMarked,
   BookOpenCheck,
   CheckCircle2,
+  Crown,
   FileText,
   Loader2,
   ShieldCheck,
@@ -11,7 +12,11 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { CoaModuleKey, PdfViewerKind, StoredProgress } from '../types/coa';
-import { COA_MODULE_CATALOG, getEffectiveComboPrice } from '../lib/phonepeService';
+import {
+  COA_MODULE_CATALOG,
+  getEffectiveComboPrice,
+  getEffectiveCompletePassPrice,
+} from '../lib/phonepeService';
 
 interface MyCoursesTabProps {
   progress: StoredProgress;
@@ -37,15 +42,17 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
   onOpenQuizzes,
 }) => {
   const mods = progress.unlockedModules;
+  const hasAll = Boolean(mods.complete_pass || (mods.practical && mods.theory && mods.quiz));
   const hasCombo = Boolean(mods.theory && mods.quiz);
   const comboInfo = getEffectiveComboPrice(mods);
+  const completeInfo = getEffectiveCompletePassPrice(mods);
 
   return (
     <div className="space-y-4 px-4 pb-6 pt-4">
       <div>
         <h1 className="text-lg font-extrabold text-slate-900">My Courses</h1>
         <p className="text-xs text-slate-500">
-          Choose the best study pack for TN DoTE COA (June 2025 Pattern).
+          One-time payment • Instant unlock • Verified PhonePe UPI
         </p>
       </div>
 
@@ -73,11 +80,18 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
       )}
 
       {/* Unlocked / Owned Courses */}
-      {(hasCombo || mods.quiz || mods.theory || mods.practical) && (
+      {(hasAll || hasCombo || mods.quiz || mods.theory || mods.practical) && (
         <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-            Unlocked on Your Account
-          </h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Unlocked on Your Account
+            </h2>
+            {hasAll && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
+                <Crown className="h-3 w-3 text-amber-600" /> Complete Pass
+              </span>
+            )}
+          </div>
 
           {mods.quiz && (
             <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/75 p-3">
@@ -89,7 +103,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                   <div className="truncate text-xs font-extrabold text-emerald-950">
                     Complete Quiz Pack
                   </div>
-                  <div className="text-[10px] font-bold text-emerald-700">✓ Unlocked</div>
+                  <div className="text-[10px] font-bold text-emerald-700">✓ All Quizzes, PYQs &amp; Mocks</div>
                 </div>
               </div>
               <button
@@ -146,7 +160,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                   <div className="truncate text-xs font-extrabold text-emerald-950">
                     COA Practical Book PDF
                   </div>
-                  <div className="text-[10px] font-bold text-emerald-700">✓ Unlocked</div>
+                  <div className="text-[10px] font-bold text-emerald-700">✓ 38 Practical Exercises</div>
                 </div>
               </div>
               <button
@@ -161,46 +175,99 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
         </div>
       )}
 
-      {/* Available to Buy */}
-      {(!hasCombo || !mods.practical) && (
+      {/* Available Offers */}
+      {!hasAll && (
         <div className="space-y-3">
-          <div className="flex items-center gap-1.5 px-1">
-            <ShoppingBag className="h-4 w-4 text-[#05166E]" />
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Available Courses
+          {/* #1 HERO OFFER: ₹199 All-in-One COA Mastery Pass (or Smart Upgrade ₹100 / ₹150) */}
+          <div className="rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-950 p-5 text-white shadow-xl shadow-blue-950/25">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-slate-950">
+                <Crown className="h-3 w-3" />
+                {completeInfo.isUpgrade
+                  ? 'Smart Upgrade • Unlock All'
+                  : 'Complete Exam Pack • Best Choice'}
+              </span>
+              <span className="rounded-xl border border-amber-300/50 bg-amber-400/20 px-3 py-1 text-lg font-black text-amber-300">
+                ₹{completeInfo.price}
+              </span>
+            </div>
+
+            <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-200 ring-1 ring-emerald-300/40">
+              <Sparkles className="h-3 w-3" /> Less than ₹3/day • Lifetime Exam Access
+            </div>
+
+            <h3 className="mt-2.5 text-lg font-extrabold leading-snug">
+              All-in-One COA Mastery Pass
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-blue-100">
+              Complete Paper I Theory + Paper II Practical + All 2,000+ Quizzes &amp; PYQs in One Place.
+            </p>
+
+            <div className="mt-2.5 rounded-xl bg-white/10 px-3 py-2 text-[11px] font-semibold text-amber-200">
+              {completeInfo.label}
+            </div>
+
+            <ul className="mt-3 space-y-1.5 text-xs font-semibold text-blue-50">
+              {COA_MODULE_CATALOG.complete_pass.highlights.map((h) => (
+                <li key={h} className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
+                  <span>{h}</span>
+                </li>
+              ))}
+            </ul>
+
+            <button
+              type="button"
+              disabled={paymentBusyKey !== null}
+              onClick={() => onBuyModule('complete_pass')}
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-300 py-3.5 text-sm font-black text-[#05166E] shadow-lg active:opacity-90 disabled:opacity-60"
+            >
+              {paymentBusyKey === 'complete_pass' ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <ShieldCheck className="h-4 w-4" />
+              )}
+              {paymentBusyKey === 'complete_pass'
+                ? 'Opening PhonePe...'
+                : completeInfo.isUpgrade
+                  ? `Upgrade to Complete Pass — ₹${completeInfo.price}`
+                  : 'Unlock Complete COA Pass — ₹199'}
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1.5 px-1 pt-1">
+            <ShoppingBag className="h-3.5 w-3.5 text-slate-500" />
+            <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              Or Choose Individual Packs
             </h2>
           </div>
 
-          {/* 1. HERO CARD: ₹99 Theory + Quiz Combo (or ₹50 Smart Upgrade) */}
+          {/* 2. ₹99 Theory + Quiz Combo (or ₹50 Smart Upgrade) */}
           {!hasCombo && (
-            <div className="rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-900 p-5 text-white shadow-xl shadow-blue-950/20">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-slate-950">
-                  <Sparkles className="h-3 w-3" />
-                  {comboInfo.isUpgrade ? 'Smart Upgrade' : 'Recommended • Most Popular'}
-                </span>
-                <span className="rounded-xl border border-amber-300/40 bg-amber-400/20 px-2.5 py-1 text-base font-black text-amber-300">
+            <div className="rounded-2xl border border-indigo-200 bg-white p-4 shadow-xs">
+              <div className="flex items-start justify-between gap-2.5">
+                <div className="min-w-0">
+                  <div className="mb-1 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[9.5px] font-extrabold text-emerald-800">
+                    + FREE Full Theory Book PDF Included!
+                  </div>
+                  <h3 className="text-sm font-extrabold text-slate-900">
+                    COA Theory + Quiz Combo
+                  </h3>
+                  <p className="mt-0.5 text-[11px] text-slate-600">
+                    {comboInfo.isUpgrade
+                      ? 'Pay only ₹50 more to add 31 Study Notes + FREE Theory Book PDF.'
+                      : 'Paper I Theory Notes + Complete Quiz Pack + FREE Theory Book PDF.'}
+                  </p>
+                </div>
+                <span className="shrink-0 rounded-lg bg-indigo-100 px-2.5 py-1 text-sm font-extrabold text-[#05166E]">
                   ₹{comboInfo.price}
                 </span>
               </div>
 
-              <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-200 ring-1 ring-emerald-300/40">
-                + FREE Full Theory Book PDF Included!
-              </div>
-
-              <h3 className="mt-2 text-base font-extrabold leading-snug">
-                Don&apos;t Just Guess Answers — Master Every Concept Before You Test
-              </h3>
-              <p className="mt-1.5 rounded-xl bg-white/10 px-3 py-2 text-[11.5px] font-semibold leading-snug text-amber-200">
-                {comboInfo.isUpgrade
-                  ? 'Pay only ₹50 more to unlock all 31 Study Notes + the FREE Full Theory Book PDF immediately!'
-                  : 'For just ₹50 extra, unlock all 31 Study Notes + FREE Full Theory Book PDF and clear COA Paper I with confidence.'}
-              </p>
-
-              <ul className="mt-3 space-y-1.5 text-xs font-semibold text-blue-50">
+              <ul className="mt-2.5 space-y-1 text-xs font-medium text-slate-700">
                 {COA_MODULE_CATALOG.theory_quiz_combo.highlights.map((h) => (
-                  <li key={h} className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
+                  <li key={h} className="flex items-start gap-1.5">
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
                     <span>{h}</span>
                   </li>
                 ))}
@@ -210,12 +277,12 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                 type="button"
                 disabled={paymentBusyKey !== null}
                 onClick={() => onBuyModule('theory_quiz_combo')}
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-300 py-3.5 text-sm font-black text-[#05166E] shadow-md active:opacity-90 disabled:opacity-60"
+                className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#05166E] py-2.5 text-xs font-extrabold text-white active:opacity-90 disabled:opacity-60"
               >
                 {paymentBusyKey === 'theory_quiz_combo' ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <ShieldCheck className="h-4 w-4" />
+                  <ShieldCheck className="h-3.5 w-3.5 text-amber-300" />
                 )}
                 {paymentBusyKey === 'theory_quiz_combo'
                   ? 'Opening PhonePe...'
@@ -226,7 +293,45 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
             </div>
           )}
 
-          {/* 2. SECONDARY: ₹49 Quiz Pack Only */}
+          {/* 3. ₹99 COA Practical Book */}
+          {!mods.practical && (
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              <div className="flex items-start justify-between gap-2.5">
+                <div className="flex items-start gap-2.5">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#05166E] to-indigo-700 text-white">
+                    <FileText className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-extrabold text-slate-900">COA Practical Book</h3>
+                    <p className="mt-0.5 text-[11px] text-slate-600">
+                      All 38 Practical Exercises &amp; DoTE Model Forms PDF.
+                    </p>
+                  </div>
+                </div>
+                <span className="shrink-0 rounded-lg bg-indigo-100 px-2.5 py-1 text-sm font-extrabold text-[#05166E]">
+                  ₹99
+                </span>
+              </div>
+
+              <button
+                type="button"
+                disabled={paymentBusyKey !== null}
+                onClick={() => onBuyModule('practical')}
+                className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#05166E] py-2.5 text-xs font-extrabold text-white active:opacity-90 disabled:opacity-60"
+              >
+                {paymentBusyKey === 'practical' ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <ShieldCheck className="h-3.5 w-3.5 text-amber-300" />
+                )}
+                {paymentBusyKey === 'practical'
+                  ? 'Opening PhonePe...'
+                  : 'Buy Practical Book — ₹99'}
+              </button>
+            </div>
+          )}
+
+          {/* 4. ₹49 Quiz Pack Only */}
           {!mods.quiz && (
             <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
               <div className="flex items-start justify-between gap-2.5">
@@ -262,48 +367,10 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                 type="button"
                 disabled={paymentBusyKey !== null}
                 onClick={() => onBuyModule('quiz')}
-                className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-slate-900 py-2.5 text-xs font-extrabold text-white active:bg-slate-800 disabled:opacity-60"
+                className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 py-2.5 text-xs font-extrabold text-white active:bg-slate-800 disabled:opacity-60"
               >
                 {paymentBusyKey === 'quiz' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
                 {paymentBusyKey === 'quiz' ? 'Opening PhonePe...' : 'Buy Quizzes Only — ₹49'}
-              </button>
-            </div>
-          )}
-
-          {/* 3. COA Practical Book (₹99) */}
-          {!mods.practical && (
-            <div className="rounded-2xl border border-indigo-200 bg-white p-4 shadow-xs">
-              <div className="flex items-start justify-between gap-2.5">
-                <div className="flex items-start gap-2.5">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#05166E] to-indigo-700 text-white">
-                    <FileText className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-extrabold text-slate-900">COA Practical Book</h3>
-                    <p className="mt-0.5 text-[11px] text-slate-600">
-                      All 38 Practical Exercises &amp; DoTE Model Forms PDF.
-                    </p>
-                  </div>
-                </div>
-                <span className="shrink-0 rounded-lg bg-indigo-100 px-2.5 py-1 text-sm font-extrabold text-[#05166E]">
-                  ₹99
-                </span>
-              </div>
-
-              <button
-                type="button"
-                disabled={paymentBusyKey !== null}
-                onClick={() => onBuyModule('practical')}
-                className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#05166E] py-2.5 text-xs font-extrabold text-white active:opacity-90 disabled:opacity-60"
-              >
-                {paymentBusyKey === 'practical' ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <ShieldCheck className="h-3.5 w-3.5 text-amber-300" />
-                )}
-                {paymentBusyKey === 'practical'
-                  ? 'Opening PhonePe...'
-                  : 'Buy Practical Book — ₹99'}
               </button>
             </div>
           )}
