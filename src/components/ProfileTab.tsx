@@ -11,11 +11,9 @@ import {
   LogOut,
   Mail,
   MapPin,
-  Moon,
   Phone,
   Shield,
   ShieldCheck,
-  Sun,
   Trash2,
   User,
   X,
@@ -217,7 +215,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
             </p>
 
             {error && (
-              <div className="mt-4 w-full rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-left text-xs font-semibold text-rose-800">
+              <div className="mt-4 w-full overflow-hidden break-words rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-left text-xs font-semibold text-rose-800">
                 {error}
               </div>
             )}
@@ -336,7 +334,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
           </div>
         )}
 
-        {/* Daily Study Reminder Controls (strict once-a-day, user controlled) */}
+        {/* Automatic Twice-Daily Study Reminder (Morning 8 AM & Evening 7 PM) */}
         {(() => {
           const pref: NotificationPreference = progress.notificationPref ?? {
             enabled: true,
@@ -357,11 +355,11 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                   </div>
                   <div className="min-w-0">
                     <div className="text-xs font-extrabold text-slate-900">
-                      Daily Study Reminder
+                      Daily Study Reminders
                     </div>
                     <div className="text-[10.5px] font-medium text-slate-500">
                       {pref.enabled
-                        ? `Once a day at ${pref.slot === 'morning' ? '8:00 AM' : '7:00 PM'}`
+                        ? 'Morning 8:00 AM & Evening 7:00 PM daily'
                         : 'Reminders paused'}
                     </div>
                   </div>
@@ -370,7 +368,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                   type="button"
                   role="switch"
                   aria-checked={pref.enabled}
-                  aria-label="Toggle daily study reminder"
+                  aria-label="Toggle daily study reminders"
                   onClick={() =>
                     onUpdateNotificationPref({ ...pref, enabled: !pref.enabled })
                   }
@@ -385,33 +383,6 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                   />
                 </button>
               </div>
-
-              {pref.enabled && (
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onUpdateNotificationPref({ ...pref, slot: 'morning' })}
-                    className={`flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-bold transition-all ${
-                      pref.slot === 'morning'
-                        ? 'border-[#05166E] bg-indigo-50 text-[#05166E]'
-                        : 'border-slate-200 bg-slate-50 text-slate-600'
-                    }`}
-                  >
-                    <Sun className="h-3.5 w-3.5 text-amber-500" /> Morning 8 AM
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onUpdateNotificationPref({ ...pref, slot: 'evening' })}
-                    className={`flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-bold transition-all ${
-                      pref.slot === 'evening'
-                        ? 'border-[#05166E] bg-indigo-50 text-[#05166E]'
-                        : 'border-slate-200 bg-slate-50 text-slate-600'
-                    }`}
-                  >
-                    <Moon className="h-3.5 w-3.5 text-indigo-600" /> Evening 7 PM
-                  </button>
-                </div>
-              )}
             </div>
           );
         })()}

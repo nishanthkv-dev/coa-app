@@ -1,18 +1,27 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   BookMarked,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
+  ChevronUp,
   Clock,
   Flame,
+  Target,
   TrendingDown,
   TrendingUp,
   Trophy,
   XCircle,
 } from 'lucide-react';
-import { UNIT_SHORT_NAMES, type BankManifest, type StoredProgress } from '../types/coa';
+import {
+  UNIT_SHORT_NAMES,
+  type BankManifest,
+  type QuestionItem,
+  type StoredProgress,
+} from '../types/coa';
 import { formatStudyTime, getUnitInsights } from '../lib/storage';
+import { resolveQuestionsMap } from '../lib/bankLoader';
 import { THEORY_NOTES } from '../data/theoryNotes';
 
 interface PerformanceTabProps {
@@ -50,13 +59,67 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
     totalMaxAttempted > 0 ? Math.round((totalBestMarks / totalMaxAttempted) * 100) : 0;
 
   const insights = getUnitInsights(progress);
-  const mistakeList = Object.values(progress.mistakes).sort(
-    (a, b) => b.wrongCount - a.wrongCount,
+  const mistakeList = useMemo(
+    () => Object.values(progress.mistakes).sort((a, b) => b.wrongCount - a.wrongCount),
+    [progress.mistakes],
   );
+  const [mistakeMap, setMistakeMap] = useState<Record<string, QuestionItem>>({});
+  const [expandedMistakeId, setExpandedMistakeId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const ids = mistakeList.slice(0, 20).map((m) => m.questionId);
+    if (!ids.length) {
+      setMistakeMap({});
+      return;
+    }
+    resolveQuestionsMap(manifest, ids)
+      .then((res) => {
+        if (active) setMistakeMap(res);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [manifest, mistakeList]);
+
   const revisedCount = THEORY_NOTES.filter((n) =>
     (progress.completedTheorySubtopics || []).includes(n.id),
   ).length;
   const revisedPct = Math.round((revisedCount / THEORY_NOTES.length) * 100);
+
+  const getFriendlyUnitLabel = (unitKey: string) => {
+    const num = parseInt(unitKey.replace(/\D/g, ''), 10);
+    if (num >= 1 && num <= 7) {
+      return `Unit ${num}: ${UNIT_SHORT_NAMES[num]}`;
+    }
+    return 'General COA';
+  };
+
+  const getReadableQuestionText = (q?: QuestionItem) => {
+    if (!q) return 'Tap Retry Wrong Questions below to review this item.';
+    if (q.question_type === 'match' && q.match_pair) {
+      return `Match: ${q.match_pair.left} → ${q.match_pair.right_text}`;
+    }
+    if (q.question_type === 'two_statement' && q.statements) {
+      return `${q.question_text} (I: ${q.statements.I})`;
+    }
+    return q.question_text;
+  };
+
+  const getReadableAnswer = (q?: QuestionItem) => {
+    if (!q) return '';
+    if (q.question_type === 'match' && q.match_pair) {
+      return q.match_pair.right_text;
+    }
+    if (q.question_type === 'true_false') {
+      return String(q.correct_answer).toUpperCase() === 'TRUE' ? 'True' : 'False';
+    }
+    if (q.options && q.options[q.correct_answer]) {
+      return `${q.correct_answer}. ${q.options[q.correct_answer]}`;
+    }
+    return String(q.correct_answer);
+  };
 
   return (
     <div className="space-y-4 px-4 pb-6 pt-4">
@@ -156,31 +219,56 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
 
         {insights.strongest && insights.weakest ? (
           <>
-            <div className="mt-3 grid grid-cols-2 gap-2.5">
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-                <div className="flex items-center gap-1 text-[10px] font-bold uppercase text-emerald-700">
-                  <TrendingUp className="h-3.5 w-3.5" /> Strongest
+            {insights.list.length >= 2 ? (
+              <div className="mt-3 grid grid-cols-2 gap-2.5">
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+                  <div className="flex items-center gap-1 text-[10px] font-bold uppercase text-emerald-700">
+                    <TrendingUp className="h-3.5 w-3.5" /> Strongest
+                  </div>
+                  <div className="mt-1 truncate text-xs font-extrabold text-emerald-950">
+                    {insights.strongest.unit}: {UNIT_SHORT_NAMES[parseInt(insights.strongest.unit.slice(1), 10)]}
+                  </div>
+                  <div className="tabular-nums text-sm font-extrabold text-emerald-700">
+                    {insights.strongest.pct}%
+                  </div>
                 </div>
-                <div className="mt-1 truncate text-xs font-extrabold text-emerald-950">
-                  {insights.strongest.unit}: {UNIT_SHORT_NAMES[parseInt(insights.strongest.unit.slice(1), 10)]}
-                </div>
-                <div className="text-sm font-extrabold text-emerald-700">
-                  {insights.strongest.pct}%
-                </div>
-              </div>
 
-              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
-                <div className="flex items-center gap-1 text-[10px] font-bold uppercase text-amber-700">
-                  <TrendingDown className="h-3.5 w-3.5" /> Weakest
-                </div>
-                <div className="mt-1 truncate text-xs font-extrabold text-amber-950">
-                  {insights.weakest.unit}: {UNIT_SHORT_NAMES[parseInt(insights.weakest.unit.slice(1), 10)]}
-                </div>
-                <div className="text-sm font-extrabold text-amber-700">
-                  {insights.weakest.pct}%
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
+                  <div className="flex items-center gap-1 text-[10px] font-bold uppercase text-amber-700">
+                    <TrendingDown className="h-3.5 w-3.5" /> Weakest
+                  </div>
+                  <div className="mt-1 truncate text-xs font-extrabold text-amber-950">
+                    {insights.weakest.unit}: {UNIT_SHORT_NAMES[parseInt(insights.weakest.unit.slice(1), 10)]}
+                  </div>
+                  <div className="tabular-nums text-sm font-extrabold text-amber-700">
+                    {insights.weakest.pct}%
+                  </div>
                 </div>
               </div>
-            </div>
+            ) : (
+              <div className="mt-3 grid grid-cols-2 gap-2.5">
+                <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-3">
+                  <div className="flex items-center gap-1 text-[10px] font-bold uppercase text-[#05166E]">
+                    <Target className="h-3.5 w-3.5" /> Current Focus
+                  </div>
+                  <div className="mt-1 truncate text-xs font-extrabold text-slate-900">
+                    {insights.weakest.unit}: {UNIT_SHORT_NAMES[parseInt(insights.weakest.unit.slice(1), 10)]}
+                  </div>
+                  <div className="tabular-nums text-sm font-extrabold text-[#05166E]">
+                    {insights.weakest.pct}%
+                  </div>
+                </div>
+
+                <div className="flex flex-col justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3">
+                  <div className="text-[10px] font-bold uppercase text-slate-400">
+                    Compare Units
+                  </div>
+                  <div className="mt-1 text-[11px] font-semibold leading-snug text-slate-600">
+                    Attempt another unit to compare
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="mt-4 space-y-2.5">
               {[1, 2, 3, 4, 5, 6, 7].map((num) => {
@@ -246,16 +334,64 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
           </p>
         ) : (
           <>
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
-              {mistakeList.slice(0, 12).map((m) => (
-                <span
-                  key={m.questionId}
-                  className="rounded-lg bg-rose-50 px-2 py-1 text-[10px] font-bold text-rose-800 ring-1 ring-rose-200"
-                >
-                  {m.questionId} · {m.wrongCount}×
-                </span>
-              ))}
+            <div className="mt-3 space-y-2.5">
+              {mistakeList.slice(0, 8).map((m) => {
+                const q = mistakeMap[m.questionId];
+                const isExpanded = expandedMistakeId === m.questionId;
+                return (
+                  <button
+                    key={m.questionId}
+                    type="button"
+                    onClick={() =>
+                      setExpandedMistakeId(isExpanded ? null : m.questionId)
+                    }
+                    className="w-full rounded-xl border border-rose-100 bg-rose-50/40 p-3 text-left transition-colors active:bg-rose-50"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate rounded-md bg-white px-2 py-0.5 text-[10px] font-bold text-[#05166E] ring-1 ring-slate-200">
+                        {getFriendlyUnitLabel(q?.unit || m.unit)}
+                      </span>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-extrabold text-rose-700">
+                          Missed {m.wrongCount}×
+                        </span>
+                        {isExpanded ? (
+                          <ChevronUp className="h-3.5 w-3.5 text-slate-400" />
+                        ) : (
+                          <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                        )}
+                      </div>
+                    </div>
+
+                    <p
+                      className={`mt-2 text-xs font-semibold leading-relaxed text-slate-800 ${
+                        isExpanded ? '' : 'line-clamp-2'
+                      }`}
+                    >
+                      {getReadableQuestionText(q)}
+                    </p>
+
+                    {isExpanded && q && (
+                      <div className="mt-2.5 space-y-1.5 rounded-lg border border-emerald-200 bg-emerald-50/80 p-2.5">
+                        <div className="text-[11px] font-extrabold text-emerald-900">
+                          Correct Answer: {getReadableAnswer(q)}
+                        </div>
+                        {q.explanation && (
+                          <p className="text-[11px] leading-relaxed text-slate-700">
+                            {q.explanation}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
             </div>
+            {mistakeList.length > 8 && (
+              <p className="mt-2 text-center text-[11px] font-medium text-slate-500">
+                Showing top 8 of {mistakeList.length} missed questions
+              </p>
+            )}
             <button
               type="button"
               onClick={onRetryMistakes}

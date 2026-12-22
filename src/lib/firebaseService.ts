@@ -69,16 +69,12 @@ export async function signInWithGoogleCoa(): Promise<StudentProfile> {
     } catch (nativeErr) {
       const errObj = nativeErr as { message?: string; code?: string | number };
       const rawMsg = String(errObj?.message ?? errObj?.code ?? 'Unknown native error');
-      const codeStr = errObj?.code !== undefined ? ` [code: ${String(errObj.code)}]` : '';
       if (/cancel|12501/i.test(rawMsg)) {
-        throw new Error(`Google Sign-In was cancelled.${codeStr}`);
+        throw new Error('Google Sign-In was cancelled.');
       }
-      if (/reauth|\[16\]|10|developer|12500|sha|google-services|default_web_client_id|CREDENTIAL_NOT_AVAILABLE/i.test(rawMsg)) {
-        throw new Error(
-          `Google Sign-In setup needed${codeStr}: ${rawMsg}. Add debug SHA-1 (B1:44:84:40:63:63:73:BB:7C:9B:11:4B:A0:2D:13:E2:30:C4:73:3D) & google-services.json in Firebase Console for com.typingthalaiva.coaprep.`,
-        );
-      }
-      throw new Error(`Google Sign-In failed${codeStr}: ${rawMsg}`);
+      throw new Error(
+        'Could not complete Google Sign-In. Please check your internet connection and try again.',
+      );
     }
 
     if (!nativeRes?.user?.uid) {

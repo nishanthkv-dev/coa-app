@@ -57,6 +57,33 @@ export async function loadQuestionsByIds(
   return found.filter((q) => q.question_type !== 'match').slice(0, 25);
 }
 
+export async function resolveQuestionsMap(
+  manifest: BankManifest,
+  ids: string[],
+): Promise<Record<string, QuestionItem>> {
+  const map: Record<string, QuestionItem> = {};
+  if (!ids.length) return map;
+  const wanted = new Set(ids);
+  const paths = new Set<string>();
+  for (const mod of [
+    manifest.modules.units,
+    manifest.modules.pyq,
+    manifest.modules.govt_model,
+    manifest.modules.model_tests,
+  ]) {
+    mod.forEach((e) => paths.add(e.json_path));
+  }
+  for (const p of paths) {
+    const list = await loadFile(p);
+    for (const q of list) {
+      if (wanted.has(q.id) && !map[q.id]) {
+        map[q.id] = q;
+      }
+    }
+  }
+  return map;
+}
+
 export function findQuizEntry(manifest: BankManifest, quizId: string): QuizEntry | undefined {
   return [
     ...manifest.modules.units,

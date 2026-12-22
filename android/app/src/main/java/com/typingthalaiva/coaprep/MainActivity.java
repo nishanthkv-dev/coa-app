@@ -34,6 +34,9 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Switch away from AppTheme.NoActionBarLaunch before super.onCreate() so Android
+        // text-selection popups/handles never inherit @drawable/splash.
+        setTheme(R.style.AppTheme_NoActionBar);
         // Initialize FirebaseApp BEFORE super.onCreate() so FirebaseAuthenticationPlugin.load()
         // never throws IllegalStateException (which otherwise causes UNIMPLEMENTED on Android).
         ensureFirebaseInitialized();

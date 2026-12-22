@@ -1,12 +1,14 @@
 /**
- * Smart Once-a-Day Duolingo-Style Local Notification Service for COA Exam DoTE Prep.
+ * Smart Twice-Daily Duolingo-Style Local Notification Service for COA Exam DoTE Prep.
  *
  * Strict Play-Store-friendly behavior:
- * - At most 1 notification per calendar day (default 7:00 PM; toggle + Morning 8 AM / Evening 7 PM in Profile).
- * - Fixed ID range (91001..91007): cancels previous scheduled IDs before rescheduling so duplicates NEVER fire.
+ * - Automatically schedules 2 reminders per calendar day for the next 7 days (14 slots):
+ *   1 Morning (8:00 AM) + 1 Evening (7:00 PM). No manual time chooser needed.
+ * - Fixed ID range (91001..91014): cancels previous scheduled IDs (91000..91099) before
+ *   rescheduling so duplicates NEVER fire.
  * - Personalized with student's first name (or "Champ"), streak, revised count (X/31), next subtopic, & weakest unit:
  *   - Unpaid students -> playful everyday-value nudges (Chicken Biryani ₹199, Cafe Snack ₹99, 2 Teas ₹49), taps open `Courses`.
- *   - Paid students   -> Duolingo-style 7-day habit escalation, taps open `Home` / `Quizzes`.
+ *   - Paid students   -> Duolingo-style habit escalation, taps open `Home` / `Quizzes`.
  * - Instant auto-reschedule on name change, quiz/theory completion, or purchase!
  * - Safe no-op on web browsers and when permission is denied.
  */
@@ -17,7 +19,7 @@ import { THEORY_NOTES } from '../data/theoryNotes';
 import { getUnitInsights } from './storage';
 
 export const COA_NOTIFICATION_CHANNEL_ID = 'coa_daily_study';
-const DAILY_NOTIFICATION_IDS = [91001, 91002, 91003, 91004, 91005, 91006, 91007];
+const DAILY_NOTIFICATION_IDS = Array.from({ length: 14 }, (_, i) => 91001 + i);
 const PERM_REQUESTED_KEY = 'coa_notif_perm_prompted_v1';
 
 export interface NotificationTemplate {
@@ -130,17 +132,13 @@ export function buildDailyStudyMessages(progress: StoredProgress): NotificationT
   ];
 }
 
-function getSlotHour(slot: NotificationPreference['slot']): { hour: number; minute: number } {
-  return slot === 'morning' ? { hour: 8, minute: 0 } : { hour: 19, minute: 0 };
-}
-
 async function ensureChannel(): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   try {
     await LocalNotifications.createChannel({
       id: COA_NOTIFICATION_CHANNEL_ID,
       name: 'Daily COA Study Reminders',
-      description: 'Once-a-day Duolingo-style reminders for TN DoTE COA revision, quizzes, and course updates.',
+      description: 'Twice-daily Duolingo-style reminders for TN DoTE COA revision, quizzes, and course updates.',
       importance: 3,
       visibility: 1,
       lights: true,
@@ -207,7 +205,7 @@ export async function requestNotificationPermissionIfNeeded(forcePrompt = false)
 }
 
 /**
- * Schedules EXACTLY 1 notification per calendar day for the next 7 days.
+ * Schedules EXACTLY 2 notifications per calendar day (8:00 AM & 7:00 PM) for the next 7 days (14 slots).
  * Automatically switches between playful Buy Course nudges and Duolingo-style Study Coach reminders.
  */
 export async function syncDailyStudyNotification(
@@ -250,20 +248,32 @@ export async function syncDailyStudyNotification(
       ? buildBuyCourseMessages(progress)
       : buildDailyStudyMessages(progress);
 
-  const { hour, minute } = getSlotHour(pref.slot);
   const now = new Date();
-  const base = new Date(now);
-  base.setHours(hour, minute, 0, 0);
+  const minTime = now.getTime() + 120_000;
+  const scheduledTimes: Date[] = [];
 
-  const startDayOffset = base.getTime() <= now.getTime() + 120_000 ? 1 : 0;
+  for (let day = 0; scheduledTimes.length < DAILY_NOTIFICATION_IDS.length && day < 10; day++) {
+    const morning = new Date(now);
+    morning.setDate(now.getDate() + day);
+    morning.setHours(8, 0, 0, 0);
+    if (morning.getTime() > minTime && scheduledTimes.length < DAILY_NOTIFICATION_IDS.length) {
+      scheduledTimes.push(morning);
+    }
 
-  const notifications = DAILY_NOTIFICATION_IDS.map((id, idx) => {
-    const at = new Date(base);
-    at.setDate(base.getDate() + startDayOffset + idx);
-    // For paid users, cycle deterministically Day 1 -> Day 7 from idx so habit escalates cleanly
-    const tpl = mode === 'study_reminder'
-      ? pool[idx % pool.length]
-      : pool[(now.getDate() + idx) % pool.length];
+    const evening = new Date(now);
+    evening.setDate(now.getDate() + day);
+    evening.setHours(19, 0, 0, 0);
+    if (evening.getTime() > minTime && scheduledTimes.length < DAILY_NOTIFICATION_IDS.length) {
+      scheduledTimes.push(evening);
+    }
+  }
+
+  const notifications = scheduledTimes.map((at, idx) => {
+    const id = DAILY_NOTIFICATION_IDS[idx];
+    const tpl =
+      mode === 'study_reminder'
+        ? pool[idx % pool.length]
+        : pool[(now.getDate() + idx) % pool.length];
     return {
       id,
       title: tpl.title,
