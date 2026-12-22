@@ -26,7 +26,8 @@ import {
 } from '../types/coa';
 import { THEORY_NOTES, THEORY_NOTES_BY_ID } from '../data/theoryNotes';
 import { COA_TRUST_LINE, FREE_THEORY_IDS, isTheoryUnlocked } from '../lib/phonepeService';
-import { buildVisualTheoryData } from '../lib/theoryVisuals';
+import { buildVisualTheoryData, getSubtopicShortTitle } from '../lib/theoryVisuals';
+import { TheoryVisualDiagrams } from './TheoryVisualDiagrams';
 import { PaywallCard } from './PaywallCard';
 
 interface TheoryNotesTabProps {
@@ -258,11 +259,16 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
               <Sparkles className="h-3.5 w-3.5 text-amber-500" /> The Big Idea
             </div>
             <p className={`mt-1 font-semibold text-slate-800 ${bodySizeClass}`}>
-              {visual.concepts[0]?.body || note.title}
+              {visual.concepts[0]?.body ||
+                visual.concepts[0]?.subItems?.[0] ||
+                note.title}
             </p>
           </div>
 
-          {/* 2. Key Concept Cards (Flashcard Style — 1 Idea per Card) */}
+          {/* 1c. Illustrated Visual Diagram / Concept Map (100% Offline SVG) */}
+          <TheoryVisualDiagrams subtopicId={note.id} />
+
+          {/* 2. Key Concept Cards (One-by-One Stacked Flashcards — Zero "•" Paragraphs) */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between px-1">
               <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
@@ -284,9 +290,25 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                     <h3 className="text-[14px] font-black leading-snug text-slate-900">
                       {card.term}
                     </h3>
-                    <p className={`mt-1 text-slate-700 ${bodySizeClass}`}>
-                      {card.body}
-                    </p>
+                    {card.subItems && card.subItems.length > 0 ? (
+                      <div className="mt-2 space-y-1.5">
+                        {card.subItems.map((sub, sIdx) => (
+                          <div
+                            key={sIdx}
+                            className={`flex items-start gap-2 rounded-xl bg-slate-50 px-2.5 py-2 ring-1 ring-slate-200/70 ${bodySizeClass} text-slate-800`}
+                          >
+                            <span className="tabular-nums mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-indigo-100 text-[9.5px] font-black text-[#05166E]">
+                              {sIdx + 1}
+                            </span>
+                            <span className="font-medium leading-snug">{sub}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className={`mt-1 text-slate-700 ${bodySizeClass}`}>
+                        {card.body}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -740,8 +762,8 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                                 </span>
                               )}
                             </div>
-                            <div className="mt-0.5 truncate text-xs font-bold text-slate-900">
-                              {note.title}
+                            <div className="mt-0.5 text-[13px] font-bold leading-snug text-slate-900">
+                              {getSubtopicShortTitle(note.id, note.title)}
                             </div>
                             {!unlocked && (
                               <div className="mt-0.5 text-[10px] font-semibold text-amber-700">

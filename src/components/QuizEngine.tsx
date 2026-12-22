@@ -13,6 +13,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { QuestionItem, QuizAttempt, QuizEntry } from '../types/coa';
+import { getSubtopicShortTitle } from '../lib/theoryVisuals';
 import { MatchBlockCard } from './MatchBlockCard';
 
 interface QuizEngineProps {
@@ -498,7 +499,9 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
           </button>
 
           <div className="min-w-0 flex-1 text-center">
-            <div className="truncate text-xs font-extrabold">{entry.title}</div>
+            <div className="truncate text-xs font-extrabold">
+              {getSubtopicShortTitle(entry.quiz_id, entry.title)}
+            </div>
             <div className="text-[10px] font-medium text-blue-200">
               {answeredCount}/{questions.length} answered • Submit to view answers
             </div>
@@ -590,7 +593,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
         </div>
 
         {singleQ && (
-          <div className="flex flex-1 flex-col justify-between gap-5">
+          <div className="space-y-5 pb-2">
             <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm sm:p-6">
               <p className="text-[clamp(1.125rem,4.5vw,1.3rem)] font-extrabold leading-relaxed text-slate-900">
                 {singleQ.question_text}
@@ -615,7 +618,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
             </div>
 
             {singleQ.question_type === 'true_false' && (
-              <div className="mt-auto grid grid-cols-2 gap-3.5 pb-1">
+              <div className="grid grid-cols-2 gap-3.5">
                 {(['true', 'false'] as const).map((val) => {
                   const selected = answers[singleQ.id] === val;
                   return (
@@ -638,7 +641,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
 
             {(singleQ.question_type === 'mcq' || singleQ.question_type === 'two_statement') &&
               singleQ.options && (
-                <div className="mt-auto space-y-3 pb-1">
+                <div className="space-y-3">
                   {Object.entries(singleQ.options).map(([key, label]) => {
                     const selected = answers[singleQ.id] === key;
                     return (

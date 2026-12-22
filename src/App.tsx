@@ -623,18 +623,18 @@ export const App: React.FC = () => {
         {manifest && !activeQuiz && (
           <>
             {showBrandHeader && (
-              <header className="flex shrink-0 items-center justify-between border-b border-blue-950/30 bg-[#05166E] px-4 py-2.5 text-white shadow-sm">
-                <div className="flex min-w-0 items-center gap-2.5">
+              <header className="flex shrink-0 items-center justify-between gap-2.5 border-b border-blue-950/30 bg-[#05166E] px-4 py-3 text-white shadow-md">
+                <div className="flex min-w-0 items-center gap-3">
                   <img
                     src="./brand/typing-thalaiva-logo.png"
                     alt="Typing Thalaiva"
-                    className="h-9 w-9 shrink-0 object-contain"
+                    className="h-10 w-10 shrink-0 object-contain drop-shadow-sm"
                   />
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-extrabold leading-tight tracking-tight">
+                    <div className="truncate text-[18.5px] font-black leading-tight tracking-tight">
                       COA Exam DoTE Prep
                     </div>
-                    <div className="truncate text-[10px] font-medium text-blue-200">
+                    <div className="truncate text-[11.5px] font-medium text-blue-100/95">
                       Typing Thalaiva • Powered by KVN Techno Labs
                     </div>
                   </div>
@@ -643,10 +643,10 @@ export const App: React.FC = () => {
                   type="button"
                   onClick={() => navigateTab('profile')}
                   aria-label="Open Student Profile"
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 transition-all active:scale-95 ${
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 transition-all active:scale-95 ${
                     activeTab === 'profile'
                       ? 'border-amber-300 bg-white/25'
-                      : 'border-white/30 bg-white/15'
+                      : 'border-white/35 bg-white/15'
                   }`}
                 >
                   {progress.profile?.photoUrl ? (
@@ -656,7 +656,7 @@ export const App: React.FC = () => {
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <UserCircle2 className="h-5 w-5 text-white" />
+                    <UserCircle2 className="h-6 w-6 text-white" />
                   )}
                 </button>
               </header>

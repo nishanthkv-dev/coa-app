@@ -8,7 +8,46 @@ import type { TheorySubtopicNote } from '../data/theoryNotes';
 export interface ConceptCard {
   term: string;
   body: string;
+  subItems?: string[];
   hook?: string;
+}
+
+export const SUBTOPIC_SHORT_TITLES: Record<string, string> = {
+  'U1-ST1': 'Computer Basics & 5 Generations',
+  'U1-ST2': 'Memory Units, RAM & Storage',
+  'U1-ST3': 'CPU & System Components',
+  'U1-ST4': 'I/O Devices, Ports & Setup',
+  'U2-ST1': 'OS Definition, Functions & Types',
+  'U2-ST2': 'Windows Boot, Desktop & Admin',
+  'U2-ST3': 'Window Parts & Accessories',
+  'U2-ST4': 'Linux Features & Architecture',
+  'U2-ST5': '23 Syllabus Linux Commands',
+  'U3-ST1': 'Documents, Editing & Shortcuts',
+  'U3-ST2': 'Text, Paragraph & Page Format',
+  'U3-ST3': 'Tables, Graphics & TOC',
+  'U3-ST4': 'Mail Merge, Envelopes & Labels',
+  'U3-ST5': 'Track Changes & Open-Source',
+  'U4-ST1': 'Excel Basics & Cell Handling',
+  'U4-ST2': 'Formulas, References & Errors',
+  'U4-ST3': 'Built-in Functions & Dates',
+  'U4-ST4': 'Charts, Sort & Validation',
+  'U4-ST5': 'Pivot, Protect & Calc',
+  'U5-ST1': 'Slide Basics & Slide Master',
+  'U5-ST2': 'Draw/Ink, SmartArt & Media',
+  'U5-ST3': 'Transitions, Animation & Show',
+  'U5-ST4': 'Package, Print & Impress',
+  'U6-ST1': 'e-Office Intro, Inbox & Roles',
+  'U6-ST2': 'Receipts, Files & Noting',
+  'U6-ST3': 'Draft, e-Sign & Dispatch',
+  'U6-ST4': 'Link, Park, Close & Search',
+  'U7-ST1': 'Internet, HTTPS & Browsers',
+  'U7-ST2': 'Email, CC/BCC & Netiquette',
+  'U7-ST3': 'Google Docs & Office Gadgets',
+  'U7-ST4': 'Web Crawlers & Basic HTML',
+};
+
+export function getSubtopicShortTitle(id: string, fallback: string): string {
+  return SUBTOPIC_SHORT_TITLES[id] || fallback;
 }
 
 export interface KeycapShortcut {
@@ -150,18 +189,35 @@ function parseConceptCards(note: TheorySubtopicNote): ConceptCard[] {
   note.keyPoints.forEach((raw, idx) => {
     const cleaned = cleanBackticks(raw);
     const colonIdx = cleaned.indexOf(':');
+    let term = '';
+    let body = cleaned;
+
     if (colonIdx > 1 && colonIdx <= 44) {
-      cards.push({
-        term: cleaned.slice(0, colonIdx).trim(),
-        body: cleaned.slice(colonIdx + 1).trim(),
-        hook: idx === 0 ? hook : undefined,
-      });
+      term = cleaned.slice(0, colonIdx).trim();
+      body = cleaned.slice(colonIdx + 1).trim();
     } else {
       const words = cleaned.split(' ');
       const shortTerm = words.slice(0, 3).join(' ').replace(/[.,;]+$/, '');
+      term = shortTerm.length > 2 ? shortTerm : `Key Idea ${idx + 1}`;
+    }
+
+    // Automatically split any "•"-separated multi-item concept into stacked one-by-one items
+    const bulletParts = body
+      .split(/\s*•\s*/)
+      .map((s) => s.trim().replace(/\.$/, ''))
+      .filter((s) => s.length > 1);
+
+    if (bulletParts.length >= 2) {
       cards.push({
-        term: shortTerm.length > 2 ? shortTerm : `Key Idea ${idx + 1}`,
-        body: cleaned,
+        term,
+        body: '',
+        subItems: bulletParts,
+        hook: idx === 0 ? hook : undefined,
+      });
+    } else {
+      cards.push({
+        term,
+        body,
         hook: idx === 0 ? hook : undefined,
       });
     }
