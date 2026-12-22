@@ -293,7 +293,7 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
           </button>
           <div className="min-w-0">
             <div className="truncate text-[11px] font-extrabold leading-tight">{title}</div>
-            <div className="text-[10px] text-blue-200">
+            <div className="text-[11.5px] text-blue-200">
               {numPages > 0 ? `p. ${currentPage} / ${numPages}` : 'Reader'}
             </div>
           </div>
@@ -312,7 +312,7 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
             type="button"
             onClick={() => setZoom(1.0)}
             title="Reset to Fit"
-            className="rounded-lg bg-white/15 px-2 py-1 text-[10px] font-extrabold text-white active:bg-white/25"
+            className="rounded-lg bg-white/15 px-2 py-1 text-[11.5px] font-extrabold text-white active:bg-white/25"
           >
             {zoom === 1 ? 'Fit' : `${Math.round(zoom * 100)}%`}
           </button>
@@ -363,7 +363,7 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
             </div>
             <h2 className="mt-3 text-base font-bold">{title} Unavailable</h2>
             <p className="mt-1.5 text-xs text-slate-500">
-              Expected file: <code className="text-[10px]">{dropPathHint}</code>
+              Expected file: <code className="text-[11.5px]">{dropPathHint}</code>
             </p>
           </div>
         )}
@@ -418,7 +418,7 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
             type="button"
             onClick={() => setZoom(1.0)}
             title="Reset zoom to Fit"
-            className="tabular-nums tap-press rounded-full bg-white/15 px-2.5 py-1 text-[10.5px] font-extrabold text-amber-200"
+            className="tabular-nums tap-press rounded-full bg-white/15 px-2.5 py-1 text-[11.5px] font-extrabold text-amber-200"
           >
             {zoom === 1 ? 'Fit' : `${Math.round(zoom * 100)}%`}
           </button>
@@ -434,7 +434,7 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
-            className="tabular-nums tap-press rounded-full px-2.5 py-1 text-[10.5px] font-extrabold text-white"
+            className="tabular-nums tap-press rounded-full px-2.5 py-1 text-[11.5px] font-extrabold text-white"
           >
             {currentPage}/{numPages}
           </button>
@@ -450,7 +450,7 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
                 <h3 className="text-sm font-bold">
                   {kind === 'practical' ? 'Practical Exercises' : 'Theory Chapters'}
                 </h3>
-                <p className="text-[10px] text-slate-500">Tap any section to jump</p>
+                <p className="text-[11.5px] text-slate-500">Tap any section to jump</p>
               </div>
               <button
                 type="button"
@@ -473,7 +473,7 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
                   }`}
                 >
                   <span className="min-w-0 truncate">{u.label}</span>
-                  <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
+                  <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[11.5px] text-slate-600">
                     p. {u.page}
                   </span>
                 </button>

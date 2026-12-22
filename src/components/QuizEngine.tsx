@@ -440,15 +440,15 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <span className="text-[10px] font-bold uppercase text-slate-500">
+                  <span className="text-[11.5px] font-bold uppercase text-slate-500">
                     Q{idx + 1} • {SECTION_LABELS[q.question_type]} • {q.marks}M
                   </span>
                   {isCorrect ? (
-                    <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                    <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-100 px-2 py-0.5 text-[11.5px] font-bold text-emerald-800">
                       <CheckCircle2 className="h-3.5 w-3.5" /> +{q.marks}
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-0.5 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-800">
+                    <span className="inline-flex items-center gap-0.5 rounded-full bg-rose-100 px-2 py-0.5 text-[11.5px] font-bold text-rose-800">
                       <XCircle className="h-3.5 w-3.5" /> Wrong
                     </span>
                   )}
@@ -502,7 +502,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
             <div className="truncate text-xs font-extrabold">
               {getSubtopicShortTitle(entry.quiz_id, entry.title)}
             </div>
-            <div className="text-[10px] font-medium text-blue-200">
+            <div className="text-[11.5px] font-medium text-blue-200">
               {answeredCount}/{questions.length} answered • Submit to view answers
             </div>
           </div>
@@ -771,7 +771,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="mt-2.5 flex gap-3 text-[10px] font-semibold text-slate-600">
+            <div className="mt-2.5 flex gap-3 text-[11.5px] font-semibold text-slate-600">
               <span className="inline-flex items-center gap-1">
                 <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" /> Answered
               </span>

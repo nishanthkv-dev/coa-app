@@ -42,11 +42,11 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
       <div className="mx-auto w-full max-w-md space-y-2.5">
         <div className="rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-950 p-5 text-white shadow-xl shadow-blue-950/25">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-slate-950">
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[11.5px] font-black uppercase tracking-wider text-slate-950">
               <Crown className="h-3 w-3" />
               {completeInfo.isUpgrade ? 'Smart Upgrade' : 'Best Choice • Complete Pass'}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-300/20 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-200 ring-1 ring-amber-300/40">
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-300/20 px-2.5 py-0.5 text-[11.5px] font-extrabold text-amber-200 ring-1 ring-amber-300/40">
               {completeInfo.isUpgrade ? `Only ₹${completeInfo.price} more` : COA_MODULE_CATALOG.complete_pass.valuePill}
             </span>
           </div>
@@ -117,7 +117,7 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
           )}
 
           {showQuizOnlyOption && (
-            <div className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[10px] text-blue-200/85">
+            <div className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11.5px] text-blue-200/85">
               <span className="inline-flex items-center gap-1">
                 <XCircle className="h-3 w-3" /> ₹49 excludes Theory Notes
               </span>
@@ -138,7 +138,7 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
           )}
         </div>
 
-        <p className="text-center text-[10px] font-semibold text-slate-500">
+        <p className="text-center text-[11.5px] font-semibold text-slate-500">
           {COA_TRUST_LINE}
         </p>
       </div>
@@ -152,7 +152,7 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
     <div className="mx-auto w-full max-w-md space-y-3">
       <div className="rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-[#05166E] to-indigo-950 p-4 text-white shadow-lg">
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[9.5px] font-black uppercase text-slate-950">
+          <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[11.5px] font-black uppercase text-slate-950">
             <Crown className="h-3 w-3" /> {completeInfo.isUpgrade ? 'Smart Upgrade' : '🍗 Less than 1 Biryani'}
           </span>
           <span className="tabular-nums text-base font-black text-amber-300">₹{completeInfo.price}</span>
@@ -177,7 +177,7 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
             <Lock className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <span className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[9.5px] font-extrabold text-amber-900">
+            <span className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[11.5px] font-extrabold text-amber-900">
               {spec.valuePill}
             </span>
             <h2 className="mt-0.5 truncate text-base font-extrabold text-slate-900">{spec.title}</h2>
@@ -215,7 +215,7 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
           {pracBusy ? 'Opening PhonePe...' : `Or Unlock Practical Book Only — ₹${spec.priceInr}`}
         </button>
 
-        <p className="mt-2.5 text-center text-[9.5px] font-medium text-slate-400">
+        <p className="mt-2.5 text-center text-[11.5px] font-medium text-slate-400">
           {COA_TRUST_LINE}
         </p>
       </div>

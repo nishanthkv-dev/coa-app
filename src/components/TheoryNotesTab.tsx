@@ -187,11 +187,11 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
               <button
                 type="button"
                 onClick={onOpenFullPdf}
-                className="tap-press inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10.5px] font-extrabold text-emerald-800 ring-1 ring-emerald-200"
+                className="tap-press inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11.5px] font-extrabold text-emerald-800 ring-1 ring-emerald-200"
               >
                 <FileText className="h-3 w-3 text-emerald-600" />
                 PDF
-                <span className="rounded bg-emerald-600 px-1 py-px text-[8px] font-black text-white">
+                <span className="rounded bg-emerald-600 px-1 py-px text-[11.5px] font-black text-white">
                   FREE
                 </span>
               </button>
@@ -206,25 +206,25 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
         </div>
 
         {/* Scrollable Micro-Learning Feed */}
-        <div className="flex-1 space-y-3.5 px-4 pb-6 pt-3">
+        <div className="flex-1 space-y-3.5 px-4 pb-24 pt-3">
           {/* 1. Topic Hero Header */}
           <div className="rounded-3xl bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-800 p-4 text-white shadow-md">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="rounded-lg bg-white/15 px-2 py-0.5 text-[10px] font-black tracking-wide text-amber-300 ring-1 ring-white/20">
+                <span className="rounded-lg bg-white/15 px-2 py-0.5 text-[11.5px] font-black tracking-wide text-amber-300 ring-1 ring-white/20">
                   {note.id}
                 </span>
-                <span className="rounded-lg bg-white/10 px-2 py-0.5 text-[10px] font-bold text-blue-100">
+                <span className="rounded-lg bg-white/10 px-2 py-0.5 text-[11.5px] font-bold text-blue-100">
                   Unit {note.unit}
                 </span>
                 {isFree && (
-                  <span className="rounded-lg bg-emerald-400 px-2 py-0.5 text-[9.5px] font-black uppercase text-slate-950">
+                  <span className="rounded-lg bg-emerald-400 px-2 py-0.5 text-[11.5px] font-black uppercase text-slate-950">
                     FREE
                   </span>
                 )}
               </div>
 
-              <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-blue-100">
+              <span className="inline-flex items-center gap-1 text-[11.5px] font-bold text-blue-100">
                 <Clock className="h-3 w-3 text-amber-300" /> ~{note.readMinutes} min read
               </span>
             </div>
@@ -233,7 +233,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
               {note.title}
             </h1>
 
-            <div className="mt-3 flex items-center justify-between gap-2 text-[10px] font-bold text-blue-200">
+            <div className="mt-3 flex items-center justify-between gap-2 text-[11.5px] font-bold text-blue-200">
               <span>
                 Topic {noteIdx + 1} of {THEORY_NOTES.length}
               </span>
@@ -255,7 +255,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
 
           {/* 1b. Plain-English "Big Idea" Card */}
           <div className="rounded-2xl border border-indigo-200 bg-indigo-50/75 p-3.5">
-            <div className="flex items-center gap-1.5 text-[10.5px] font-black uppercase tracking-wider text-[#05166E]">
+            <div className="flex items-center gap-1.5 text-[11.5px] font-black uppercase tracking-wider text-[#05166E]">
               <Sparkles className="h-3.5 w-3.5 text-amber-500" /> The Big Idea
             </div>
             <p className={`mt-1 font-semibold text-slate-800 ${bodySizeClass}`}>
@@ -274,7 +274,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
               <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
                 Key Concepts ({visual.concepts.length})
               </h2>
-              <span className="text-[10px] font-bold text-indigo-600">Swipe &amp; scan</span>
+              <span className="text-[11.5px] font-bold text-indigo-600">Swipe &amp; scan</span>
             </div>
 
             {visual.concepts.map((card, i) => (
@@ -297,7 +297,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                             key={sIdx}
                             className={`flex items-start gap-2 rounded-xl bg-slate-50 px-2.5 py-2 ring-1 ring-slate-200/70 ${bodySizeClass} text-slate-800`}
                           >
-                            <span className="tabular-nums mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-indigo-100 text-[9.5px] font-black text-[#05166E]">
+                            <span className="tabular-nums mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-indigo-100 text-[11.5px] font-black text-[#05166E]">
                               {sIdx + 1}
                             </span>
                             <span className="font-medium leading-snug">{sub}</span>
@@ -340,7 +340,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                     <code className="font-mono text-[11.5px] font-extrabold text-amber-300">
                       {item.cmd}
                     </code>
-                    <div className="mt-0.5 text-[10px] leading-snug text-slate-300">
+                    <div className="mt-0.5 text-[11.5px] leading-snug text-slate-300">
                       {item.desc}
                     </div>
                   </div>
@@ -364,11 +364,11 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                     <div className="flex flex-wrap items-center gap-1">
                       {sc.keys.map((k, kIdx) => (
                         <React.Fragment key={kIdx}>
-                          <kbd className="rounded-md border-b-2 border-slate-300 bg-slate-100 px-2 py-0.5 font-mono text-[10.5px] font-black text-[#05166E] shadow-2xs">
+                          <kbd className="rounded-md border-b-2 border-slate-300 bg-slate-100 px-2 py-0.5 font-mono text-[11.5px] font-black text-[#05166E] shadow-2xs">
                             {k}
                           </kbd>
                           {kIdx < sc.keys.length - 1 && (
-                            <span className="text-[10px] font-bold text-slate-400">+</span>
+                            <span className="text-[11.5px] font-bold text-slate-400">+</span>
                           )}
                         </React.Fragment>
                       ))}
@@ -390,7 +390,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                   ⚡ {visual.comparison.title}
                 </h3>
               </div>
-              <div className="grid grid-cols-2 divide-x divide-slate-200 bg-slate-50 px-1 py-1.5 text-center text-[10.5px] font-black uppercase tracking-wide text-slate-700">
+              <div className="grid grid-cols-2 divide-x divide-slate-200 bg-slate-50 px-1 py-1.5 text-center text-[11.5px] font-black uppercase tracking-wide text-slate-700">
                 <div>{visual.comparison.leftHeader}</div>
                 <div>{visual.comparison.rightHeader}</div>
               </div>
@@ -408,23 +408,23 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
             </div>
           )}
 
-          {/* 6. 🚨 DoTE Exam Trap Callout */}
-          <div className="rounded-2xl border-2 border-rose-200 bg-gradient-to-br from-rose-50 to-amber-50/60 p-4 shadow-xs">
-            <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-rose-700">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
+          {/* 6. Constructive Amber DoTE Exam Trap Callout */}
+          <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 shadow-xs">
+            <div className="flex items-center gap-1.5 text-[11.5px] font-black uppercase tracking-wider text-amber-900">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" />
               DoTE Exam Trap (Watch Out!)
             </div>
-            <p className="mt-1.5 text-[12.5px] font-semibold leading-relaxed text-slate-900">
+            <p className="mt-1.5 text-[13px] font-semibold leading-relaxed text-slate-900">
               {note.examTip}
             </p>
-            <p className="mt-1.5 text-[10.5px] font-bold text-rose-700">
+            <p className="mt-1.5 text-[11.5px] font-bold text-amber-800">
               Tip: 40% of Paper I marks come from Two-Statement MCQs testing these exact details.
             </p>
           </div>
 
           {/* 7. Quick 1-Line "Remember This" Cheat-Sheet Strip */}
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5">
-            <div className="mb-2 flex items-center gap-1.5 text-[10.5px] font-black uppercase tracking-wider text-emerald-800">
+            <div className="mb-2 flex items-center gap-1.5 text-[11.5px] font-black uppercase tracking-wider text-emerald-800">
               <Zap className="h-3.5 w-3.5 text-emerald-600" /> Last-Day Cheat Sheet
             </div>
             <ul className="space-y-1.5">
@@ -443,14 +443,14 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
           {/* 8. Playful Curiosity Quiz Teaser Card */}
           {matchingQuiz && (
             <div className="rounded-3xl border-2 border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-blue-50 p-4 shadow-xs">
-              <div className="flex items-center gap-1.5 text-[10.5px] font-black uppercase tracking-wider text-[#05166E]">
+              <div className="flex items-center gap-1.5 text-[11.5px] font-black uppercase tracking-wider text-[#05166E]">
                 <Sparkles className="h-3.5 w-3.5 text-amber-500" />
                 Ready for the Challenge?
               </div>
               <p className="mt-1.5 text-[13px] font-bold leading-snug text-slate-900">
                 {visual.quizTeaser}
               </p>
-              <div className="mt-2.5 flex items-center gap-2 text-[10.5px] font-bold text-indigo-700">
+              <div className="mt-2.5 flex items-center gap-2 text-[11.5px] font-bold text-indigo-700">
                 <span className="rounded-full bg-indigo-100 px-2.5 py-0.5">
                   Target: {visual.targetScore}+ / 30
                 </span>
@@ -465,10 +465,10 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
           {isFree && isDone && !hasAnyPaid && (
             <div className="rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-950 p-4 text-white shadow-lg">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400 px-2.5 py-0.5 text-[9.5px] font-black uppercase text-slate-950">
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400 px-2.5 py-0.5 text-[11.5px] font-black uppercase text-slate-950">
                   <CheckCircle2 className="h-3 w-3" /> First Topic Mastered!
                 </span>
-                <span className="rounded-full bg-white/15 px-2 py-0.5 text-[9.5px] font-extrabold text-amber-200">
+                <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11.5px] font-extrabold text-amber-200">
                   🍗 Less than 1 Biryani
                 </span>
               </div>
@@ -487,7 +487,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                 <Crown className="h-4 w-4" />
                 Unlock Complete COA Pass — ₹199
               </button>
-              <p className="mt-2 text-center text-[9.5px] font-semibold text-blue-200/90">
+              <p className="mt-2 text-center text-[11.5px] font-semibold text-blue-200/90">
                 {COA_TRUST_LINE}
               </p>
             </div>
@@ -599,7 +599,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
               <Lock className="h-3.5 w-3.5 text-amber-300" />
             )}
             <span>Theory PDF</span>
-            <span className="rounded bg-emerald-400/25 px-1 py-0.5 text-[8.5px] font-black text-emerald-200">
+            <span className="rounded bg-emerald-400/25 px-1 py-0.5 text-[11.5px] font-black text-emerald-200">
               FREE
             </span>
           </button>
@@ -617,7 +617,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
             <div className="text-xs font-extrabold text-slate-900">
               Upgrade for ₹50 — Unlock All 31 Notes + FREE Theory PDF
             </div>
-            <div className="text-[10.5px] font-semibold text-emerald-800">
+            <div className="text-[11.5px] font-semibold text-emerald-800">
               You already own Quizzes! Only ₹50 difference applies.
             </div>
           </div>
@@ -690,12 +690,12 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                         style={{ width: `${unitPct}%` }}
                       />
                     </div>
-                    <span className="tabular-nums shrink-0 text-[10px] font-bold text-slate-500">
+                    <span className="tabular-nums shrink-0 text-[11.5px] font-bold text-slate-500">
                       {doneInUnit}/{unitNotesAll.length}
                     </span>
                   </div>
                 </div>
-                <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-extrabold text-slate-700">
+                <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[11.5px] font-extrabold text-slate-700">
                   {filterMode !== 'all' ? `${unitNotes.length}` : isOpen ? 'Hide' : 'Open'}
                 </span>
               </button>
@@ -733,31 +733,31 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                           )}
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-[10px] font-black text-indigo-700">
+                              <span className="text-[11.5px] font-black text-indigo-700">
                                 {note.id}
                               </span>
-                              <span className="text-[9.5px] font-semibold text-slate-400">
+                              <span className="text-[11.5px] font-semibold text-slate-400">
                                 ~{note.readMinutes}m
                               </span>
                               {isFree && (
-                                <span className="rounded bg-emerald-600 px-1.5 py-0.5 text-[8.5px] font-black uppercase text-white">
+                                <span className="rounded bg-emerald-600 px-1.5 py-0.5 text-[11.5px] font-black uppercase text-white">
                                   FREE Preview
                                 </span>
                               )}
                               {isDone && (
-                                <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-extrabold text-emerald-800">
+                                <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[11.5px] font-extrabold text-emerald-800">
                                   Read ✓
                                 </span>
                               )}
                               {quizRec && (
-                                <span className="tabular-nums rounded bg-blue-50 px-1.5 py-0.5 text-[9px] font-bold text-blue-800">
+                                <span className="tabular-nums rounded bg-blue-50 px-1.5 py-0.5 text-[11.5px] font-bold text-blue-800">
                                   {quizRec.score >= Math.ceil(quizRec.maxMarks * 0.4)
                                     ? `Quiz Passed ✓ (${quizRec.score}/${quizRec.maxMarks})`
                                     : `Best: ${quizRec.score}/${quizRec.maxMarks}`}
                                 </span>
                               )}
                               {unlocked && !isDone && !quizRec && !isFree && (
-                                <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[9px] font-bold text-indigo-700">
+                                <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[11.5px] font-bold text-indigo-700">
                                   Up Next →
                                 </span>
                               )}
@@ -766,14 +766,14 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                               {getSubtopicShortTitle(note.id, note.title)}
                             </div>
                             {!unlocked && (
-                              <div className="mt-0.5 text-[10px] font-semibold text-amber-700">
+                              <div className="mt-0.5 text-[11.5px] font-semibold text-amber-700">
                                 Includes flashcards + exam traps + quiz
                               </div>
                             )}
                           </div>
                         </div>
                         <span
-                          className={`inline-flex shrink-0 items-center gap-0.5 rounded-xl px-2.5 py-1.5 text-[10.5px] font-extrabold ${
+                          className={`inline-flex shrink-0 items-center gap-0.5 rounded-xl px-2.5 py-1.5 text-[11.5px] font-extrabold ${
                             unlocked
                               ? 'bg-indigo-50 text-[#05166E]'
                               : 'bg-amber-100 text-amber-900'

@@ -50,9 +50,15 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
     <div className="space-y-4 px-4 pb-6 pt-4">
       <div>
         <h1 className="text-lg font-extrabold tracking-tight text-slate-900">My Courses</h1>
-        <p className="text-xs text-slate-500">
-          One-time exam unlock • Verified PhonePe UPI • Lifetime access
+        <p className="mt-0.5 text-xs font-medium text-slate-600">
+          June 2025 DoTE Syllabus • Instant Unlock • Lifetime Exam Access
         </p>
+      </div>
+
+      {/* Verified Trust Strip */}
+      <div className="flex items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/85 px-3 py-2 text-[11.5px] font-bold text-emerald-900">
+        <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
+        <span>Verified PhonePe UPI / GPay / Paytm • Official Typing Thalaiva</span>
       </div>
 
       {progress.pendingPayment && (
@@ -75,7 +81,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
               Unlocked on Your Account
             </h2>
             {hasAll && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-900">
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11.5px] font-extrabold text-amber-900">
                 <Crown className="h-3 w-3 text-amber-600" /> Complete Pass
               </span>
             )}
@@ -91,7 +97,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                   <div className="truncate text-xs font-extrabold text-emerald-950">
                     Complete Quiz Pack
                   </div>
-                  <div className="text-[10px] font-bold text-emerald-700">✓ All Quizzes, PYQs &amp; Mocks</div>
+                  <div className="text-[11.5px] font-bold text-emerald-700">✓ All Quizzes, PYQs &amp; Mocks</div>
                 </div>
               </div>
               <button
@@ -114,7 +120,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                   <div className="truncate text-xs font-extrabold text-emerald-950">
                     Theory Notes + FREE Theory Book PDF
                   </div>
-                  <div className="text-[10px] font-bold text-emerald-700">
+                  <div className="text-[11.5px] font-bold text-emerald-700">
                     ✓ All 31 Subtopic Notes &amp; Full PDF Unlocked
                   </div>
                 </div>
@@ -148,7 +154,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                   <div className="truncate text-xs font-extrabold text-emerald-950">
                     COA Practical Book PDF
                   </div>
-                  <div className="text-[10px] font-bold text-emerald-700">✓ 38 Practical Exercises</div>
+                  <div className="text-[11.5px] font-bold text-emerald-700">✓ 38 Practical Exercises</div>
                 </div>
               </div>
               <button
@@ -170,7 +176,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
           <div className="rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-950 p-5 text-white shadow-xl shadow-blue-950/20">
             <div className="flex items-start justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-slate-950">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[11.5px] font-black uppercase tracking-wider text-slate-950">
                   <Crown className="h-3 w-3" />
                   {completeInfo.isUpgrade
                     ? 'Smart Upgrade • Unlock All'
@@ -225,7 +231,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                   : 'Unlock Complete COA Pass — ₹199'}
             </button>
 
-            <p className="mt-2.5 text-center text-[10px] font-semibold text-blue-200/90">
+            <p className="mt-2.5 text-center text-[11.5px] font-semibold text-blue-200/90">
               {COA_TRUST_LINE}
             </p>
           </div>
@@ -243,10 +249,10 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
               <div className="flex items-start justify-between gap-2.5">
                 <div className="min-w-0">
                   <div className="mb-1.5 flex flex-wrap gap-1.5">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-900">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11.5px] font-extrabold text-amber-900">
                       {COA_MODULE_CATALOG.theory_quiz_combo.valuePill}
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[9.5px] font-extrabold text-emerald-800">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11.5px] font-extrabold text-emerald-800">
                       <Sparkles className="h-2.5 w-2.5" /> FREE Theory PDF
                     </span>
                   </div>
@@ -290,7 +296,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                     ? 'Upgrade: Add Notes + Free PDF — ₹50'
                     : 'Buy Combo + Free Theory PDF — ₹99'}
               </button>
-              <p className="mt-2 text-center text-[9.5px] font-medium text-slate-400">
+              <p className="mt-2 text-center text-[11.5px] font-medium text-slate-400">
                 {COA_TRUST_LINE}
               </p>
             </div>
@@ -301,7 +307,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
             <div className="card-bento p-4">
               <div className="flex items-start justify-between gap-2.5">
                 <div className="min-w-0">
-                  <span className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-900">
+                  <span className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11.5px] font-extrabold text-amber-900">
                     {COA_MODULE_CATALOG.practical.valuePill}
                   </span>
                   <h3 className="text-sm font-extrabold text-slate-900">COA Practical Book</h3>
@@ -329,7 +335,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                   ? 'Opening PhonePe...'
                   : 'Buy Practical Book — ₹99'}
               </button>
-              <p className="mt-2 text-center text-[9.5px] font-medium text-slate-400">
+              <p className="mt-2 text-center text-[11.5px] font-medium text-slate-400">
                 {COA_TRUST_LINE}
               </p>
             </div>
@@ -340,7 +346,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
             <div className="card-bento p-4">
               <div className="flex items-start justify-between gap-2.5">
                 <div className="min-w-0">
-                  <span className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-900">
+                  <span className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11.5px] font-extrabold text-amber-900">
                     {COA_MODULE_CATALOG.quiz.valuePill}
                   </span>
                   <h3 className="text-sm font-extrabold text-slate-900">
@@ -379,7 +385,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                 {paymentBusyKey === 'quiz' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
                 {paymentBusyKey === 'quiz' ? 'Opening PhonePe...' : 'Buy Quizzes Only — ₹49'}
               </button>
-              <p className="mt-2 text-center text-[9.5px] font-medium text-slate-400">
+              <p className="mt-2 text-center text-[11.5px] font-medium text-slate-400">
                 {COA_TRUST_LINE}
               </p>
             </div>

@@ -37,7 +37,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ active, onChange }) => {
               key={id}
               type="button"
               onClick={() => onChange(id)}
-              className={`tap-press flex min-w-0 flex-col items-center justify-center gap-0.5 py-2 text-[9.5px] font-bold tracking-tight whitespace-nowrap ${
+              className={`tap-press flex min-w-0 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-bold tracking-tight whitespace-nowrap ${
                 isActive ? 'text-[#05166E]' : 'text-slate-500 active:text-slate-800'
               }`}
             >

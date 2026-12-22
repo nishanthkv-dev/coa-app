@@ -163,7 +163,7 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
           <div className="tabular-nums mt-1.5 text-2xl font-black text-amber-950">
             {formatStudyTime(progress.studySeconds || 0)}
           </div>
-          <div className="tabular-nums text-[10px] font-semibold text-amber-800">
+          <div className="tabular-nums text-[11.5px] font-semibold text-amber-800">
             Best streak: {progress.streak.best}d
           </div>
         </div>
@@ -175,7 +175,7 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
           <div className="tabular-nums mt-1.5 text-2xl font-black text-[#05166E]">
             {overallAccuracy}%
           </div>
-          <div className="tabular-nums text-[10px] font-semibold text-indigo-700">
+          <div className="tabular-nums text-[11.5px] font-semibold text-indigo-700">
             {completedCount}/{allQuizzes.length} done • {totalBestMarks} marks
           </div>
         </div>
@@ -222,7 +222,7 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
             {insights.list.length >= 2 ? (
               <div className="mt-3 grid grid-cols-2 gap-2.5">
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-                  <div className="flex items-center gap-1 text-[10px] font-bold uppercase text-emerald-700">
+                  <div className="flex items-center gap-1 text-[11.5px] font-bold uppercase text-emerald-700">
                     <TrendingUp className="h-3.5 w-3.5" /> Strongest
                   </div>
                   <div className="mt-1 truncate text-xs font-extrabold text-emerald-950">
@@ -234,7 +234,7 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
                 </div>
 
                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
-                  <div className="flex items-center gap-1 text-[10px] font-bold uppercase text-amber-700">
+                  <div className="flex items-center gap-1 text-[11.5px] font-bold uppercase text-amber-700">
                     <TrendingDown className="h-3.5 w-3.5" /> Weakest
                   </div>
                   <div className="mt-1 truncate text-xs font-extrabold text-amber-950">
@@ -248,7 +248,7 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
             ) : (
               <div className="mt-3 grid grid-cols-2 gap-2.5">
                 <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-3">
-                  <div className="flex items-center gap-1 text-[10px] font-bold uppercase text-[#05166E]">
+                  <div className="flex items-center gap-1 text-[11.5px] font-bold uppercase text-[#05166E]">
                     <Target className="h-3.5 w-3.5" /> Current Progress
                   </div>
                   <div className="mt-1 truncate text-xs font-extrabold text-slate-900">
@@ -260,7 +260,7 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
                 </div>
 
                 <div className="flex flex-col justify-center rounded-xl border border-amber-200 bg-amber-50/75 p-3">
-                  <div className="flex items-center gap-1 text-[10px] font-bold uppercase text-amber-800">
+                  <div className="flex items-center gap-1 text-[11.5px] font-bold uppercase text-amber-800">
                     <Sparkles className="h-3.5 w-3.5 text-amber-600" /> Next Milestone
                   </div>
                   <div className="mt-1 text-xs font-extrabold leading-snug text-slate-900">
@@ -268,7 +268,7 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
                       ? 'Reach 70%+ accuracy'
                       : `Start Unit ${Math.min(7, (parseInt(insights.weakest.unit.slice(1), 10) || 1) + 1)}`}
                   </div>
-                  <div className="mt-0.5 text-[10.5px] font-semibold text-amber-800">
+                  <div className="mt-0.5 text-[11.5px] font-semibold text-amber-800">
                     Tap any unit below
                   </div>
                 </div>
@@ -385,7 +385,7 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
                       <span className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-800">
                         {unitLabel}
                       </span>
-                      <span className="tabular-nums text-[10px] font-bold text-slate-500">
+                      <span className="tabular-nums text-[11.5px] font-bold text-slate-500">
                         {items.length} {items.length === 1 ? 'card' : 'cards'}
                       </span>
                     </div>
@@ -403,7 +403,7 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
                               {getReadableQuestionText(q)}
                             </p>
                             {m.wrongCount > 1 && (
-                              <span className="tabular-nums shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
+                              <span className="tabular-nums shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11.5px] font-extrabold text-amber-900">
                                 Missed {m.wrongCount}×
                               </span>
                             )}

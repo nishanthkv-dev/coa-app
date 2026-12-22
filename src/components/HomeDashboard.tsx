@@ -121,7 +121,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
         {/* Pass 20/50 & Distinction 40+/50 Readiness Meter */}
         <div className="mt-4">
-          <div className="mb-1 flex justify-between text-[10px] font-semibold text-blue-100">
+          <div className="mb-1 flex justify-between text-[11.5px] font-semibold text-blue-100">
             <span>Projected Score • {readinessPct}% Done</span>
             <span className="tabular-nums">
               {totalAttemptedMax > 0 ? `${projectedOutOf50} / 50` : 'Start a quiz to measure'}
@@ -137,7 +137,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             {/* 80% Distinction marker (40/50) */}
             <span className="absolute top-0 bottom-0 left-[80%] w-0.5 bg-amber-300/90" title="Distinction: 40/50" />
           </div>
-          <div className="mt-1 flex justify-between text-[9px] font-bold uppercase tracking-wider text-blue-200">
+          <div className="mt-1 flex justify-between text-[11.5px] font-bold uppercase tracking-wider text-blue-200">
             <span>0</span>
             <span>Pass 20/50</span>
             <span className="text-amber-300">Distinction 40+</span>
@@ -148,21 +148,21 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         <div className="mt-4 grid grid-cols-4 gap-1.5 text-center">
           <div className="rounded-2xl bg-white/12 px-1.5 py-2.5 ring-1 ring-white/10">
             <div className="tabular-nums text-sm font-extrabold">{completedCount}/{allQuizzes.length}</div>
-            <div className="text-[9.5px] font-medium text-blue-100">Quizzes</div>
+            <div className="text-[11.5px] font-medium text-blue-100">Quizzes</div>
           </div>
           <div className="rounded-2xl bg-white/12 px-1.5 py-2.5 ring-1 ring-white/10">
             <div className="tabular-nums text-sm font-extrabold">
               {totalAttemptedMax > 0 ? `${totalEarned}` : '—'}
             </div>
-            <div className="text-[9.5px] font-medium text-blue-100">Marks</div>
+            <div className="text-[11.5px] font-medium text-blue-100">Marks</div>
           </div>
           <div className="rounded-2xl bg-white/12 px-1.5 py-2.5 ring-1 ring-white/10">
             <div className="tabular-nums text-sm font-extrabold">{revisedCount}/{THEORY_NOTES.length}</div>
-            <div className="text-[9.5px] font-medium text-blue-100">Revised</div>
+            <div className="text-[11.5px] font-medium text-blue-100">Revised</div>
           </div>
           <div className="rounded-2xl bg-amber-400/20 px-1.5 py-2.5 ring-1 ring-amber-300/30">
             <div className="tabular-nums text-sm font-extrabold text-amber-200">{progress.streak.current}d</div>
-            <div className="text-[9.5px] font-medium text-amber-100">Streak</div>
+            <div className="text-[11.5px] font-medium text-amber-100">Streak</div>
           </div>
         </div>
       </div>
@@ -171,10 +171,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       {(nextSubtopicNote || nextExamQuiz) && (
         <div className="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-blue-50 p-4 shadow-xs">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#05166E] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#05166E] px-2.5 py-0.5 text-[11.5px] font-extrabold uppercase tracking-wider text-white">
               <Sparkles className="h-3 w-3 text-amber-300" /> Your Next Step
             </span>
-            <span className="text-[10px] font-bold text-indigo-700">
+            <span className="text-[11.5px] font-bold text-indigo-700">
               {nextSubtopicNote ? `Unit ${nextSubtopicNote.unit} • ${nextSubtopicNote.readMinutes}m read` : '50-Mark Exam'}
             </span>
           </div>
@@ -253,12 +253,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-100 text-[#05166E]">
               <BookMarked className="h-4.5 w-4.5" />
             </div>
-            <span className="tabular-nums rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-extrabold text-[#05166E]">
+            <span className="tabular-nums rounded-full bg-indigo-50 px-2 py-0.5 text-[11.5px] font-extrabold text-[#05166E]">
               {revisedCount}/{THEORY_NOTES.length}
             </span>
           </div>
           <div className="mt-2.5 text-xs font-extrabold text-slate-900">Read Theory</div>
-          <div className="text-[10.5px] font-medium text-slate-500">Notes &amp; PDF</div>
+          <div className="text-[11.5px] font-medium text-slate-500">Notes &amp; PDF</div>
         </button>
 
         <button
@@ -270,12 +270,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
               <Play className="h-4.5 w-4.5 fill-current" />
             </div>
-            <span className="tabular-nums rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">
+            <span className="tabular-nums rounded-full bg-emerald-50 px-2 py-0.5 text-[11.5px] font-extrabold text-emerald-800">
               {completedCount}/{allQuizzes.length}
             </span>
           </div>
           <div className="mt-2.5 text-xs font-extrabold text-slate-900">Take Quiz</div>
-          <div className="text-[10.5px] font-medium text-slate-500">PYQs &amp; Mocks</div>
+          <div className="text-[11.5px] font-medium text-slate-500">PYQs &amp; Mocks</div>
         </button>
 
         <button
@@ -287,12 +287,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
               <FileText className="h-4.5 w-4.5" />
             </div>
-            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">
+            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11.5px] font-extrabold text-amber-800">
               38 Labs
             </span>
           </div>
           <div className="mt-2.5 text-xs font-extrabold text-slate-900">Practical Book</div>
-          <div className="text-[10.5px] font-medium text-slate-500">Office &amp; e-Office</div>
+          <div className="text-[11.5px] font-medium text-slate-500">Office &amp; e-Office</div>
         </button>
 
         <button
@@ -305,7 +305,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               <Sparkles className="h-4.5 w-4.5" />
             </div>
             <span
-              className={`tabular-nums rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+              className={`tabular-nums rounded-full px-2 py-0.5 text-[11.5px] font-extrabold ${
                 mistakeCount > 0
                   ? 'bg-amber-100 text-amber-900'
                   : 'bg-emerald-50 text-emerald-700'
@@ -315,7 +315,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </span>
           </div>
           <div className="mt-2.5 text-xs font-extrabold text-slate-900">Revision Bank</div>
-          <div className="text-[10.5px] font-medium text-slate-500">Smart flashcards</div>
+          <div className="text-[11.5px] font-medium text-slate-500">Smart flashcards</div>
         </button>
       </div>
 
@@ -328,10 +328,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         >
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-[9.5px] font-black uppercase text-slate-950">
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-[11.5px] font-black uppercase text-slate-950">
                 <Crown className="h-3 w-3" /> Complete Pass
               </span>
-              <span className="rounded-full bg-white/15 px-2 py-0.5 text-[9.5px] font-extrabold text-amber-200">
+              <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11.5px] font-extrabold text-amber-200">
                 🍗 Less than 1 Biryani
               </span>
             </div>
@@ -366,23 +366,23 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </button>
       )}
 
-      {/* Mistake Bank Card */}
+      {/* Smart Revision Bank Card (Calm Amber/Indigo — Zero Alarm Red) */}
       {mistakeCount > 0 && (
         <button
           type="button"
           onClick={onRetryMistakes}
-          className="flex w-full items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-gradient-to-r from-rose-50 to-orange-50 p-3.5 text-left shadow-xs active:from-rose-100"
+          className="tap-press flex w-full items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 to-indigo-50/50 p-3.5 text-left shadow-xs"
         >
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-600 text-white shadow-sm">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white shadow-sm">
               <AlertTriangle className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-sm font-extrabold text-rose-950">
-                Review Mistakes ({mistakeCount})
+              <div className="text-sm font-extrabold text-slate-900">
+                Smart Revision ({mistakeCount} to master)
               </div>
-              <div className="text-[11px] font-medium text-rose-800">
-                Tap to retry your most missed questions
+              <div className="text-[11.5px] font-medium text-slate-600">
+                Practice missed questions as active-recall cards
               </div>
             </div>
           </div>
@@ -402,7 +402,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
           <div className="mt-3 grid grid-cols-2 gap-2.5">
             <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-              <div className="flex items-center gap-1 text-[10px] font-bold uppercase text-emerald-700">
+              <div className="flex items-center gap-1 text-[11.5px] font-bold uppercase text-emerald-700">
                 <TrendingUp className="h-3.5 w-3.5" /> Strongest
               </div>
               <div className="mt-1 truncate text-xs font-extrabold text-emerald-950">
@@ -414,7 +414,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
 
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
-              <div className="flex items-center gap-1 text-[10px] font-bold uppercase text-amber-700">
+              <div className="flex items-center gap-1 text-[11.5px] font-bold uppercase text-amber-700">
                 <TrendingDown className="h-3.5 w-3.5" /> Focus Area
               </div>
               <div className="mt-1 truncate text-xs font-extrabold text-amber-950">

@@ -105,7 +105,7 @@ export const MatchBlockCard: React.FC<MatchBlockCardProps> = ({
 
       {/* Column A */}
       <div>
-        <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+        <div className="mb-1.5 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">
           Column A — Prompts ({items.length} × 1 Mark)
         </div>
         <div className="space-y-1.5">
@@ -146,12 +146,12 @@ export const MatchBlockCard: React.FC<MatchBlockCardProps> = ({
                       {q.match_pair!.left}
                     </div>
                     {assigned && (
-                      <div className="text-[10px] font-medium text-slate-600">
+                      <div className="text-[11.5px] font-medium text-slate-600">
                         Paired → <strong className="uppercase">{assigned}</strong>
                       </div>
                     )}
                     {showFeedback && !isCorrect && (
-                      <div className="text-[10px] font-semibold text-emerald-700">
+                      <div className="text-[11.5px] font-semibold text-emerald-700">
                         Correct: <strong className="uppercase">{q.correct_answer}</strong> ({q.match_pair!.right_text})
                       </div>
                     )}
@@ -185,7 +185,7 @@ export const MatchBlockCard: React.FC<MatchBlockCardProps> = ({
 
       {/* Column B */}
       <div>
-        <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+        <div className="mb-1.5 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">
           Column B — Choices
         </div>
         <div className="space-y-1.5">
@@ -216,7 +216,7 @@ export const MatchBlockCard: React.FC<MatchBlockCardProps> = ({
                 <span className="flex-1 text-xs font-medium text-slate-800">{rc.text}</span>
                 {isAssigned && (
                   <span
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${badgeClass}`}
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11.5px] font-bold ${badgeClass}`}
                   >
                     {ownerIdx + 1}
                   </span>

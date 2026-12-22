@@ -117,7 +117,7 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
             <div className="flex flex-wrap items-center gap-1.5">
               {badgeLabel && (
                 <span
-                  className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                  className={`rounded-md px-1.5 py-0.5 text-[11.5px] font-bold uppercase ${
                     isExamStyle
                       ? 'bg-blue-700 text-white'
                       : 'bg-slate-100 text-slate-700'
@@ -127,11 +127,11 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
                 </span>
               )}
               {isFree ? (
-                <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-emerald-800">
+                <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[11.5px] font-extrabold uppercase text-emerald-800">
                   FREE
                 </span>
               ) : !unlocked ? (
-                <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-amber-800">
+                <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-100 px-1.5 py-0.5 text-[11.5px] font-extrabold uppercase text-amber-800">
                   <Lock className="h-2.5 w-2.5" /> Locked
                 </span>
               ) : null}
@@ -149,7 +149,7 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               {isSubtopic && (
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-bold ${
                     isTheoryDone
                       ? 'bg-emerald-100 text-emerald-800'
                       : 'bg-slate-200/80 text-slate-600'
@@ -161,7 +161,7 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
               )}
               {rec ? (
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-bold ${
                     passed
                       ? 'bg-emerald-100 text-emerald-800'
                       : 'bg-amber-100 text-amber-800'
@@ -171,13 +171,13 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
                   Best: {rec.score}/{rec.maxMarks}
                 </span>
               ) : isSubtopic ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
+                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11.5px] font-semibold text-slate-500">
                   Quiz Pending
                 </span>
               ) : null}
             </div>
             {rec && rec.attempts > 1 && (
-              <div className="mt-1 text-[10px] text-slate-500">
+              <div className="mt-1 text-[11.5px] text-slate-500">
                 Latest: {rec.latestScore ?? rec.score}/{rec.maxMarks} • {rec.attempts} attempts
               </div>
             )}
@@ -347,7 +347,7 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
                   >
                     <Icon className="h-5 w-5" />
                   </div>
-                  <span className="tabular-nums rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-extrabold text-slate-700 ring-1 ring-slate-200/80">
+                  <span className="tabular-nums rounded-full bg-white/90 px-2 py-0.5 text-[11.5px] font-extrabold text-slate-700 ring-1 ring-slate-200/80">
                     {c.done}/{c.total}
                   </span>
                 </div>
@@ -425,14 +425,14 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
                     })()}
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="shrink-0 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                        <span className="shrink-0 text-[11.5px] font-extrabold uppercase tracking-wider text-slate-400">
                           U{unitNum}
                         </span>
                         <span className="truncate text-sm font-bold text-slate-900">
                           {UNIT_NAMES[unitNum]}
                         </span>
                         {unitNum === 6 && (
-                          <span className="shrink-0 rounded-full bg-teal-100 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-teal-800">
+                          <span className="shrink-0 rounded-full bg-teal-100 px-1.5 py-0.5 text-[11.5px] font-extrabold uppercase text-teal-800">
                             NEW
                           </span>
                         )}

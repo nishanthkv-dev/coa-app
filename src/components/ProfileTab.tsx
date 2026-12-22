@@ -239,6 +239,9 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
               )}
               {busy ? 'Signing in...' : error ? 'Try Again with Google' : 'Sign in with Google'}
             </button>
+            <p className="mt-3 text-[11.5px] font-medium text-slate-500">
+              Your progress &amp; purchases stay safely synced to your Google account.
+            </p>
           </div>
         ) : (
           /* Signed In: Clean Read-Only Student Card (NO Google Sign-In button, NO courses, NO stats) */
@@ -275,7 +278,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
               <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
                 <Mail className="h-4 w-4 shrink-0 text-slate-400" />
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <div className="flex items-center gap-1 text-[11.5px] font-bold uppercase tracking-wider text-slate-400">
                     Email ID <Lock className="h-2.5 w-2.5" />
                   </div>
                   <div className="truncate text-sm font-semibold text-slate-800">
@@ -287,7 +290,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
               <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
                 <User className="h-4 w-4 shrink-0 text-slate-400" />
                 <div className="min-w-0 flex-1">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <div className="text-[11.5px] font-bold uppercase tracking-wider text-slate-400">
                     Full Name
                   </div>
                   <div className="truncate text-sm font-semibold text-slate-900">
@@ -299,7 +302,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
               <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
                 <MapPin className="h-4 w-4 shrink-0 text-slate-400" />
                 <div className="min-w-0 flex-1">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <div className="text-[11.5px] font-bold uppercase tracking-wider text-slate-400">
                     City / Area
                   </div>
                   <div className="truncate text-sm font-semibold text-slate-900">
@@ -311,7 +314,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
               <div className="flex items-center gap-3">
                 <Phone className="h-4 w-4 shrink-0 text-slate-400" />
                 <div className="min-w-0 flex-1">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <div className="text-[11.5px] font-bold uppercase tracking-wider text-slate-400">
                     Mobile Number
                   </div>
                   <div className="truncate text-sm font-semibold text-slate-900">
@@ -363,7 +366,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                     <div className="text-xs font-extrabold text-slate-900">
                       Daily Study Reminders
                     </div>
-                    <div className="text-[10.5px] font-medium text-slate-500">
+                    <div className="text-[11.5px] font-medium text-slate-500">
                       {pref.enabled
                         ? 'Morning 8:00 AM & Evening 7:00 PM daily'
                         : 'Reminders paused'}
@@ -395,7 +398,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
 
         {/* Play Store Legal, Support & Account Deletion Card */}
         <div className="card-bento space-y-1 p-3.5">
-          <div className="px-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          <div className="px-1.5 pb-1 text-[11.5px] font-bold uppercase tracking-wider text-slate-400">
             Legal &amp; Support
           </div>
           {[
@@ -480,7 +483,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
             <label className="block space-y-1">
               <span className="flex items-center gap-1 text-xs font-bold text-slate-500">
                 <Mail className="h-3.5 w-3.5" /> Email ID <Lock className="h-3 w-3 text-slate-400" />
-                <span className="text-[10px] font-medium">(Locked)</span>
+                <span className="text-[11.5px] font-medium">(Locked)</span>
               </span>
               <input
                 type="email"

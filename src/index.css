@@ -5,7 +5,8 @@
     height: 100%;
     overflow: hidden;
     -webkit-tap-highlight-color: transparent;
-    background-color: #f8fafc;
+    background-color: #f6f8fc;
+    color: #0f172a;
     font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     user-select: none;
     -webkit-user-select: none;

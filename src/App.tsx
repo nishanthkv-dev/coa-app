@@ -548,7 +548,7 @@ export const App: React.FC = () => {
 
   return (
     <div className="app-screen-h flex w-full flex-col overflow-hidden bg-[#05166E] sm:items-center sm:justify-center sm:bg-slate-950 sm:py-4">
-      <div className="app-screen-h relative flex w-full flex-col overflow-hidden bg-[#F8FAFC] shadow-2xl sm:h-[min(860px,calc(100vh-2rem))] sm:max-w-[480px] sm:rounded-[28px] sm:border sm:border-slate-800 md:max-w-[540px]">
+      <div className="app-screen-h relative flex w-full flex-col overflow-hidden bg-[#F6F8FC] shadow-2xl sm:h-[min(860px,calc(100vh-2rem))] sm:max-w-[480px] sm:rounded-[28px] sm:border sm:border-slate-800 md:max-w-[540px]">
         {!manifest && !error && (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-[#05166E] text-white">
             <img
@@ -707,7 +707,7 @@ export const App: React.FC = () => {
                     <span className="flex items-center gap-1.5 text-xs font-extrabold">
                       {activePdf === 'practical' ? 'COA Practical Book' : 'COA Theory Book PDF'}
                       {activePdf === 'theory' && (
-                        <span className="rounded bg-emerald-400/25 px-1.5 py-0.5 text-[9px] font-black text-emerald-200">
+                        <span className="rounded bg-emerald-400/25 px-1.5 py-0.5 text-[11.5px] font-black text-emerald-200">
                           FREE
                         </span>
                       )}
