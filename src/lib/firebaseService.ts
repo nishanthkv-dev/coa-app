@@ -37,6 +37,33 @@ import type {
 
 export const COA_API_BASE = 'https://typing-thalaiva-backend.onrender.com';
 
+export class AuthCancelledError extends Error {
+  constructor() {
+    super('Google Sign-In was cancelled.');
+    this.name = 'AuthCancelledError';
+  }
+}
+
+function isNetworkFailure(rawMsg: string): boolean {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
+  return /network|offline|failed to fetch|err_internet|timeout|unavailable/i.test(rawMsg);
+}
+
+function formatFriendlyAuthError(rawMsg: string, codeStr?: string): Error {
+  if (/cancel|12501|popup-closed-by-user|cancelled-popup-request/i.test(rawMsg)) {
+    return new AuthCancelledError();
+  }
+  if (isNetworkFailure(rawMsg)) {
+    return new Error('No internet connection. Check your network and try again.');
+  }
+  if (import.meta.env.DEV && codeStr) {
+    return new Error(`Google Sign-In could not be completed (${codeStr}). Please try again.`);
+  }
+  return new Error(
+    'Could not complete Google Sign-In. Please check your internet connection and try again.',
+  );
+}
+
 const FIREBASE_CONFIG = {
   apiKey: 'AIzaSyD3YiNnU5KESSmxD6L7dwh2lN6dwG7lgis',
   authDomain: 'typingthalaiva.firebaseapp.com',
@@ -68,13 +95,9 @@ export async function signInWithGoogleCoa(): Promise<StudentProfile> {
       });
     } catch (nativeErr) {
       const errObj = nativeErr as { message?: string; code?: string | number };
-      const rawMsg = String(errObj?.message ?? errObj?.code ?? 'Unknown native error');
-      if (/cancel|12501/i.test(rawMsg)) {
-        throw new Error('Google Sign-In was cancelled.');
-      }
-      throw new Error(
-        'Could not complete Google Sign-In. Please check your internet connection and try again.',
-      );
+      const rawMsg = String(errObj?.message ?? errObj?.code ?? '');
+      const codeStr = errObj?.code !== undefined ? String(errObj.code) : undefined;
+      throw formatFriendlyAuthError(rawMsg, codeStr);
     }
 
     if (!nativeRes?.user?.uid) {
@@ -144,9 +167,9 @@ export async function signInWithGoogleCoa(): Promise<StudentProfile> {
       throw new Error('Redirecting to Google Sign-In...');
     }
     if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-      throw new Error('Google Sign-In was cancelled.');
+      throw new AuthCancelledError();
     }
-    throw new Error(`Google Sign-In failed (${code || 'error'}): ${msg}`);
+    throw formatFriendlyAuthError(`${code} ${msg}`, code || undefined);
   }
 
   const user = cred.user;
@@ -192,10 +215,10 @@ export async function signOutCoa(): Promise<void> {
   }
 }
 
-export async function getCurrentFirebaseIdToken(): Promise<string | null> {
+export async function getCurrentFirebaseIdToken(forceRefresh = false): Promise<string | null> {
   if (Capacitor.isNativePlatform()) {
     try {
-      const res = await FirebaseAuthentication.getIdToken({ forceRefresh: false });
+      const res = await FirebaseAuthentication.getIdToken({ forceRefresh });
       if (res?.token) return res.token;
     } catch {
       // Fallback to JS auth instance below
@@ -204,12 +227,52 @@ export async function getCurrentFirebaseIdToken(): Promise<string | null> {
   try {
     const { auth: fbAuth } = ensureFirebase();
     if (fbAuth.currentUser) {
-      return await fbAuth.currentUser.getIdToken();
+      return await fbAuth.currentUser.getIdToken(forceRefresh);
     }
   } catch {
     // Ignore
   }
   return null;
+}
+
+/**
+ * Automatically attaches Firebase Bearer ID token and silently retries ONCE
+ * with a force-refreshed token if the backend returns HTTP 401.
+ */
+export async function fetchWithAuthRefresh(
+  url: string,
+  init: RequestInit = {},
+  requireAuth = true,
+): Promise<Response> {
+  let token = await getCurrentFirebaseIdToken(false);
+  if (!token && requireAuth) {
+    token = await getCurrentFirebaseIdToken(true);
+  }
+  const buildHeaders = (tok: string | null): HeadersInit => {
+    const base: Record<string, string> = {};
+    if (init.headers) {
+      if (init.headers instanceof Headers) {
+        init.headers.forEach((v, k) => {
+          base[k] = v;
+        });
+      } else if (Array.isArray(init.headers)) {
+        for (const [k, v] of init.headers) base[k] = v;
+      } else {
+        Object.assign(base, init.headers);
+      }
+    }
+    if (tok) base.Authorization = `Bearer ${tok}`;
+    return base;
+  };
+
+  let resp = await fetch(url, { ...init, headers: buildHeaders(token) });
+  if (resp.status === 401 && token) {
+    const refreshed = await getCurrentFirebaseIdToken(true);
+    if (refreshed && refreshed !== token) {
+      resp = await fetch(url, { ...init, headers: buildHeaders(refreshed) });
+    }
+  }
+  return resp;
 }
 
 export async function syncCoaProfileToCloud(
@@ -262,11 +325,10 @@ export async function syncCoaProfileToCloud(
       : [];
 
     if (idToken) {
-      const resp = await fetch(`${COA_API_BASE}/api/coa/student/sync`, {
+      const resp = await fetchWithAuthRefresh(`${COA_API_BASE}/api/coa/student/sync`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${idToken}`,
         },
         body: JSON.stringify({
           email: profile.email,
@@ -346,9 +408,8 @@ export async function pullCoaCloudData(uid: string): Promise<{
   try {
     const idToken = await getCurrentFirebaseIdToken();
     if (idToken) {
-      const resp = await fetch(`${COA_API_BASE}/api/coa/student/me`, {
+      const resp = await fetchWithAuthRefresh(`${COA_API_BASE}/api/coa/student/me`, {
         method: 'GET',
-        headers: { Authorization: `Bearer ${idToken}` },
       });
       if (resp.ok) {
         const json = (await resp.json()) as { student?: Record<string, unknown> };

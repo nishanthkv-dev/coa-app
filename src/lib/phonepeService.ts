@@ -5,7 +5,7 @@
  * and route through the whitelisted Sri Kalaimagal bridge.
  */
 import type { CoaModuleKey, UnlockedModules } from '../types/coa';
-import { COA_API_BASE, getCurrentFirebaseIdToken } from './firebaseService';
+import { COA_API_BASE, fetchWithAuthRefresh, getCurrentFirebaseIdToken } from './firebaseService';
 
 export const COA_PAYMENTS_ENABLED = true;
 
@@ -210,11 +210,10 @@ export async function initiateCoaPhonePeCheckout(params: {
       code: 'AUTH_REQUIRED',
     };
   }
-  const res = await fetch(`${COA_API_BASE}/api/coa/payments/initiate`, {
+  const res = await fetchWithAuthRefresh(`${COA_API_BASE}/api/coa/payments/initiate`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${idToken}`,
     },
     body: JSON.stringify({
       moduleKey: params.moduleKey,
@@ -234,11 +233,11 @@ export async function initiateCoaPhonePeCheckout(params: {
 }
 
 export async function checkCoaPaymentStatus(txnId: string): Promise<CoaPaymentStatusResponse> {
-  const idToken = await getCurrentFirebaseIdToken();
-  const res = await fetch(`${COA_API_BASE}/api/coa/payments/status/${encodeURIComponent(txnId)}`, {
-    method: 'GET',
-    headers: idToken ? { Authorization: `Bearer ${idToken}` } : undefined,
-  });
+  const res = await fetchWithAuthRefresh(
+    `${COA_API_BASE}/api/coa/payments/status/${encodeURIComponent(txnId)}`,
+    { method: 'GET' },
+    false,
+  );
   const data = (await res.json().catch(() => null)) as CoaPaymentStatusResponse | null;
   if (!data) {
     return {

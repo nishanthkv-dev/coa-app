@@ -77,6 +77,7 @@ export const App: React.FC = () => {
 
   const childBackHandlerRef = useRef<(() => boolean) | null>(null);
   const uidRef = useRef<string | undefined>(progress.profile?.uid);
+  const pendingBuyModuleRef = useRef<CoaModuleKey | null>(null);
   const mainRef = useRef<HTMLElement | null>(null);
   const registerBackHandler = (fn: () => boolean) => {
     childBackHandlerRef.current = fn;
@@ -196,7 +197,7 @@ export const App: React.FC = () => {
       if (!quiet) {
         setProgress(savePendingPayment(null));
         setPaymentMessage(null);
-        setPaymentError('Payment was cancelled — no course was unlocked. Try again anytime.');
+        setPaymentError('Payment was not completed — no amount was deducted. You can try again anytime.');
       }
       return;
     }
@@ -227,7 +228,8 @@ export const App: React.FC = () => {
         setPaymentMessage(null);
         if (!quiet || fromDeepLink) {
           setPaymentError(
-            res.message || 'Payment was cancelled — no course was unlocked. Try again anytime.',
+            res.message ||
+              'Payment was not completed — no amount was deducted. You can try again anytime.',
           );
         }
       } else if (!quiet) {
@@ -319,9 +321,11 @@ export const App: React.FC = () => {
     setPaymentError(null);
     setPaymentMessage(null);
     if (!progress.profile?.uid) {
+      pendingBuyModuleRef.current = moduleKey;
       setQuizPaywallOpen(false);
       setActiveTab('profile');
-      setPaymentError('Please sign in with Google first to buy and unlock courses.');
+      setPaymentError(null);
+      setPaymentMessage('Sign in with Google to continue unlocking your selected course.');
       return;
     }
     setPaymentBusyKey(moduleKey);
@@ -489,7 +493,37 @@ export const App: React.FC = () => {
   };
 
   const handleSaveProfile = (profile: StudentProfile | null) => {
-    const updated = saveProfile(profile);
+    let updated = saveProfile(profile);
+    if (!profile) {
+      // Clear cached entitlements & pending payment on sign-out so another student never sees them
+      updated = saveUnlockedModules(
+        {
+          practical: false,
+          theory: false,
+          quiz: false,
+          theory_quiz_combo: false,
+          complete_pass: false,
+        },
+        true,
+      );
+      updated = savePendingPayment(null);
+      pendingBuyModuleRef.current = null;
+    } else if (pendingBuyModuleRef.current) {
+      const targetModule = pendingBuyModuleRef.current;
+      pendingBuyModuleRef.current = null;
+      setPaymentMessage(
+        `Signed in! Tap to continue unlocking ${
+          targetModule === 'complete_pass'
+            ? 'All-in-One COA Pass'
+            : targetModule === 'theory_quiz_combo'
+              ? 'Theory + Quiz Combo'
+              : targetModule === 'practical'
+                ? 'Practical Book'
+                : 'Quiz Pack'
+        }.`,
+      );
+      setActiveTab('courses');
+    }
     setProgress(updated);
     // Reschedule personalized Duolingo-style notifications whenever name/login changes
     void syncDailyStudyNotification(updated);

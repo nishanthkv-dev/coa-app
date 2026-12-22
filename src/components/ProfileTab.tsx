@@ -25,6 +25,7 @@ import type {
   UnlockedModules,
 } from '../types/coa';
 import {
+  AuthCancelledError,
   pullCoaCloudData,
   signInWithGoogleCoa,
   signOutCoa,
@@ -130,11 +131,16 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
         );
       }
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Google Sign-In could not be completed. Please try again.',
-      );
+      if (err instanceof AuthCancelledError) {
+        // Silent dismiss when student closes or cancels the Google account picker
+        setError(null);
+      } else {
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Could not complete Google Sign-In. Please check your internet connection and try again.',
+        );
+      }
     } finally {
       setBusy(false);
     }
@@ -231,7 +237,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
               ) : (
                 <ShieldCheck className="h-5 w-5 text-amber-300" />
               )}
-              {busy ? 'Signing in...' : 'Sign in with Google'}
+              {busy ? 'Signing in...' : error ? 'Try Again with Google' : 'Sign in with Google'}
             </button>
           </div>
         ) : (
