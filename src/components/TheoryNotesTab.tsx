@@ -1,15 +1,21 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   BookMarked,
   CheckCircle2,
+  ChevronRight,
   Circle,
   Clock,
+  Crown,
   FileText,
   Keyboard,
   Lightbulb,
   Lock,
+  Sparkles,
+  Terminal,
+  Zap,
 } from 'lucide-react';
 import {
   UNIT_NAMES,
@@ -19,7 +25,8 @@ import {
   type StoredProgress,
 } from '../types/coa';
 import { THEORY_NOTES, THEORY_NOTES_BY_ID } from '../data/theoryNotes';
-import { FREE_THEORY_IDS, isTheoryUnlocked } from '../lib/phonepeService';
+import { COA_TRUST_LINE, FREE_THEORY_IDS, isTheoryUnlocked } from '../lib/phonepeService';
+import { buildVisualTheoryData } from '../lib/theoryVisuals';
 import { PaywallCard } from './PaywallCard';
 
 interface TheoryNotesTabProps {
@@ -49,40 +56,35 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
 }) => {
   const [expandedUnit, setExpandedUnit] = useState<number>(1);
   const [filterMode, setFilterMode] = useState<'all' | 'unread' | 'revised'>('all');
-  const completedSet = new Set(progress.completedTheorySubtopics || []);
+
+  const completedSet = useMemo(
+    () => new Set(progress.completedTheorySubtopics || []),
+    [progress.completedTheorySubtopics],
+  );
   const revisedCount = THEORY_NOTES.filter((n) => completedSet.has(n.id)).length;
   const unreadCount = THEORY_NOTES.length - revisedCount;
   const revisedPct = Math.round((revisedCount / THEORY_NOTES.length) * 100);
   const hasFullTheory = Boolean(
-    progress.unlockedModules.theory || progress.unlockedModules.theory_quiz_combo,
+    progress.unlockedModules.complete_pass ||
+      progress.unlockedModules.theory ||
+      progress.unlockedModules.theory_quiz_combo,
   );
-  const isQuizOnlyOwner = Boolean(
-    progress.unlockedModules.quiz && !hasFullTheory,
+  const isQuizOnlyOwner = Boolean(progress.unlockedModules.quiz && !hasFullTheory);
+  const hasAnyPaid = Boolean(
+    progress.unlockedModules.complete_pass ||
+      progress.unlockedModules.quiz ||
+      progress.unlockedModules.theory ||
+      progress.unlockedModules.practical,
   );
 
-  // Auto-bold lead-in term before first ":" for effortless mobile scanning
-  const renderKeyPoint = (pt: string) => {
-    const colonIdx = pt.indexOf(':');
-    if (colonIdx > 2 && colonIdx <= 42) {
-      return (
-        <>
-          <strong className="font-extrabold text-slate-950">
-            {pt.slice(0, colonIdx + 1)}
-          </strong>
-          {pt.slice(colonIdx + 1)}
-        </>
-      );
-    }
-    return pt;
-  };
-
-  // Reading a specific Subtopic Theory Note
+  // ================= VISUAL MICRO-LEARNING READER =================
   if (selectedSubtopicId) {
     const note = THEORY_NOTES_BY_ID[selectedSubtopicId];
     if (!note) {
       onSelectSubtopic(null);
       return null;
     }
+
     const unlocked = isTheoryUnlocked(note.id, progress.unlockedModules);
     if (!unlocked) {
       return (
@@ -90,7 +92,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
           <button
             type="button"
             onClick={() => onSelectSubtopic(null)}
-            className="inline-flex items-center gap-1 rounded-xl bg-slate-200/80 px-3 py-1.5 text-xs font-bold text-slate-800"
+            className="tap-press inline-flex items-center gap-1 rounded-xl bg-slate-200/80 px-3 py-1.5 text-xs font-bold text-slate-800"
           >
             <ArrowLeft className="h-4 w-4" /> Back to Theory
           </button>
@@ -107,119 +109,306 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
     }
 
     const isDone = completedSet.has(note.id);
+    const isFree = FREE_THEORY_IDS.has(note.id);
     const matchingQuiz = manifest.modules.units.find((q) => q.quiz_id === note.id);
     const noteIdx = THEORY_NOTES.findIndex((n) => n.id === note.id);
     const prevNote = noteIdx > 0 ? THEORY_NOTES[noteIdx - 1] : null;
-    const nextNote = noteIdx >= 0 && noteIdx < THEORY_NOTES.length - 1 ? THEORY_NOTES[noteIdx + 1] : null;
+    const nextNote =
+      noteIdx >= 0 && noteIdx < THEORY_NOTES.length - 1 ? THEORY_NOTES[noteIdx + 1] : null;
+    const visual = buildVisualTheoryData(note);
+    const positionPct = Math.round(((noteIdx + 1) / THEORY_NOTES.length) * 100);
 
     return (
-      <div className="flex min-h-full flex-col px-4 pb-6 pt-3">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => onSelectSubtopic(null)}
-            className="inline-flex items-center gap-1 rounded-xl bg-slate-200/80 px-3 py-1.5 text-xs font-bold text-slate-800"
-          >
-            <ArrowLeft className="h-4 w-4" /> All Topics
-          </button>
-          <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600 ring-1 ring-slate-200">
-            <Clock className="h-3.5 w-3.5 text-indigo-700" /> {note.readMinutes} min read • {noteIdx + 1}/{THEORY_NOTES.length}
-          </span>
+      <div className="flex min-h-full flex-col bg-[#F8FAFC]">
+        {/* Top Reading Navigation Bar */}
+        <div className="px-4 pt-3">
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => onSelectSubtopic(null)}
+              className="tap-press inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-xs font-extrabold text-slate-800 shadow-2xs ring-1 ring-slate-200"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" /> Topics
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenFullPdf}
+              className="tap-press inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10.5px] font-extrabold text-emerald-800 ring-1 ring-emerald-200"
+            >
+              <FileText className="h-3 w-3 text-emerald-600" />
+              Theory PDF
+              <span className="rounded bg-emerald-600 px-1 py-px text-[8px] font-black text-white">
+                FREE
+              </span>
+            </button>
+          </div>
         </div>
 
-        <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-lg bg-indigo-100 px-2 py-0.5 text-[10px] font-extrabold text-[#05166E]">
-              {note.id}
-            </span>
-            <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
-              Unit {note.unit}
-            </span>
-            {FREE_THEORY_IDS.has(note.id) && (
-              <span className="rounded-lg bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold uppercase text-emerald-800">
-                FREE Preview
-              </span>
-            )}
-            {isDone && (
-              <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2 py-0.5 text-[10px] font-extrabold text-white">
-                <CheckCircle2 className="h-3 w-3" /> Revised
-              </span>
-            )}
-          </div>
-          <h1 className="mt-2.5 text-lg font-extrabold leading-snug text-slate-900">
-            {note.title}
-          </h1>
-
-          <ul className="mt-4 space-y-3">
-            {note.keyPoints.map((pt, i) => (
-              <li
-                key={i}
-                className="flex items-start gap-2.5 rounded-xl bg-slate-50/80 px-3 py-2.5 text-[13.5px] leading-relaxed text-slate-800"
-              >
-                <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#05166E]" />
-                <span>{renderKeyPoint(pt)}</span>
-              </li>
-            ))}
-          </ul>
-
-          {note.shortcuts && note.shortcuts.length > 0 && (
-            <div className="mt-4 rounded-2xl border border-blue-200 bg-blue-50/75 p-3.5">
-              <div className="mb-2 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-blue-900">
-                <Keyboard className="h-3.5 w-3.5" /> Must-Know Shortcuts
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {note.shortcuts.map((sc) => (
-                  <span
-                    key={sc}
-                    className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-[#05166E] shadow-2xs ring-1 ring-blue-200"
-                  >
-                    {sc}
+        {/* Scrollable Micro-Learning Feed */}
+        <div className="flex-1 space-y-3.5 px-4 pb-6 pt-3">
+          {/* 1. Topic Hero Header */}
+          <div className="rounded-3xl bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-800 p-4 text-white shadow-md">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="rounded-lg bg-white/15 px-2 py-0.5 text-[10px] font-black tracking-wide text-amber-300 ring-1 ring-white/20">
+                  {note.id}
+                </span>
+                <span className="rounded-lg bg-white/10 px-2 py-0.5 text-[10px] font-bold text-blue-100">
+                  Unit {note.unit}
+                </span>
+                {isFree && (
+                  <span className="rounded-lg bg-emerald-400 px-2 py-0.5 text-[9.5px] font-black uppercase text-slate-950">
+                    FREE
                   </span>
+                )}
+              </div>
+
+              <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-blue-100">
+                <Clock className="h-3 w-3 text-amber-300" /> ~{note.readMinutes} min read
+              </span>
+            </div>
+
+            <h1 className="mt-2.5 text-[17px] font-black leading-snug tracking-tight">
+              {note.title}
+            </h1>
+
+            <div className="mt-3 flex items-center justify-between gap-2 text-[10px] font-bold text-blue-200">
+              <span>
+                Topic {noteIdx + 1} of {THEORY_NOTES.length}
+              </span>
+              {isDone ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/25 px-2 py-0.5 text-emerald-200 ring-1 ring-emerald-300/40">
+                  <CheckCircle2 className="h-3 w-3" /> Revised ✓
+                </span>
+              ) : (
+                <span className="tabular-nums">{positionPct}% through syllabus</span>
+              )}
+            </div>
+            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/20">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-amber-300 to-emerald-300 transition-all duration-300"
+                style={{ width: `${positionPct}%` }}
+              />
+            </div>
+          </div>
+
+          {/* 2. Key Concept Cards (Flashcard Style — 1 Idea per Card) */}
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between px-1">
+              <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                Key Concepts ({visual.concepts.length})
+              </h2>
+              <span className="text-[10px] font-bold text-indigo-600">Swipe &amp; scan</span>
+            </div>
+
+            {visual.concepts.map((card, i) => (
+              <div
+                key={i}
+                className="card-bento p-3.5 transition-transform"
+              >
+                <div className="flex items-start gap-2.5">
+                  <span className="tabular-nums mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-[11px] font-black text-[#05166E] ring-1 ring-indigo-100">
+                    {i + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-[13px] font-black leading-snug text-slate-900">
+                      {card.term}
+                    </h3>
+                    <p className="mt-1 text-[12.5px] leading-relaxed text-slate-700">
+                      {card.body}
+                    </p>
+                  </div>
+                </div>
+
+                {card.hook && (
+                  <div className="mt-2.5 flex items-start gap-2 rounded-xl bg-amber-50/90 px-3 py-2 ring-1 ring-amber-200/80">
+                    <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+                    <p className="text-[11.5px] font-semibold leading-snug text-amber-950">
+                      <span className="font-black text-amber-800">Memory Hook: </span>
+                      {card.hook}
+                    </p>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* 3. Linux Command Chips (U2-ST5 special tactile terminal grid) */}
+          {visual.commands.length > 0 && (
+            <div className="card-bento border-slate-300 bg-slate-900 p-4 text-white">
+              <div className="mb-2.5 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">
+                <Terminal className="h-3.5 w-3.5" /> Quick Linux Command Cheat Grid
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {visual.commands.map((item) => (
+                  <div
+                    key={item.cmd}
+                    className="rounded-xl bg-white/8 px-2.5 py-2 ring-1 ring-white/10"
+                  >
+                    <code className="font-mono text-[11.5px] font-extrabold text-amber-300">
+                      {item.cmd}
+                    </code>
+                    <div className="mt-0.5 text-[10px] leading-snug text-slate-300">
+                      {item.desc}
+                    </div>
+                  </div>
                 ))}
               </div>
             </div>
           )}
 
-          <div className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-3.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-900">
-              <Lightbulb className="h-3.5 w-3.5 text-amber-600" /> Exam Trap / High-Yield Tip
+          {/* 4. Keyboard Shortcut Keycap Pills */}
+          {visual.shortcuts.length > 0 && (
+            <div className="card-bento border-blue-200 bg-gradient-to-br from-blue-50/80 to-white p-4">
+              <div className="mb-2.5 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#05166E]">
+                <Keyboard className="h-3.5 w-3.5 text-blue-600" /> Must-Know Shortcuts
+              </div>
+              <div className="space-y-2">
+                {visual.shortcuts.map((sc, idx) => (
+                  <div
+                    key={idx}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 shadow-2xs ring-1 ring-blue-100"
+                  >
+                    <div className="flex flex-wrap items-center gap-1">
+                      {sc.keys.map((k, kIdx) => (
+                        <React.Fragment key={kIdx}>
+                          <kbd className="rounded-md border-b-2 border-slate-300 bg-slate-100 px-2 py-0.5 font-mono text-[10.5px] font-black text-[#05166E] shadow-2xs">
+                            {k}
+                          </kbd>
+                          {kIdx < sc.keys.length - 1 && (
+                            <span className="text-[10px] font-bold text-slate-400">+</span>
+                          )}
+                        </React.Fragment>
+                      ))}
+                    </div>
+                    {sc.label && (
+                      <span className="text-[11px] font-bold text-slate-700">{sc.label}</span>
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
-            <p className="mt-1 text-xs leading-relaxed font-semibold text-amber-950">
-              {note.examTip}
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-4 space-y-2.5">
-          <button
-            type="button"
-            onClick={() => onToggleComplete(note.id)}
-            className={`flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-sm font-extrabold transition-all ${
-              isDone
-                ? 'border-2 border-emerald-500 bg-emerald-50 text-emerald-800'
-                : 'bg-emerald-600 text-white shadow-sm active:bg-emerald-700'
-            }`}
-          >
-            {isDone ? <CheckCircle2 className="h-4 w-4" /> : <Circle className="h-4 w-4" />}
-            {isDone ? 'Revised & Completed ✓' : 'Mark as Complete'}
-          </button>
-
-          {matchingQuiz && (
-            <button
-              type="button"
-              onClick={() => onOpenQuiz(matchingQuiz)}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#05166E] py-3.5 text-sm font-extrabold text-white shadow-sm active:opacity-90"
-            >
-              Attend Subtopic Quiz <ArrowRight className="h-4 w-4" />
-            </button>
           )}
 
+          {/* 5. Quick 2-Column Comparison Card */}
+          {visual.comparison && (
+            <div className="card-bento overflow-hidden border-indigo-200">
+              <div className="border-b border-indigo-100 bg-indigo-50/70 px-3.5 py-2.5">
+                <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-[#05166E]">
+                  ⚡ {visual.comparison.title}
+                </h3>
+              </div>
+              <div className="grid grid-cols-2 divide-x divide-slate-200 bg-slate-50 px-1 py-1.5 text-center text-[10.5px] font-black uppercase tracking-wide text-slate-700">
+                <div>{visual.comparison.leftHeader}</div>
+                <div>{visual.comparison.rightHeader}</div>
+              </div>
+              <div className="divide-y divide-slate-100">
+                {visual.comparison.rows.map((r, rIdx) => (
+                  <div
+                    key={rIdx}
+                    className="grid grid-cols-2 divide-x divide-slate-100 text-[11.5px]"
+                  >
+                    <div className="px-3 py-2 font-medium text-slate-800">{r.left}</div>
+                    <div className="px-3 py-2 font-medium text-slate-800">{r.right}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 6. 🚨 DoTE Exam Trap Callout */}
+          <div className="rounded-2xl border-2 border-rose-200 bg-gradient-to-br from-rose-50 to-amber-50/60 p-4 shadow-xs">
+            <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-rose-700">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
+              DoTE Exam Trap (Watch Out!)
+            </div>
+            <p className="mt-1.5 text-[12.5px] font-semibold leading-relaxed text-slate-900">
+              {note.examTip}
+            </p>
+            <p className="mt-1.5 text-[10.5px] font-bold text-rose-700">
+              Tip: 40% of Paper I marks come from Two-Statement MCQs testing these exact details.
+            </p>
+          </div>
+
+          {/* 7. Quick 1-Line "Remember This" Cheat-Sheet Strip */}
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5">
+            <div className="mb-2 flex items-center gap-1.5 text-[10.5px] font-black uppercase tracking-wider text-emerald-800">
+              <Zap className="h-3.5 w-3.5 text-emerald-600" /> Last-Day Cheat Sheet
+            </div>
+            <ul className="space-y-1.5">
+              {visual.cheatSheet.map((line, i) => (
+                <li
+                  key={i}
+                  className="flex items-start gap-2 text-[11.5px] font-semibold leading-snug text-emerald-950"
+                >
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* 8. Playful Curiosity Quiz Teaser Card */}
+          {matchingQuiz && (
+            <div className="rounded-3xl border-2 border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-blue-50 p-4 shadow-xs">
+              <div className="flex items-center gap-1.5 text-[10.5px] font-black uppercase tracking-wider text-[#05166E]">
+                <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                Ready for the Challenge?
+              </div>
+              <p className="mt-1.5 text-[13px] font-bold leading-snug text-slate-900">
+                {visual.quizTeaser}
+              </p>
+              <div className="mt-2.5 flex items-center gap-2 text-[10.5px] font-bold text-indigo-700">
+                <span className="rounded-full bg-indigo-100 px-2.5 py-0.5">
+                  Target: {visual.targetScore}+ / 30
+                </span>
+                <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-emerald-800">
+                  Instant Score &amp; Review
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* 9. Free Preview Celebration + ₹199 Biryani-Value Unlock Card */}
+          {isFree && isDone && !hasAnyPaid && (
+            <div className="rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-950 p-4 text-white shadow-lg">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400 px-2.5 py-0.5 text-[9.5px] font-black uppercase text-slate-950">
+                  <CheckCircle2 className="h-3 w-3" /> First Topic Mastered!
+                </span>
+                <span className="rounded-full bg-white/15 px-2 py-0.5 text-[9.5px] font-extrabold text-amber-200">
+                  🍗 Less than 1 Biryani
+                </span>
+              </div>
+              <h3 className="mt-2 text-base font-black leading-snug">
+                Great start! Ready to unlock all 31 topics?
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-blue-100">
+                Get every Theory Note, FREE Full Theory Book PDF, 2,000+ Quizzes, PYQs &amp; the Complete Practical Book for just <strong className="text-amber-300">₹199</strong>.
+              </p>
+              <button
+                type="button"
+                disabled={paymentBusyKey !== null}
+                onClick={() => onBuyModule('complete_pass')}
+                className="tap-press mt-3.5 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-300 py-3 text-xs font-black text-[#05166E] shadow-md disabled:opacity-60"
+              >
+                <Crown className="h-4 w-4" />
+                Unlock Complete COA Pass — ₹199
+              </button>
+              <p className="mt-2 text-center text-[9.5px] font-semibold text-blue-200/90">
+                {COA_TRUST_LINE}
+              </p>
+            </div>
+          )}
+
+          {/* Subtle Prev / Next Navigation */}
           <div className="grid grid-cols-2 gap-2 pt-1">
             {prevNote ? (
               <button
                 type="button"
                 onClick={() => onSelectSubtopic(prevNote.id)}
-                className="flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-700 active:bg-slate-50"
+                className="tap-press flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-700"
               >
                 <ArrowLeft className="h-3.5 w-3.5" /> {prevNote.id}
               </button>
@@ -230,7 +419,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectSubtopic(nextNote.id)}
-                className="flex items-center justify-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 py-2.5 text-xs font-extrabold text-[#05166E] active:bg-indigo-100"
+                className="tap-press flex items-center justify-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 py-2.5 text-xs font-extrabold text-[#05166E]"
               >
                 Next: {nextNote.id} <ArrowRight className="h-3.5 w-3.5" />
               </button>
@@ -239,11 +428,40 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
             )}
           </div>
         </div>
+
+        {/* 10. Sticky Thumb-Zone Bottom Action Bar */}
+        <div className="sticky bottom-0 z-10 border-t border-slate-200/90 bg-white/95 px-4 py-2.5 backdrop-blur-md">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onToggleComplete(note.id)}
+              className={`tap-press flex shrink-0 items-center justify-center gap-1.5 rounded-2xl px-3.5 py-3 text-xs font-extrabold transition-all ${
+                isDone
+                  ? 'border-2 border-emerald-500 bg-emerald-50 text-emerald-800'
+                  : 'border border-emerald-200 bg-emerald-600 text-white shadow-xs'
+              }`}
+            >
+              {isDone ? <CheckCircle2 className="h-4 w-4" /> : <Circle className="h-4 w-4" />}
+              {isDone ? 'Revised ✓' : 'Mark Done'}
+            </button>
+
+            {matchingQuiz && (
+              <button
+                type="button"
+                onClick={() => onOpenQuiz(matchingQuiz)}
+                className="tap-press flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[#05166E] py-3 text-xs font-black text-white shadow-md shadow-blue-950/20"
+              >
+                Take {note.id} Quiz
+                <ArrowRight className="h-4 w-4 text-amber-300" />
+              </button>
+            )}
+          </div>
+        </div>
       </div>
     );
   }
 
-  // Main Theory & Revision Notes Index
+  // ================= MAIN THEORY INDEX VIEW =================
   const matchesFilter = (id: string) => {
     const done = completedSet.has(id);
     if (filterMode === 'unread') return !done;
@@ -253,23 +471,23 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
 
   return (
     <div className="space-y-4 px-4 pb-6 pt-4">
-      {/* Revision Progress Header + Seamless 2-Mode Toggle */}
-      <div className="rounded-3xl bg-gradient-to-br from-[#05166E] to-indigo-800 p-4 text-white shadow-md">
+      {/* Progress Hero + Seamless Mode Toggle */}
+      <div className="rounded-3xl bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-800 p-4 text-white shadow-lg shadow-blue-950/15">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h1 className="text-base font-extrabold">Theory &amp; Revision Notes</h1>
-            <p className="text-[11px] text-blue-100">
-              Read → Mark Complete → Take Quiz → Next Topic
+            <h1 className="text-base font-black tracking-tight">Study Theory &amp; Notes</h1>
+            <p className="text-[11px] font-medium text-blue-100">
+              Visual flashcards → Shortcuts → Quiz traps
             </p>
           </div>
           <span className="tabular-nums shrink-0 rounded-full bg-white/15 px-2.5 py-1 text-xs font-extrabold text-amber-300 ring-1 ring-white/20">
-            {revisedCount} / {THEORY_NOTES.length} Revised
+            {revisedCount}/{THEORY_NOTES.length} Mastered
           </span>
         </div>
 
         <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/20">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-amber-300 to-emerald-300 transition-all"
+            className="h-full rounded-full bg-gradient-to-r from-amber-300 to-emerald-300 transition-all duration-300"
             style={{ width: `${revisedPct}%` }}
           />
         </div>
@@ -282,7 +500,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
           <button
             type="button"
             onClick={onOpenFullPdf}
-            className="flex items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-extrabold text-white transition-colors hover:bg-white/10 active:bg-white/20"
+            className="tap-press flex items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-extrabold text-white transition-colors hover:bg-white/10"
           >
             {hasFullTheory ? (
               <FileText className="h-3.5 w-3.5 text-emerald-300" />
@@ -302,7 +520,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
         <button
           type="button"
           onClick={() => onBuyModule('theory_quiz_combo')}
-          className="flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-50 to-emerald-50 p-3.5 text-left shadow-xs active:opacity-90"
+          className="tap-press flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-50 to-emerald-50 p-3.5 text-left shadow-xs"
         >
           <div className="min-w-0">
             <div className="text-xs font-extrabold text-slate-900">
@@ -318,12 +536,12 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
         </button>
       )}
 
-      {/* Quick Filter Chips: All / Unread / Revised */}
+      {/* Filter Pills: All | To Read | Revised ✓ */}
       <div className="flex items-center gap-1.5">
         {(
           [
             { id: 'all', label: `All (${THEORY_NOTES.length})` },
-            { id: 'unread', label: `Unread (${unreadCount})` },
+            { id: 'unread', label: `To Read (${unreadCount})` },
             { id: 'revised', label: `Revised ✓ (${revisedCount})` },
           ] as const
         ).map((chip) => {
@@ -333,10 +551,10 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
               key={chip.id}
               type="button"
               onClick={() => setFilterMode(chip.id)}
-              className={`rounded-full px-3 py-1.5 text-[11px] font-extrabold transition-all ${
+              className={`tap-press rounded-full px-3 py-1.5 text-[11px] font-extrabold transition-all ${
                 active
                   ? 'bg-[#05166E] text-white shadow-xs'
-                  : 'border border-slate-200 bg-white text-slate-600 active:bg-slate-50'
+                  : 'border border-slate-200 bg-white text-slate-600'
               }`}
             >
               {chip.label}
@@ -345,43 +563,54 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
         })}
       </div>
 
-      {/* Unit-Wise Subtopic Notes */}
+      {/* Unit-Wise Cards with Thin Progress Bars */}
       <div className="space-y-2.5">
         {[1, 2, 3, 4, 5, 6, 7].map((unitNum) => {
           const unitNotesAll = THEORY_NOTES.filter((n) => n.unit === unitNum);
           const unitNotes = unitNotesAll.filter((n) => matchesFilter(n.id));
           if (filterMode !== 'all' && unitNotes.length === 0) return null;
           const doneInUnit = unitNotesAll.filter((n) => completedSet.has(n.id)).length;
+          const unitPct = Math.round((doneInUnit / unitNotesAll.length) * 100);
           const isOpen = filterMode !== 'all' || expandedUnit === unitNum;
 
           return (
             <div
               key={unitNum}
-              className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs"
+              className="card-bento overflow-hidden"
             >
               <button
                 type="button"
                 onClick={() => setExpandedUnit(isOpen && filterMode === 'all' ? 0 : unitNum)}
-                className="flex w-full items-center justify-between gap-2 p-3.5 text-left active:bg-slate-50"
+                className="flex w-full items-center justify-between gap-2.5 p-3.5 text-left active:bg-slate-50"
               >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <BookMarked className="h-4 w-4 shrink-0 text-[#05166E]" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="tabular-nums flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-[11px] font-black text-[#05166E]">
+                      U{unitNum}
+                    </span>
                     <span className="truncate text-sm font-extrabold text-slate-900">
-                      Unit {unitNum}: {UNIT_NAMES[unitNum]}
+                      {UNIT_NAMES[unitNum]}
                     </span>
                   </div>
-                  <div className="mt-0.5 text-[11px] font-medium text-slate-500">
-                    {doneInUnit} / {unitNotesAll.length} revised
+                  <div className="mt-2 flex items-center gap-2">
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className="h-full rounded-full bg-emerald-500 transition-all"
+                        style={{ width: `${unitPct}%` }}
+                      />
+                    </div>
+                    <span className="tabular-nums shrink-0 text-[10px] font-bold text-slate-500">
+                      {doneInUnit}/{unitNotesAll.length}
+                    </span>
                   </div>
                 </div>
-                <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
-                  {filterMode !== 'all' ? `${unitNotes.length}` : isOpen ? 'Hide' : 'View'}
+                <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-extrabold text-slate-700">
+                  {filterMode !== 'all' ? `${unitNotes.length}` : isOpen ? 'Hide' : 'Open'}
                 </span>
               </button>
 
               {isOpen && (
-                <div className="space-y-2 border-t border-slate-100 bg-slate-50/70 p-3">
+                <div className="space-y-2 border-t border-slate-100 bg-slate-50/75 p-3">
                   {unitNotes.map((note) => {
                     const isFree = FREE_THEORY_IDS.has(note.id);
                     const unlocked = isTheoryUnlocked(note.id, progress.unlockedModules);
@@ -393,7 +622,13 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                         key={note.id}
                         type="button"
                         onClick={() => onSelectSubtopic(note.id)}
-                        className="flex w-full items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white p-3 text-left active:bg-slate-50"
+                        className={`tap-press flex w-full items-center justify-between gap-2.5 rounded-2xl border p-3 text-left transition-colors ${
+                          isFree
+                            ? 'border-emerald-300 bg-emerald-50/40'
+                            : unlocked
+                              ? 'border-slate-200 bg-white'
+                              : 'border-amber-200/80 bg-white/90'
+                        }`}
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
                           {isDone ? (
@@ -401,31 +636,48 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                           ) : unlocked ? (
                             <Circle className="h-5 w-5 shrink-0 text-slate-300" />
                           ) : (
-                            <Lock className="h-4 w-4 shrink-0 text-amber-600" />
+                            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
+                              <Lock className="h-3.5 w-3.5" />
+                            </div>
                           )}
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-[10px] font-extrabold text-indigo-700">
+                              <span className="text-[10px] font-black text-indigo-700">
                                 {note.id}
                               </span>
+                              <span className="text-[9.5px] font-semibold text-slate-400">
+                                ~{note.readMinutes}m
+                              </span>
                               {isFree && (
-                                <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-extrabold text-emerald-800">
-                                  FREE
+                                <span className="rounded bg-emerald-600 px-1.5 py-0.5 text-[8.5px] font-black uppercase text-white">
+                                  FREE Preview
                                 </span>
                               )}
                               {quizRec && (
-                                <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[9px] font-bold text-blue-800">
-                                  Quiz: {quizRec.score}/{quizRec.maxMarks}
+                                <span className="tabular-nums rounded bg-blue-50 px-1.5 py-0.5 text-[9px] font-bold text-blue-800">
+                                  Best: {quizRec.score}/{quizRec.maxMarks}
                                 </span>
                               )}
                             </div>
-                            <div className="truncate text-xs font-bold text-slate-900">
+                            <div className="mt-0.5 truncate text-xs font-bold text-slate-900">
                               {note.title}
                             </div>
+                            {!unlocked && (
+                              <div className="mt-0.5 text-[10px] font-semibold text-amber-700">
+                                Includes flashcards + exam traps + quiz
+                              </div>
+                            )}
                           </div>
                         </div>
-                        <span className="shrink-0 rounded-lg bg-indigo-50 px-2 py-1 text-[10px] font-extrabold text-[#05166E]">
+                        <span
+                          className={`inline-flex shrink-0 items-center gap-0.5 rounded-xl px-2.5 py-1.5 text-[10.5px] font-extrabold ${
+                            unlocked
+                              ? 'bg-indigo-50 text-[#05166E]'
+                              : 'bg-amber-100 text-amber-900'
+                          }`}
+                        >
                           {unlocked ? (isDone ? 'Revise' : 'Read') : 'Unlock'}
+                          <ChevronRight className="h-3 w-3" />
                         </span>
                       </button>
                     );
@@ -437,9 +689,9 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
         })}
 
         {filterMode !== 'all' && THEORY_NOTES.filter((n) => matchesFilter(n.id)).length === 0 && (
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-xs font-semibold text-slate-500">
+          <div className="card-bento p-6 text-center text-xs font-semibold text-slate-500">
             {filterMode === 'unread'
-              ? 'Amazing! You have revised all 31 subtopics.'
+              ? 'Amazing! You have mastered all 31 subtopics.'
               : 'No topics marked as revised yet. Tap "Read" on any subtopic to begin.'}
           </div>
         )}
