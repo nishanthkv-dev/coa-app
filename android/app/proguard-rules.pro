@@ -16,6 +16,7 @@
 -keep class com.google.firebase.** { *; }
 -keep class com.google.android.gms.auth.** { *; }
 -keep class androidx.credentials.** { *; }
+-keep class com.google.android.libraries.identity.googleid.** { *; }
 -dontwarn com.google.errorprone.annotations.**
 -dontwarn javax.annotation.**
 -dontwarn kotlin.**
