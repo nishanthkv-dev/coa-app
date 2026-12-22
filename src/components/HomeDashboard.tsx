@@ -242,6 +242,83 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </div>
       )}
 
+      {/* Quick-Access 2x2 Action Grid (Fitts's Law — 1-tap access to core study tools) */}
+      <div className="grid grid-cols-2 gap-3">
+        <button
+          type="button"
+          onClick={() => onNavigateTab('theory')}
+          className="card-bento tap-press flex flex-col items-start p-3.5 text-left"
+        >
+          <div className="flex w-full items-center justify-between">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-100 text-[#05166E]">
+              <BookMarked className="h-4.5 w-4.5" />
+            </div>
+            <span className="tabular-nums rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-extrabold text-[#05166E]">
+              {revisedCount}/{THEORY_NOTES.length}
+            </span>
+          </div>
+          <div className="mt-2.5 text-xs font-extrabold text-slate-900">Read Theory</div>
+          <div className="text-[10.5px] font-medium text-slate-500">Notes &amp; PDF</div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigateTab('quizzes')}
+          className="card-bento tap-press flex flex-col items-start p-3.5 text-left"
+        >
+          <div className="flex w-full items-center justify-between">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+              <Play className="h-4.5 w-4.5 fill-current" />
+            </div>
+            <span className="tabular-nums rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">
+              {completedCount}/{allQuizzes.length}
+            </span>
+          </div>
+          <div className="mt-2.5 text-xs font-extrabold text-slate-900">Take Quiz</div>
+          <div className="text-[10.5px] font-medium text-slate-500">PYQs &amp; Mocks</div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onOpenPdf('practical')}
+          className="card-bento tap-press flex flex-col items-start p-3.5 text-left"
+        >
+          <div className="flex w-full items-center justify-between">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
+              <FileText className="h-4.5 w-4.5" />
+            </div>
+            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">
+              38 Labs
+            </span>
+          </div>
+          <div className="mt-2.5 text-xs font-extrabold text-slate-900">Practical Book</div>
+          <div className="text-[10.5px] font-medium text-slate-500">Office &amp; e-Office</div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigateTab('performance')}
+          className="card-bento tap-press flex flex-col items-start p-3.5 text-left"
+        >
+          <div className="flex w-full items-center justify-between">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-100 text-sky-800">
+              <Sparkles className="h-4.5 w-4.5" />
+            </div>
+            <span
+              className={`tabular-nums rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                mistakeCount > 0
+                  ? 'bg-amber-100 text-amber-900'
+                  : 'bg-emerald-50 text-emerald-700'
+              }`}
+            >
+              {mistakeCount > 0 ? `${mistakeCount} to fix` : 'Clear'}
+            </span>
+          </div>
+          <div className="mt-2.5 text-xs font-extrabold text-slate-900">Revision Bank</div>
+          <div className="text-[10.5px] font-medium text-slate-500">Smart flashcards</div>
+        </button>
+      </div>
+
       {/* Hero Offer Banner for Unpaid Students (Chicken Biryani value framing) */}
       {!hasAnyPaid && (
         <button

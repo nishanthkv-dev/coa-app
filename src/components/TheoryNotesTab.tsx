@@ -42,6 +42,19 @@ interface TheoryNotesTabProps {
   onBuyModule: (moduleKey: CoaModuleKey) => void;
 }
 
+const FONT_SCALE_KEY = 'coa_theory_font_scale_v1';
+type FontScale = 'sm' | 'md' | 'lg';
+
+function readInitialFontScale(): FontScale {
+  try {
+    const v = localStorage.getItem(FONT_SCALE_KEY);
+    if (v === 'sm' || v === 'md' || v === 'lg') return v;
+  } catch {
+    // Ignore storage errors
+  }
+  return 'md';
+}
+
 export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
   manifest,
   progress,
@@ -56,6 +69,23 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
 }) => {
   const [expandedUnit, setExpandedUnit] = useState<number>(1);
   const [filterMode, setFilterMode] = useState<'all' | 'unread' | 'revised'>('all');
+  const [fontScale, setFontScale] = useState<FontScale>(() => readInitialFontScale());
+
+  const updateFontScale = (next: FontScale) => {
+    setFontScale(next);
+    try {
+      localStorage.setItem(FONT_SCALE_KEY, next);
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const bodySizeClass =
+    fontScale === 'sm'
+      ? 'text-[13.5px] leading-relaxed'
+      : fontScale === 'lg'
+        ? 'text-[16.5px] leading-relaxed'
+        : 'text-[15px] leading-relaxed';
 
   const completedSet = useMemo(
     () => new Set(progress.completedTheorySubtopics || []),
@@ -120,28 +150,57 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
 
     return (
       <div className="flex min-h-full flex-col bg-[#F8FAFC]">
-        {/* Top Reading Navigation Bar */}
-        <div className="px-4 pt-3">
+        {/* Sticky Compact Top Reading Bar with A- / A+ Font Size Toggle */}
+        <div className="sticky top-0 z-10 border-b border-slate-200/90 bg-white/95 px-4 py-2.5 backdrop-blur-md">
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => onSelectSubtopic(null)}
-              className="tap-press inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-xs font-extrabold text-slate-800 shadow-2xs ring-1 ring-slate-200"
+              className="tap-press inline-flex items-center gap-1 rounded-xl bg-slate-100 px-2.5 py-1.5 text-xs font-extrabold text-slate-800"
             >
               <ArrowLeft className="h-3.5 w-3.5" /> Topics
             </button>
 
-            <button
-              type="button"
-              onClick={onOpenFullPdf}
-              className="tap-press inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10.5px] font-extrabold text-emerald-800 ring-1 ring-emerald-200"
-            >
-              <FileText className="h-3 w-3 text-emerald-600" />
-              Theory PDF
-              <span className="rounded bg-emerald-600 px-1 py-px text-[8px] font-black text-white">
-                FREE
-              </span>
-            </button>
+            <div className="flex items-center gap-1.5">
+              <div className="inline-flex items-center rounded-xl bg-slate-100 p-0.5 ring-1 ring-slate-200">
+                <button
+                  type="button"
+                  aria-label="Decrease text size"
+                  disabled={fontScale === 'sm'}
+                  onClick={() => updateFontScale(fontScale === 'lg' ? 'md' : 'sm')}
+                  className="rounded-lg px-2 py-1 text-[11px] font-black text-slate-700 disabled:opacity-35"
+                >
+                  A-
+                </button>
+                <button
+                  type="button"
+                  aria-label="Increase text size"
+                  disabled={fontScale === 'lg'}
+                  onClick={() => updateFontScale(fontScale === 'sm' ? 'md' : 'lg')}
+                  className="rounded-lg px-2 py-1 text-[11px] font-black text-[#05166E] disabled:opacity-35"
+                >
+                  A+
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={onOpenFullPdf}
+                className="tap-press inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10.5px] font-extrabold text-emerald-800 ring-1 ring-emerald-200"
+              >
+                <FileText className="h-3 w-3 text-emerald-600" />
+                PDF
+                <span className="rounded bg-emerald-600 px-1 py-px text-[8px] font-black text-white">
+                  FREE
+                </span>
+              </button>
+            </div>
+          </div>
+          <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-slate-100">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#05166E] to-emerald-500 transition-all duration-300"
+              style={{ width: `${positionPct}%` }}
+            />
           </div>
         </div>
 
@@ -193,6 +252,16 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
             </div>
           </div>
 
+          {/* 1b. Plain-English "Big Idea" Card */}
+          <div className="rounded-2xl border border-indigo-200 bg-indigo-50/75 p-3.5">
+            <div className="flex items-center gap-1.5 text-[10.5px] font-black uppercase tracking-wider text-[#05166E]">
+              <Sparkles className="h-3.5 w-3.5 text-amber-500" /> The Big Idea
+            </div>
+            <p className={`mt-1 font-semibold text-slate-800 ${bodySizeClass}`}>
+              {visual.concepts[0]?.body || note.title}
+            </p>
+          </div>
+
           {/* 2. Key Concept Cards (Flashcard Style — 1 Idea per Card) */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between px-1">
@@ -212,10 +281,10 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                     {i + 1}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <h3 className="text-[13px] font-black leading-snug text-slate-900">
+                    <h3 className="text-[14px] font-black leading-snug text-slate-900">
                       {card.term}
                     </h3>
-                    <p className="mt-1 text-[12.5px] leading-relaxed text-slate-700">
+                    <p className={`mt-1 text-slate-700 ${bodySizeClass}`}>
                       {card.body}
                     </p>
                   </div>
@@ -442,7 +511,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
               }`}
             >
               {isDone ? <CheckCircle2 className="h-4 w-4" /> : <Circle className="h-4 w-4" />}
-              {isDone ? 'Revised ✓' : 'Mark Done'}
+              {isDone ? 'Read ✓' : 'Mark Read'}
             </button>
 
             {matchingQuiz && (
@@ -451,7 +520,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                 onClick={() => onOpenQuiz(matchingQuiz)}
                 className="tap-press flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[#05166E] py-3 text-xs font-black text-white shadow-md shadow-blue-950/20"
               >
-                Take {note.id} Quiz
+                Take Quiz Now ({matchingQuiz.question_count} Qs)
                 <ArrowRight className="h-4 w-4 text-amber-300" />
               </button>
             )}
@@ -653,9 +722,21 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                                   FREE Preview
                                 </span>
                               )}
+                              {isDone && (
+                                <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-extrabold text-emerald-800">
+                                  Read ✓
+                                </span>
+                              )}
                               {quizRec && (
                                 <span className="tabular-nums rounded bg-blue-50 px-1.5 py-0.5 text-[9px] font-bold text-blue-800">
-                                  Best: {quizRec.score}/{quizRec.maxMarks}
+                                  {quizRec.score >= Math.ceil(quizRec.maxMarks * 0.4)
+                                    ? `Quiz Passed ✓ (${quizRec.score}/${quizRec.maxMarks})`
+                                    : `Best: ${quizRec.score}/${quizRec.maxMarks}`}
+                                </span>
+                              )}
+                              {unlocked && !isDone && !quizRec && !isFree && (
+                                <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[9px] font-bold text-indigo-700">
+                                  Up Next →
                                 </span>
                               )}
                             </div>

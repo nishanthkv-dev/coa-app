@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle,
   BookMarked,
   CheckCircle2,
-  ChevronDown,
   ChevronRight,
-  ChevronUp,
   Clock,
+  Eye,
+  EyeOff,
   Flame,
+  Sparkles,
   Target,
   TrendingDown,
   TrendingUp,
@@ -249,7 +249,7 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
               <div className="mt-3 grid grid-cols-2 gap-2.5">
                 <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-3">
                   <div className="flex items-center gap-1 text-[10px] font-bold uppercase text-[#05166E]">
-                    <Target className="h-3.5 w-3.5" /> Current Focus
+                    <Target className="h-3.5 w-3.5" /> Current Progress
                   </div>
                   <div className="mt-1 truncate text-xs font-extrabold text-slate-900">
                     {insights.weakest.unit}: {UNIT_SHORT_NAMES[parseInt(insights.weakest.unit.slice(1), 10)]}
@@ -259,46 +259,57 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
                   </div>
                 </div>
 
-                <div className="flex flex-col justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3">
-                  <div className="text-[10px] font-bold uppercase text-slate-400">
-                    Compare Units
+                <div className="flex flex-col justify-center rounded-xl border border-amber-200 bg-amber-50/75 p-3">
+                  <div className="flex items-center gap-1 text-[10px] font-bold uppercase text-amber-800">
+                    <Sparkles className="h-3.5 w-3.5 text-amber-600" /> Next Milestone
                   </div>
-                  <div className="mt-1 text-[11px] font-semibold leading-snug text-slate-600">
-                    Attempt another unit to compare
+                  <div className="mt-1 text-xs font-extrabold leading-snug text-slate-900">
+                    {insights.weakest.pct < 70
+                      ? 'Reach 70%+ accuracy'
+                      : `Start Unit ${Math.min(7, (parseInt(insights.weakest.unit.slice(1), 10) || 1) + 1)}`}
+                  </div>
+                  <div className="mt-0.5 text-[10.5px] font-semibold text-amber-800">
+                    Tap any unit below
                   </div>
                 </div>
               </div>
             )}
 
-            <div className="mt-4 space-y-2.5">
+            <div className="mt-4 space-y-2">
               {[1, 2, 3, 4, 5, 6, 7].map((num) => {
                 const row = insights.list.find((x) => x.num === num);
                 const pct = row?.pct ?? 0;
                 return (
-                  <div key={num} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-slate-800">
-                        U{num} · {UNIT_SHORT_NAMES[num]}
+                  <button
+                    key={num}
+                    type="button"
+                    onClick={() => onStartWeakestUnit(num)}
+                    className="tap-press w-full space-y-1.5 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5 text-left transition-colors active:bg-indigo-50"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="truncate font-bold text-slate-800">
+                        Unit {num} · {UNIT_SHORT_NAMES[num]}
                       </span>
-                      <span className="font-extrabold text-slate-700">
-                        {row ? `${pct}% (${row.earned}/${row.total})` : 'Not started'}
+                      <span className="tabular-nums flex shrink-0 items-center gap-1 font-extrabold text-slate-700">
+                        {row ? `${pct}% (${row.earned}/${row.total})` : 'Start'}
+                        <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
                       </span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200/70">
                       <div
                         className={`h-full rounded-full transition-all ${
                           !row
-                            ? 'bg-slate-200'
+                            ? 'bg-transparent'
                             : pct >= 80
                               ? 'bg-emerald-500'
                               : pct >= 40
                                 ? 'bg-blue-600'
-                                : 'bg-rose-500'
+                                : 'bg-amber-500'
                         }`}
                         style={{ width: `${row ? Math.max(4, Math.min(100, pct)) : 0}%` }}
                       />
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -320,85 +331,139 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
         )}
       </div>
 
-      {/* Mistake Bank */}
-      <div className="rounded-2xl border border-rose-200 bg-white p-4 shadow-xs">
-        <div className="flex items-center justify-between">
-          <h2 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-rose-700">
-            <AlertTriangle className="h-4 w-4" /> Mistake Bank ({mistakeList.length})
-          </h2>
+      {/* Smart Revision Bank (Calm Active-Recall Flashcards — Zero Raw IDs) */}
+      <div className="card-bento border-amber-200/90 bg-gradient-to-b from-amber-50/40 to-white p-4">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
+              <Sparkles className="h-4 w-4 text-amber-500" />
+              Smart Revision Bank
+            </h2>
+            <p className="mt-0.5 text-[11px] font-medium text-slate-600">
+              {mistakeList.length === 0
+                ? 'Zero questions waiting right now — awesome work!'
+                : `${mistakeList.length} ${mistakeList.length === 1 ? 'question' : 'questions'} to master with active recall`}
+            </p>
+          </div>
+          {mistakeList.length > 0 && (
+            <span className="tabular-nums shrink-0 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-900">
+              {mistakeList.length} left
+            </span>
+          )}
         </div>
 
         {mistakeList.length === 0 ? (
-          <p className="mt-2 text-xs text-slate-500">
-            No missed questions tracked yet. Keep practicing to build your mastery!
+          <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2.5 text-xs font-semibold text-emerald-800">
+            Keep practicing quizzes — any tricky question you miss will appear here as a quick flashcard.
           </p>
         ) : (
           <>
-            <div className="mt-3 space-y-2.5">
-              {mistakeList.slice(0, 8).map((m) => {
-                const q = mistakeMap[m.questionId];
-                const isExpanded = expandedMistakeId === m.questionId;
-                return (
-                  <button
-                    key={m.questionId}
-                    type="button"
-                    onClick={() =>
-                      setExpandedMistakeId(isExpanded ? null : m.questionId)
-                    }
-                    className="w-full rounded-xl border border-rose-100 bg-rose-50/40 p-3 text-left transition-colors active:bg-rose-50"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate rounded-md bg-white px-2 py-0.5 text-[10px] font-bold text-[#05166E] ring-1 ring-slate-200">
-                        {getFriendlyUnitLabel(q?.unit || m.unit)}
+            {mistakeList.length > 3 && (
+              <button
+                type="button"
+                onClick={onRetryMistakes}
+                className="tap-press mt-3 flex w-full items-center justify-center gap-1.5 rounded-2xl bg-[#05166E] py-3 text-xs font-extrabold text-white shadow-sm"
+              >
+                Practice All {mistakeList.length} Missed Questions
+                <ChevronRight className="h-4 w-4 text-amber-300" />
+              </button>
+            )}
+
+            <div className="mt-3.5 space-y-4">
+              {(() => {
+                const grouped = new Map<string, typeof mistakeList>();
+                for (const m of mistakeList.slice(0, 12)) {
+                  const q = mistakeMap[m.questionId];
+                  const label = getFriendlyUnitLabel(q?.unit || m.unit);
+                  const arr = grouped.get(label) ?? [];
+                  arr.push(m);
+                  grouped.set(label, arr);
+                }
+                return Array.from(grouped.entries()).map(([unitLabel, items]) => (
+                  <div key={unitLabel} className="space-y-2.5">
+                    <div className="flex items-center justify-between px-0.5">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-800">
+                        {unitLabel}
                       </span>
-                      <div className="flex shrink-0 items-center gap-1">
-                        <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-extrabold text-rose-700">
-                          Missed {m.wrongCount}×
-                        </span>
-                        {isExpanded ? (
-                          <ChevronUp className="h-3.5 w-3.5 text-slate-400" />
-                        ) : (
-                          <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
-                        )}
-                      </div>
+                      <span className="tabular-nums text-[10px] font-bold text-slate-500">
+                        {items.length} {items.length === 1 ? 'card' : 'cards'}
+                      </span>
                     </div>
 
-                    <p
-                      className={`mt-2 text-xs font-semibold leading-relaxed text-slate-800 ${
-                        isExpanded ? '' : 'line-clamp-2'
-                      }`}
-                    >
-                      {getReadableQuestionText(q)}
-                    </p>
+                    {items.map((m) => {
+                      const q = mistakeMap[m.questionId];
+                      const isExpanded = expandedMistakeId === m.questionId;
+                      return (
+                        <div
+                          key={m.questionId}
+                          className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="text-[15px] font-semibold leading-snug text-slate-900">
+                              {getReadableQuestionText(q)}
+                            </p>
+                            {m.wrongCount > 1 && (
+                              <span className="tabular-nums shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
+                                Missed {m.wrongCount}×
+                              </span>
+                            )}
+                          </div>
 
-                    {isExpanded && q && (
-                      <div className="mt-2.5 space-y-1.5 rounded-lg border border-emerald-200 bg-emerald-50/80 p-2.5">
-                        <div className="text-[11px] font-extrabold text-emerald-900">
-                          Correct Answer: {getReadableAnswer(q)}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedMistakeId(isExpanded ? null : m.questionId)
+                            }
+                            className={`tap-press mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold transition-colors ${
+                              isExpanded
+                                ? 'bg-slate-100 text-slate-700'
+                                : 'bg-indigo-50 text-[#05166E]'
+                            }`}
+                          >
+                            {isExpanded ? (
+                              <>
+                                <EyeOff className="h-3.5 w-3.5" /> Hide Answer
+                              </>
+                            ) : (
+                              <>
+                                <Eye className="h-3.5 w-3.5" /> Show Correct Answer &amp; Tip
+                              </>
+                            )}
+                          </button>
+
+                          {isExpanded && q && (
+                            <div className="mt-2.5 space-y-1.5 rounded-xl border border-emerald-200 bg-emerald-50/85 p-3">
+                              <div className="text-xs font-extrabold text-emerald-900">
+                                ✓ Correct Answer: {getReadableAnswer(q)}
+                              </div>
+                              {q.explanation && (
+                                <p className="text-xs leading-relaxed text-slate-700">
+                                  {q.explanation}
+                                </p>
+                              )}
+                            </div>
+                          )}
                         </div>
-                        {q.explanation && (
-                          <p className="text-[11px] leading-relaxed text-slate-700">
-                            {q.explanation}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  </button>
-                );
-              })}
+                      );
+                    })}
+                  </div>
+                ));
+              })()}
             </div>
-            {mistakeList.length > 8 && (
-              <p className="mt-2 text-center text-[11px] font-medium text-slate-500">
-                Showing top 8 of {mistakeList.length} missed questions
+
+            {mistakeList.length > 12 && (
+              <p className="mt-2.5 text-center text-[11px] font-medium text-slate-500">
+                Showing top 12 of {mistakeList.length} questions — tap Practice All below to cover every item.
               </p>
             )}
+
             <button
               type="button"
               onClick={onRetryMistakes}
-              className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-2xl bg-rose-600 py-3 text-xs font-extrabold text-white shadow-sm active:bg-rose-700"
+              className="tap-press mt-3.5 flex w-full items-center justify-center gap-1.5 rounded-2xl bg-[#05166E] py-3.5 text-xs font-extrabold text-white shadow-sm"
             >
-              Retry Wrong Questions ({mistakeList.length})
-              <ChevronRight className="h-4 w-4" />
+              Practice All {mistakeList.length} Missed Questions
+              <ChevronRight className="h-4 w-4 text-amber-300" />
             </button>
           </>
         )}
