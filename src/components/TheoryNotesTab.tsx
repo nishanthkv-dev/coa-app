@@ -314,8 +314,8 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
 
                 {card.hook && (
                   <div className="mt-2.5 flex items-start gap-2 rounded-xl bg-amber-50/90 px-3 py-2 ring-1 ring-amber-200/80">
-                    <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
-                    <p className="text-[11.5px] font-semibold leading-snug text-amber-950">
+                    <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                    <p className={`font-semibold text-amber-950 ${bodySizeClass}`}>
                       <span className="font-black text-amber-800">Memory Hook: </span>
                       {card.hook}
                     </p>
@@ -398,7 +398,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                 {visual.comparison.rows.map((r, rIdx) => (
                   <div
                     key={rIdx}
-                    className="grid grid-cols-2 divide-x divide-slate-100 text-[11.5px]"
+                    className={`grid grid-cols-2 divide-x divide-slate-100 ${bodySizeClass}`}
                   >
                     <div className="px-3 py-2 font-medium text-slate-800">{r.left}</div>
                     <div className="px-3 py-2 font-medium text-slate-800">{r.right}</div>
@@ -414,7 +414,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
               <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" />
               DoTE Exam Trap (Watch Out!)
             </div>
-            <p className="mt-1.5 text-[13px] font-semibold leading-relaxed text-slate-900">
+            <p className={`mt-1.5 font-semibold text-slate-900 ${bodySizeClass}`}>
               {note.examTip}
             </p>
             <p className="mt-1.5 text-[11.5px] font-bold text-amber-800">
@@ -425,15 +425,15 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
           {/* 7. Quick 1-Line "Remember This" Cheat-Sheet Strip */}
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5">
             <div className="mb-2 flex items-center gap-1.5 text-[11.5px] font-black uppercase tracking-wider text-emerald-800">
-              <Zap className="h-3.5 w-3.5 text-emerald-600" /> Last-Day Cheat Sheet
+              <Zap className="h-3.5 w-3.5 text-emerald-600" /> 30-Second Last-Day Revision
             </div>
             <ul className="space-y-1.5">
               {visual.cheatSheet.map((line, i) => (
                 <li
                   key={i}
-                  className="flex items-start gap-2 text-[11.5px] font-semibold leading-snug text-emerald-950"
+                  className={`flex items-start gap-2 font-semibold text-emerald-950 ${bodySizeClass}`}
                 >
-                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  <CheckCircle2 className="mt-1 h-3.5 w-3.5 shrink-0 text-emerald-600" />
                   <span>{line}</span>
                 </li>
               ))}
@@ -447,7 +447,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                 <Sparkles className="h-3.5 w-3.5 text-amber-500" />
                 Ready for the Challenge?
               </div>
-              <p className="mt-1.5 text-[13px] font-bold leading-snug text-slate-900">
+              <p className={`mt-1.5 font-bold text-slate-900 ${bodySizeClass}`}>
                 {visual.quizTeaser}
               </p>
               <div className="mt-2.5 flex items-center gap-2 text-[11.5px] font-bold text-indigo-700">

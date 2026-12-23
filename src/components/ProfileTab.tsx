@@ -217,7 +217,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
             </div>
             <h1 className="mt-5 text-xl font-extrabold text-slate-900">Student Profile</h1>
             <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-slate-500">
-              Sign in with Google to sync your progress, unlock courses, and access your account on any device.
+              Sign in with Google to save your progress, unlock courses, and access your account on any device.
             </p>
 
             {error && (
