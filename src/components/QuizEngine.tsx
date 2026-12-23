@@ -487,23 +487,23 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
 
   return (
     <div className="relative flex h-full min-h-0 flex-col bg-slate-50">
-      <header className="shrink-0 border-b border-blue-950/20 bg-[#05166E] px-3 py-2.5 text-white">
-        <div className="flex items-center justify-between gap-2">
+      <header className="shrink-0 border-b border-blue-950/20 bg-[#05166E] px-4 py-3 text-white shadow-sm">
+        <div className="flex items-center justify-between gap-2.5">
           <button
             type="button"
             onClick={() => setLeaveModalOpen(true)}
             aria-label="Leave quiz"
-            className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 text-white"
+            className="tap-press flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white active:bg-white/25"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-5 w-5" />
           </button>
 
           <div className="min-w-0 flex-1 text-center">
-            <div className="truncate text-xs font-extrabold">
+            <div className="line-clamp-2 text-[16px] font-bold leading-snug tracking-tight">
               {getSubtopicShortTitle(entry.quiz_id, entry.title)}
             </div>
-            <div className="text-[11.5px] font-medium text-blue-200">
-              {answeredCount}/{questions.length} answered • Submit to view answers
+            <div className="tabular-nums mt-0.5 text-[12px] font-semibold text-blue-100">
+              {answeredCount} of {questions.length} answered • Submit to view answers
             </div>
           </div>
 
@@ -524,14 +524,14 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
               type="button"
               onClick={() => setPaletteOpen(true)}
               aria-label="Question palette"
-              className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 text-white active:bg-white/25"
+              className="tap-press flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white active:bg-white/25"
             >
-              <Grid2x2 className="h-4 w-4" />
+              <Grid2x2 className="h-5 w-5" />
             </button>
           </div>
         </div>
 
-        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/20">
+        <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-white/20">
           <div
             className="h-full rounded-full bg-amber-400 transition-all"
             style={{ width: `${progressPct}%` }}

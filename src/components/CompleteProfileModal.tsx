@@ -50,7 +50,7 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-3 backdrop-blur-xs sm:items-center">
-      <div className="w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl">
+      <div className="shell-scroll max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white shadow-2xl">
         <div className="flex flex-col items-center bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-800 px-5 pb-5 pt-6 text-center text-white">
           <UserAvatar
             photoUrl={profile.photoUrl}
