@@ -18,6 +18,7 @@ import {
 import type { AppTab, BankManifest, PdfViewerKind, QuizEntry, StoredProgress } from '../types/coa';
 import { UNIT_SHORT_NAMES } from '../types/coa';
 import { getUnitInsights } from '../lib/storage';
+import { PLAY_STORE_READER_MODE } from '../lib/phonepeService';
 import { THEORY_NOTES } from '../data/theoryNotes';
 
 interface HomeDashboardProps {
@@ -319,8 +320,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </button>
       </div>
 
-      {/* Hero Offer Banner for Unpaid Students (Chicken Biryani value framing) */}
-      {!hasAnyPaid && (
+      {/* Hero Offer Banner for Unpaid Students (Hidden in Play Store Reader Mode) */}
+      {!PLAY_STORE_READER_MODE && !hasAnyPaid && (
         <button
           type="button"
           onClick={() => onNavigateTab('courses')}
@@ -348,7 +349,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </button>
       )}
 
-      {isQuizOnlyOwner && (
+      {!PLAY_STORE_READER_MODE && isQuizOnlyOwner && (
         <button
           type="button"
           onClick={() => onNavigateTab('courses')}

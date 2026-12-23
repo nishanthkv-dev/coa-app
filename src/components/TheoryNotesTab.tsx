@@ -25,7 +25,12 @@ import {
   type StoredProgress,
 } from '../types/coa';
 import { THEORY_NOTES, THEORY_NOTES_BY_ID } from '../data/theoryNotes';
-import { COA_TRUST_LINE, FREE_THEORY_IDS, isTheoryUnlocked } from '../lib/phonepeService';
+import {
+  COA_TRUST_LINE,
+  FREE_THEORY_IDS,
+  PLAY_STORE_READER_MODE,
+  isTheoryUnlocked,
+} from '../lib/phonepeService';
 import { buildVisualTheoryData, getSubtopicShortTitle } from '../lib/theoryVisuals';
 import { TheoryVisualDiagrams } from './TheoryVisualDiagrams';
 import { PaywallCard } from './PaywallCard';
@@ -461,8 +466,8 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
             </div>
           )}
 
-          {/* 9. Free Preview Celebration + ₹199 Biryani-Value Unlock Card */}
-          {isFree && isDone && !hasAnyPaid && (
+          {/* 9. Free Preview Celebration + ₹199 Conversion Card (Hidden in Play Store Reader Mode) */}
+          {!PLAY_STORE_READER_MODE && isFree && isDone && !hasAnyPaid && (
             <div className="rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-950 p-4 text-white shadow-lg">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400 px-2.5 py-0.5 text-[11.5px] font-black uppercase text-slate-950">
@@ -606,8 +611,8 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
         </div>
       </div>
 
-      {/* Smart Upgrade Banner for Quiz-Only Owners */}
-      {isQuizOnlyOwner && (
+      {/* Smart Upgrade Banner for Quiz-Only Owners (Hidden in Play Store Reader Mode) */}
+      {!PLAY_STORE_READER_MODE && isQuizOnlyOwner && (
         <button
           type="button"
           onClick={() => onBuyModule('theory_quiz_combo')}

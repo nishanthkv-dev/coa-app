@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import type { BankManifest, QuizEntry, StoredProgress } from '../types/coa';
 import { UNIT_NAMES } from '../types/coa';
-import { FREE_QUIZ_IDS, isQuizUnlocked } from '../lib/phonepeService';
+import { FREE_QUIZ_IDS, PLAY_STORE_READER_MODE, isQuizUnlocked } from '../lib/phonepeService';
 
 const UNIT_STYLE: Record<
   number,
@@ -207,7 +207,7 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
               className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#05166E] to-indigo-700 py-2.5 text-xs font-extrabold text-white shadow-xs active:opacity-90"
             >
               <Lock className="h-3.5 w-3.5 text-amber-300" />
-              Unlock — ₹199 All-in-One / ₹99 / ₹49
+              {PLAY_STORE_READER_MODE ? 'Included in Account' : 'Unlock — ₹199 All-in-One / ₹99 / ₹49'}
             </button>
           ) : rec ? (
             <>

@@ -17,6 +17,7 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import type { AppTab, NotificationPreference, StoredProgress, UnlockedModules } from '../types/coa';
 import { THEORY_NOTES } from '../data/theoryNotes';
 import { getUnitInsights } from './storage';
+import { PLAY_STORE_READER_MODE } from './phonepeService';
 
 export const COA_NOTIFICATION_CHANNEL_ID = 'coa_daily_study';
 const DAILY_NOTIFICATION_IDS = Array.from({ length: 14 }, (_, i) => 91001 + i);
@@ -216,9 +217,10 @@ export async function syncDailyStudyNotification(
     enabled: true,
     slot: 'evening',
   };
-  const mode: 'buy_course' | 'study_reminder' = hasAnyPurchasedCourse(progress.unlockedModules)
-    ? 'study_reminder'
-    : 'buy_course';
+  const mode: 'buy_course' | 'study_reminder' =
+    PLAY_STORE_READER_MODE || hasAnyPurchasedCourse(progress.unlockedModules)
+      ? 'study_reminder'
+      : 'buy_course';
 
   if (!Capacitor.isNativePlatform()) {
     return { scheduled: false, mode: pref.enabled ? mode : 'off', count: 0 };

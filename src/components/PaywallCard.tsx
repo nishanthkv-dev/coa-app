@@ -4,6 +4,7 @@ import type { CoaModuleKey, UnlockedModules } from '../types/coa';
 import {
   COA_MODULE_CATALOG,
   COA_TRUST_LINE,
+  PLAY_STORE_READER_MODE,
   getEffectiveComboPrice,
   getEffectiveCompletePassPrice,
   sanitizePaymentErrorMessage,
@@ -32,7 +33,55 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
   const completeInfo = getEffectiveCompletePassPrice(unlockedModules);
   const spec = COA_MODULE_CATALOG[moduleKey];
 
-  // High-converting Paywall showcasing ₹199 Chicken-Biryani-value All-in-One Pass first
+  // Google Play Store Option A — Clean Reader / Companion App Access Card
+  // (No in-app prices, no Buy buttons, no external payment links.)
+  if (PLAY_STORE_READER_MODE) {
+    const label =
+      moduleKey === 'practical'
+        ? 'Practical Record Workbook'
+        : moduleKey === 'quiz'
+          ? 'Full Quiz & Mock Test Library'
+          : 'Full Study Notes & Quiz Access';
+
+    return (
+      <div className="mx-auto w-full max-w-md space-y-3">
+        <div className="card-bento border-indigo-200 p-5 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#05166E] to-indigo-700 text-white shadow-sm">
+            <Lock className="h-6 w-6" />
+          </div>
+          <h2 className="mt-3 text-base font-extrabold text-slate-900">{label}</h2>
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+            This content is included with your <strong>Typing Thalaiva COA</strong> student account. Sign in with your registered Google email to access all enrolled materials automatically.
+          </p>
+
+          <ul className="mt-4 space-y-2 rounded-2xl bg-slate-50 p-3.5 text-left text-xs font-semibold text-slate-800">
+            {spec.highlights.slice(0, 3).map((h) => (
+              <li key={h} className="flex items-start gap-2">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                <span>{h}</span>
+              </li>
+            ))}
+          </ul>
+
+          {onTryFreePreview && (
+            <button
+              type="button"
+              onClick={onTryFreePreview}
+              className="tap-press mt-4 flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-[#05166E] text-sm font-extrabold text-white shadow-sm"
+            >
+              Open Free Preview (Unit 1 · Topic 1)
+            </button>
+          )}
+
+          <p className="mt-3 text-[11.5px] font-medium text-slate-500">
+            Already enrolled? Open <strong>Profile</strong> and tap <strong>Sign in with Google</strong>.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Standard direct-checkout Paywall (used when PLAY_STORE_READER_MODE = false)
   if (isQuizOrCombo) {
     const passBusy = busyKey === 'complete_pass';
     const comboBusy = busyKey === 'theory_quiz_combo';
@@ -99,7 +148,6 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
                 : 'Unlock Complete COA Pass — ₹199'}
           </button>
 
-          {/* Secondary: ₹99 Theory + Quiz Combo (+ FREE Theory PDF) */}
           <button
             type="button"
             disabled={busyKey !== null}
@@ -155,7 +203,6 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
     );
   }
 
-  // Practical Book (₹99) Paywall — with ₹199 Chicken-Biryani-value All-in-One Hero Option
   const pracBusy = busyKey === 'practical';
   const passBusy = busyKey === 'complete_pass';
   return (

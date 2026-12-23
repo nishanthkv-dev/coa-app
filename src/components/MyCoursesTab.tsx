@@ -15,6 +15,7 @@ import type { CoaModuleKey, PdfViewerKind, StoredProgress } from '../types/coa';
 import {
   COA_MODULE_CATALOG,
   COA_TRUST_LINE,
+  PLAY_STORE_READER_MODE,
   getEffectiveComboPrice,
   getEffectiveCompletePassPrice,
 } from '../lib/phonepeService';
@@ -51,17 +52,21 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
       <div>
         <h1 className="text-lg font-extrabold tracking-tight text-slate-900">My Courses</h1>
         <p className="mt-0.5 text-xs font-medium text-slate-600">
-          June 2025 DoTE Syllabus • Instant Unlock • Lifetime Exam Access
+          {PLAY_STORE_READER_MODE
+            ? 'Your enrolled Typing Thalaiva COA study materials'
+            : 'June 2025 DoTE Syllabus • Instant Unlock • Lifetime Exam Access'}
         </p>
       </div>
 
       {/* Verified Trust Strip */}
-      <div className="flex items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/85 px-3 py-2 text-[11.5px] font-bold text-emerald-900">
-        <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
-        <span>Verified PhonePe UPI / GPay / Paytm • Official Typing Thalaiva</span>
-      </div>
+      {!PLAY_STORE_READER_MODE && (
+        <div className="flex items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/85 px-3 py-2 text-[11.5px] font-bold text-emerald-900">
+          <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
+          <span>Verified PhonePe UPI / GPay / Paytm • Official Typing Thalaiva</span>
+        </div>
+      )}
 
-      {progress.pendingPayment && (
+      {!PLAY_STORE_READER_MODE && progress.pendingPayment && (
         <button
           type="button"
           onClick={onVerifyPendingPayment}
@@ -169,8 +174,39 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
         </div>
       )}
 
-      {/* Available Offers */}
-      {!hasAll && (
+      {/* Play Store Reader Mode: Companion Account Access Card (No Prices / No Buy Links) */}
+      {PLAY_STORE_READER_MODE && !hasAll && (
+        <div className="card-bento space-y-3 border-indigo-200 p-5 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-[#05166E]">
+            <ShieldCheck className="h-6 w-6" />
+          </div>
+          <h2 className="text-base font-extrabold text-slate-900">
+            Access Your Enrolled Courses
+          </h2>
+          <p className="text-xs leading-relaxed text-slate-600">
+            Sign in with your registered Google email in <strong>Profile</strong> to automatically unlock your Theory Notes, Practice Quizzes, Mock Tests, and Practical Record Workbook.
+          </p>
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            <button
+              type="button"
+              onClick={onOpenTheoryNotes}
+              className="tap-press min-h-[44px] rounded-xl bg-indigo-50 text-xs font-extrabold text-[#05166E]"
+            >
+              Free Preview Notes
+            </button>
+            <button
+              type="button"
+              onClick={onOpenQuizzes}
+              className="tap-press min-h-[44px] rounded-xl bg-[#05166E] text-xs font-extrabold text-white"
+            >
+              Free Preview Quiz
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Available Offers (Hidden in Play Store Reader Mode) */}
+      {!PLAY_STORE_READER_MODE && !hasAll && (
         <div className="space-y-3">
           {/* #1 HERO OFFER: ₹199 All-in-One COA Mastery Pass */}
           <div className="rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-950 p-5 text-white shadow-xl shadow-blue-950/20">

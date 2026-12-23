@@ -9,6 +9,15 @@ import { COA_API_BASE, fetchWithAuthRefresh, getCurrentFirebaseIdToken } from '.
 
 export const COA_PAYMENTS_ENABLED = true;
 
+/**
+ * Play Store Companion / Reader Mode (Option A).
+ * When true, hides in-app checkout buttons, prices, and external payment links
+ * so the Android app complies strictly with Google Play's Payments Policy.
+ * Students enrolled via Typing Thalaiva / website unlock everything automatically
+ * upon signing in with Google.
+ */
+export const PLAY_STORE_READER_MODE = true;
+
 export const FREE_QUIZ_IDS = new Set<string>(['U1-ST1']);
 export const FREE_THEORY_IDS = new Set<string>(['U1-ST1']);
 
