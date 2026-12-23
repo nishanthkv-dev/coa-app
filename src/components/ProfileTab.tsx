@@ -31,6 +31,9 @@ import {
   signOutCoa,
   syncCoaProfileToCloud,
 } from '../lib/firebaseService';
+import { UserAvatar } from './UserAvatar';
+import { CompleteProfileModal } from './CompleteProfileModal';
+import { MobileDigitInput, isValidIndianMobile, normalizeIndianMobile } from './MobileDigitInput';
 
 interface ProfileTabProps {
   progress: StoredProgress;
@@ -64,7 +67,15 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
   useEffect(() => {
     if (!registerBackHandler) return;
     registerBackHandler(() => {
-      if (modalMode === 'edit' || modalMode === 'delete') {
+      if (modalMode === 'edit' || modalMode === 'delete' || modalMode === 'complete') {
+        if (modalMode === 'complete') {
+          try {
+            sessionStorage.setItem('coa_profile_setup_skipped', '1');
+          } catch {
+            // Ignore
+          }
+          setPendingProfileBase(null);
+        }
         setModalMode(null);
         return true;
       }
@@ -107,26 +118,29 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
       }
 
       onSaveProfile(merged);
-      if (onSignedIn) onSignedIn();
 
-      // Show Complete Your Profile popup if any required detail is missing
+      // Show Complete Your Profile popup if City or Mobile is missing (unless skipped this session)
       const needsDetails =
         !merged.name.trim() ||
         !merged.areaName.trim() ||
-        merged.mobileNumber.replace(/\D/g, '').length < 10;
+        !isValidIndianMobile(normalizeIndianMobile(merged.mobileNumber || ''));
+      const skippedThisSession =
+        typeof sessionStorage !== 'undefined' &&
+        sessionStorage.getItem('coa_profile_setup_skipped') === '1';
 
-      if (needsDetails) {
+      if (needsDetails && !skippedThisSession) {
         setPendingProfileBase(merged);
         setDraftEmail(merged.email);
         setDraftName(merged.name);
         setDraftArea(merged.areaName);
-        setDraftMobile(merged.mobileNumber);
+        setDraftMobile(normalizeIndianMobile(merged.mobileNumber || ''));
         setModalMode('complete');
       } else {
+        if (onSignedIn) onSignedIn();
         const synced = await syncCoaProfileToCloud(merged, progress.bestScores, cloudExtra);
         setMessage(
           synced
-            ? 'Signed in with Google and synced to cloud!'
+            ? 'Signed in with Google and saved to cloud!'
             : 'Signed in with Google!',
         );
       }
@@ -248,17 +262,13 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
           <div className="space-y-4">
             <div className="rounded-3xl bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-800 p-5 text-white shadow-lg shadow-blue-950/15">
               <div className="flex items-center gap-3.5">
-                {existing?.photoUrl ? (
-                  <img
-                    src={existing.photoUrl}
-                    alt={existing.name}
-                    className="h-16 w-16 rounded-2xl border-2 border-white/30 object-cover"
-                  />
-                ) : (
-                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/15">
-                    <User className="h-8 w-8 text-blue-100" />
-                  </div>
-                )}
+                <UserAvatar
+                  photoUrl={existing?.photoUrl}
+                  name={existing?.name}
+                  signedIn
+                  size="lg"
+                  showVerifiedDot
+                />
                 <div className="min-w-0 flex-1">
                   <h1 className="truncate text-lg font-extrabold">
                     {existing?.name || 'COA Student'}
@@ -458,8 +468,36 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
         </span>
       </footer>
 
-      {/* Complete Your Profile / Edit Profile Popup Modal */}
-      {(modalMode === 'complete' || modalMode === 'edit') && (
+      {/* Post-Sign-In Onboarding Modal (Complete Profile with 10-box Mobile Input) */}
+      {modalMode === 'complete' && (pendingProfileBase ?? existing) && (
+        <CompleteProfileModal
+          profile={(pendingProfileBase ?? existing)!}
+          busy={busy}
+          onSave={async (updated) => {
+            setBusy(true);
+            onSaveProfile(updated);
+            const synced = await syncCoaProfileToCloud(updated, progress.bestScores, cloudExtra);
+            setBusy(false);
+            setModalMode(null);
+            setPendingProfileBase(null);
+            setMessage(synced ? 'Profile saved & ready!' : 'Profile saved on this device.');
+            if (onSignedIn) onSignedIn();
+          }}
+          onSkip={() => {
+            try {
+              sessionStorage.setItem('coa_profile_setup_skipped', '1');
+            } catch {
+              // Ignore
+            }
+            setModalMode(null);
+            setPendingProfileBase(null);
+            if (onSignedIn) onSignedIn();
+          }}
+        />
+      )}
+
+      {/* Edit Profile Popup Modal (Email permanently locked) */}
+      {modalMode === 'edit' && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[2px]">
           <form
             onSubmit={handleSaveModal}
@@ -467,7 +505,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
           >
             <div className="flex items-center justify-between">
               <h2 className="text-base font-extrabold text-slate-900">
-                {modalMode === 'complete' ? 'Complete Your Profile' : 'Edit Profile'}
+                Edit Profile
               </h2>
               {modalMode === 'edit' && (
                 <button
@@ -522,20 +560,11 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
               />
             </label>
 
-            <label className="block space-y-1">
-              <span className="flex items-center gap-1 text-xs font-bold text-slate-700">
-                <Phone className="h-3.5 w-3.5 text-slate-400" /> Mobile Number
-              </span>
-              <input
-                type="tel"
-                required
-                maxLength={10}
-                value={draftMobile}
-                onChange={(e) => setDraftMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                placeholder="10-digit mobile number"
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-[#05166E] focus:outline-none"
-              />
-            </label>
+            <MobileDigitInput
+              value={draftMobile}
+              onChange={setDraftMobile}
+              disabled={busy}
+            />
 
             {error && (
               <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800">
@@ -548,7 +577,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
               disabled={busy}
               className="w-full rounded-2xl bg-[#05166E] py-3 text-sm font-extrabold text-white shadow-sm active:opacity-90 disabled:opacity-60"
             >
-              {busy ? 'Saving...' : modalMode === 'complete' ? 'Save & Continue' : 'Save Changes'}
+              {busy ? 'Saving...' : 'Save Changes'}
             </button>
           </form>
         </div>

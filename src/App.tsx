@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
-import { Loader2, AlertCircle, CheckCircle2, UserCircle2, X } from 'lucide-react';
+import { Loader2, AlertCircle, CheckCircle2, X } from 'lucide-react';
 import type {
   AppTab,
   BankManifest,
@@ -52,6 +52,7 @@ import { PdfReaderTab } from './components/PdfReaderTab';
 import { ProfileTab } from './components/ProfileTab';
 import { QuizEngine } from './components/QuizEngine';
 import { PaywallCard } from './components/PaywallCard';
+import { UserAvatar } from './components/UserAvatar';
 import { THEORY_NOTES } from './data/theoryNotes';
 
 export const App: React.FC = () => {
@@ -643,21 +644,16 @@ export const App: React.FC = () => {
                   type="button"
                   onClick={() => navigateTab('profile')}
                   aria-label="Open Student Profile"
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 transition-all active:scale-95 ${
-                    activeTab === 'profile'
-                      ? 'border-amber-300 bg-white/25'
-                      : 'border-white/35 bg-white/15'
-                  }`}
+                  className="shrink-0 rounded-full transition-transform active:scale-95"
                 >
-                  {progress.profile?.photoUrl ? (
-                    <img
-                      src={progress.profile.photoUrl}
-                      alt="Profile"
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <UserCircle2 className="h-6 w-6 text-white" />
-                  )}
+                  <UserAvatar
+                    photoUrl={progress.profile?.photoUrl}
+                    name={progress.profile?.name}
+                    signedIn={Boolean(progress.profile?.email)}
+                    size="md"
+                    showVerifiedDot
+                    activeRing={activeTab === 'profile'}
+                  />
                 </button>
               </header>
             )}
