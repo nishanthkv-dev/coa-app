@@ -217,6 +217,32 @@ export function sanitizePaymentErrorMessage(raw?: string | null): string {
   return s;
 }
 
+export async function openCoaWebCheckoutWithAutoLogin(moduleKey: CoaModuleKey): Promise<void> {
+  const baseUrl = `https://typing-app-docs.vercel.app/coa-buy-course.html?module=${encodeURIComponent(moduleKey)}&from=app`;
+  let targetUrl = baseUrl;
+  try {
+    const idToken = await getCurrentFirebaseIdToken();
+    if (idToken) {
+      const resp = await fetchWithAuthRefresh(`${COA_API_BASE}/api/coa/auth/web-handoff`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      if (resp.ok) {
+        const data = (await resp.json().catch(() => null)) as { code?: string } | null;
+        if (data?.code) {
+          targetUrl = `${baseUrl}&handoff=${encodeURIComponent(data.code)}`;
+        }
+      }
+    }
+  } catch {
+    // Graceful fallback: open standard web checkout without blocking the student
+  }
+  if (typeof window !== 'undefined') {
+    window.open(targetUrl, '_blank', 'noopener,noreferrer');
+  }
+}
+
 export async function initiateCoaPhonePeCheckout(params: {
   moduleKey: CoaModuleKey;
   email: string;

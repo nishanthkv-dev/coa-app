@@ -7,6 +7,7 @@ import {
   PLAY_STORE_READER_MODE,
   getEffectiveComboPrice,
   getEffectiveCompletePassPrice,
+  openCoaWebCheckoutWithAutoLogin,
   sanitizePaymentErrorMessage,
 } from '../lib/phonepeService';
 
@@ -122,15 +123,14 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
           {error && (
             <div className="mt-3 space-y-2 rounded-xl border border-amber-300 bg-amber-50/15 px-3 py-2.5 text-xs font-semibold text-amber-100">
               <p className="break-words">{sanitizePaymentErrorMessage(error)}</p>
-              <a
-                href={`https://typing-app-docs.vercel.app/coa-buy-course.html?module=${encodeURIComponent(moduleKey)}&from=app`}
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                type="button"
+                onClick={() => void openCoaWebCheckoutWithAutoLogin('complete_pass')}
                 className="tap-press inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-2.5 py-1.5 text-[11.5px] font-extrabold text-amber-200 ring-1 ring-amber-300/40"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 Pay on Secure Web Checkout
-              </a>
+              </button>
             </div>
           )}
 
@@ -255,15 +255,14 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
         {error && (
           <div className="mt-3 space-y-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs font-semibold text-amber-950">
             <p className="break-words">{sanitizePaymentErrorMessage(error)}</p>
-            <a
-              href={`https://typing-app-docs.vercel.app/coa-buy-course.html?module=${encodeURIComponent(moduleKey)}&from=app`}
-              target="_blank"
-              rel="noopener noreferrer"
+            <button
+              type="button"
+              onClick={() => void openCoaWebCheckoutWithAutoLogin(moduleKey)}
               className="tap-press inline-flex items-center gap-1.5 rounded-lg bg-[#05166E] px-2.5 py-1.5 text-[11.5px] font-extrabold text-amber-300"
             >
               <ExternalLink className="h-3.5 w-3.5" />
               Pay on Secure Web Checkout
-            </a>
+            </button>
           </div>
         )}
 
