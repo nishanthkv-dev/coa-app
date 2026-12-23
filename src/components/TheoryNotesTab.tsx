@@ -521,7 +521,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
         </div>
 
         {/* 10. Sticky Thumb-Zone Bottom Action Bar */}
-        <div className="sticky bottom-0 z-10 border-t border-slate-200/90 bg-white/95 px-4 py-2.5 backdrop-blur-md">
+        <div className="safe-pb sticky bottom-0 z-10 border-t border-slate-200/90 bg-white/95 px-4 pt-2.5 backdrop-blur-md">
           <div className="flex items-center gap-2">
             <button
               type="button"

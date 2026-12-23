@@ -353,9 +353,19 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
         </div>
 
         {mistakeList.length === 0 ? (
-          <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2.5 text-xs font-semibold text-emerald-800">
-            Keep practicing quizzes — any tricky question you miss will appear here as a quick flashcard.
-          </p>
+          <div className="mt-3 flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/90 p-3.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-white shadow-xs">
+              <CheckCircle2 className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-xs font-extrabold text-emerald-950">
+                All Clear — Zero Mistakes Left!
+              </div>
+              <p className="mt-0.5 text-[11.5px] font-medium leading-snug text-emerald-800">
+                You&apos;re DoTE Exam-Ready. Keep practicing quizzes to lock in your streak!
+              </p>
+            </div>
+          </div>
         ) : (
           <>
             {mistakeList.length > 3 && (
