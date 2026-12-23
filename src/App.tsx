@@ -658,8 +658,8 @@ export const App: React.FC = () => {
               </header>
             )}
 
-            {/* Global Payment Status Banner (visible on EVERY tab — including Profile redirect & deep link return) */}
-            {(paymentError || paymentMessage) && (
+            {/* Global Payment Status Banner (hidden while Paywall modal is open so errors never duplicate) */}
+            {(paymentError || paymentMessage) && !quizPaywallOpen && !(activeTab === 'theory' && selectedTheoryId && !progress.unlockedModules.theory && paymentError) && (
               <div
                 className={`flex shrink-0 items-start justify-between gap-2 border-b px-4 py-2 text-xs font-semibold ${
                   paymentError

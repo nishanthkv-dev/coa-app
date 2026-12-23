@@ -196,6 +196,18 @@ export function isPdfUnlocked(kind: 'practical' | 'theory', unlocked?: UnlockedM
   return Boolean(unlocked?.practical);
 }
 
+export function sanitizePaymentErrorMessage(raw?: string | null): string {
+  const s = String(raw ?? '').trim();
+  if (!s) return 'Could not start PhonePe checkout. Please tap Retry in a few seconds.';
+  if (/bridge\s*http\s*429|429|rate\s*limit|too\s*many|momentarily\s*busy/i.test(s)) {
+    return 'Payment gateway is momentarily busy. Tap Retry in a few seconds, or use our Secure Web Checkout.';
+  }
+  if (/bridge\s*http\s*5\d\d|http\s*5\d\d|temporarily\s*unavailable|bad\s*gateway/i.test(s)) {
+    return 'Payment gateway is temporarily busy. Tap Retry in a few seconds, or use our Secure Web Checkout.';
+  }
+  return s;
+}
+
 export async function initiateCoaPhonePeCheckout(params: {
   moduleKey: CoaModuleKey;
   email: string;
@@ -226,9 +238,11 @@ export async function initiateCoaPhonePeCheckout(params: {
   if (!data) {
     return {
       ok: false,
-      error: `Payment server returned an unexpected response (HTTP ${res.status}). Please try again.`,
+      error: sanitizePaymentErrorMessage(`HTTP ${res.status}`),
     };
   }
+  if (data.error) data.error = sanitizePaymentErrorMessage(data.error);
+  if (data.gateway?.error) data.gateway.error = sanitizePaymentErrorMessage(data.gateway.error);
   return data;
 }
 
