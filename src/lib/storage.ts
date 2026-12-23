@@ -154,8 +154,9 @@ export function recordAttempt(attempt: QuizAttempt): StoredProgress {
       lastWrongAt: nowIso,
     };
   }
-  if (attempt.quiz_id === 'MISTAKE-DRILL') {
-    for (const cid of attempt.correct_question_ids ?? []) {
+  // Clear any previously missed question answered correctly (on regular retake OR Mistake Drill)
+  for (const cid of attempt.correct_question_ids ?? []) {
+    if (nextMistakes[cid]) {
       delete nextMistakes[cid];
     }
   }
