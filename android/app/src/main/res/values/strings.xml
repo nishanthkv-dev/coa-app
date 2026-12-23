@@ -4,5 +4,4 @@
     <string name="title_activity_main">COA Exam DoTE Prep</string>
     <string name="package_name">com.typingthalaiva.coaprep</string>
     <string name="custom_url_scheme">com.typingthalaiva.coaprep</string>
-    <string name="default_web_client_id">1063058977311-rdj90sp2641te7errsq6shncpvql3fth.apps.googleusercontent.com</string>
 </resources>
