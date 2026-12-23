@@ -1,0 +1,116 @@
+{
+  "project_info": {
+    "project_number": "1063058977311",
+    "project_id": "typingthalaiva",
+    "storage_bucket": "typingthalaiva.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1063058977311:android:14eeeb68b8baf2cccc5b2a",
+        "android_client_info": {
+          "package_name": "com.typingthalaiva.coaprep"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1063058977311-pahdl0mog1rhj825uue9qnpi3rnpqab1.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.typingthalaiva.coaprep",
+            "certificate_hash": "b1448440636373bb7c9b114ba02d13e230c4733d"
+          }
+        },
+        {
+          "client_id": "1063058977311-rdj90sp2641te7errsq6shncpvql3fth.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDkrZ9p3STvjAVmmLxJ3HNM1QnehMWrN6c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1063058977311-rdj90sp2641te7errsq6shncpvql3fth.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1063058977311:android:6f2660b27b0422bacc5b2a",
+        "android_client_info": {
+          "package_name": "in.srikalaimagal.typingthalaiva"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1063058977311-0e4v2nptbpahoo0abm20oljbraus79r5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "in.srikalaimagal.typingthalaiva",
+            "certificate_hash": "5acc692c577852b8ca6412872948a357d7c032ec"
+          }
+        },
+        {
+          "client_id": "1063058977311-79hedc13fu3rdv7hgraubsdv5ikfcgit.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "in.srikalaimagal.typingthalaiva",
+            "certificate_hash": "abe151400686250cd209470771188d431ba9bda0"
+          }
+        },
+        {
+          "client_id": "1063058977311-c3vb6ta0nso9mi0mekpf6mjppui265j9.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "in.srikalaimagal.typingthalaiva",
+            "certificate_hash": "ba0bdb509975b507a03dcb46c3514f107c958b8d"
+          }
+        },
+        {
+          "client_id": "1063058977311-ogdj7bfiglqmnqu84lev3lqlu8i58bn6.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "in.srikalaimagal.typingthalaiva",
+            "certificate_hash": "73f61d5611194d76e98d34a0899d701abfcc8e33"
+          }
+        },
+        {
+          "client_id": "1063058977311-pm97k7vatn1h3rkn0ol45i16g1c5ecsk.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "in.srikalaimagal.typingthalaiva",
+            "certificate_hash": "29a488d509bba8367580b6c5dca8199e9a84983e"
+          }
+        },
+        {
+          "client_id": "1063058977311-rdj90sp2641te7errsq6shncpvql3fth.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDkrZ9p3STvjAVmmLxJ3HNM1QnehMWrN6c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1063058977311-rdj90sp2641te7errsq6shncpvql3fth.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
