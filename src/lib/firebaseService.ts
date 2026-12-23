@@ -10,8 +10,10 @@ import { Capacitor } from '@capacitor/core';
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import {
+  browserLocalPersistence,
   getAuth,
   GoogleAuthProvider,
+  initializeAuth,
   signInWithCredential,
   signInWithPopup,
   signInWithRedirect,
@@ -81,47 +83,91 @@ function ensureFirebase(): { auth: Auth; db: Firestore } {
   if (!app) {
     app = getApps().length ? getApps()[0] : initializeApp(FIREBASE_CONFIG);
   }
-  if (!auth) auth = getAuth(app);
+  if (!auth) {
+    if (Capacitor.isNativePlatform()) {
+      try {
+        auth = initializeAuth(app, {
+          persistence: browserLocalPersistence,
+        });
+      } catch {
+        auth = getAuth(app);
+      }
+    } else {
+      auth = getAuth(app);
+    }
+  }
   if (!db) db = getFirestore(app);
   return { auth, db };
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label} timed out`)), ms);
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
 }
 
 export async function signInWithGoogleCoa(): Promise<StudentProfile> {
   if (Capacitor.isNativePlatform()) {
     let nativeRes;
     try {
-      nativeRes = await FirebaseAuthentication.signInWithGoogle({
-        scopes: ['profile', 'email'],
-      });
+      // IMPORTANT: Do NOT pass custom `scopes` here. Passing `scopes: ['profile', 'email']`
+      // forces @capacitor-firebase/authentication's GoogleAuthProviderHandler into Play Services'
+      // full-screen AuthorizationClient consent screen ("You're signing back in...") which hangs.
+      // Omitting `scopes` returns immediately from Credential Manager with a valid idToken.
+      nativeRes = await FirebaseAuthentication.signInWithGoogle();
     } catch (nativeErr) {
       const errObj = nativeErr as { message?: string; code?: string | number };
       const rawMsg = String(errObj?.message ?? errObj?.code ?? '');
       const codeStr = errObj?.code !== undefined ? String(errObj.code) : undefined;
+      if (import.meta.env.DEV) {
+        console.warn('[COA Auth] Native Google Sign-In error:', codeStr, rawMsg);
+      }
       throw formatFriendlyAuthError(rawMsg, codeStr);
     }
 
     if (!nativeRes?.user?.uid) {
-      throw new Error('Google Sign-In returned no user profile (cancelled).');
+      throw new AuthCancelledError();
     }
 
     let idToken: string | null = null;
+    try {
+      const tokenRes = await withTimeout(
+        FirebaseAuthentication.getIdToken({ forceRefresh: false }),
+        8000,
+        'Native getIdToken',
+      );
+      idToken = tokenRes?.token ?? null;
+    } catch {
+      idToken = null;
+    }
+
     const googleIdToken = nativeRes.credential?.idToken ?? null;
     if (googleIdToken) {
       try {
         const { auth: fbAuth } = ensureFirebase();
         const cred = GoogleAuthProvider.credential(googleIdToken);
-        const fbRes = await signInWithCredential(fbAuth, cred);
-        idToken = await fbRes.user.getIdToken(true);
-      } catch {
-        // Non-fatal fallback
-      }
-    }
-    if (!idToken) {
-      try {
-        const tokenRes = await FirebaseAuthentication.getIdToken({ forceRefresh: true });
-        idToken = tokenRes?.token ?? null;
-      } catch {
-        idToken = null;
+        const fbRes = await withTimeout(
+          signInWithCredential(fbAuth, cred),
+          10000,
+          'JS signInWithCredential',
+        );
+        if (!idToken) {
+          idToken = await fbRes.user.getIdToken(false);
+        }
+      } catch (credErr) {
+        if (import.meta.env.DEV) {
+          console.warn('[COA Auth] JS credential sync fallback:', credErr);
+        }
       }
     }
 
