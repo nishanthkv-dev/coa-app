@@ -4,6 +4,7 @@ import {
   BookOpenCheck,
   CheckCircle2,
   Crown,
+  ExternalLink,
   FileText,
   Loader2,
   ShieldCheck,
@@ -18,6 +19,8 @@ import {
   PLAY_STORE_READER_MODE,
   getEffectiveComboPrice,
   getEffectiveCompletePassPrice,
+  openCoaWebCheckoutWithAutoLogin,
+  sanitizePaymentErrorMessage,
 } from '../lib/phonepeService';
 
 interface MyCoursesTabProps {
@@ -35,6 +38,7 @@ interface MyCoursesTabProps {
 export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
   progress,
   paymentBusyKey,
+  paymentError,
   onBuyModule,
   onVerifyPendingPayment,
   onOpenPdf,
@@ -76,6 +80,20 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
           Verify Pending Payment (
           {COA_MODULE_CATALOG[progress.pendingPayment.moduleKey]?.shortTitle ?? 'Course'})
         </button>
+      )}
+
+      {!PLAY_STORE_READER_MODE && !hasAll && paymentError && (
+        <div className="space-y-2 rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-semibold text-amber-950">
+          <p className="break-words">{sanitizePaymentErrorMessage(paymentError)}</p>
+          <button
+            type="button"
+            onClick={() => void openCoaWebCheckoutWithAutoLogin('complete_pass')}
+            className="tap-press inline-flex items-center gap-1.5 rounded-xl bg-[#05166E] px-3 py-2 text-[11.5px] font-extrabold text-amber-300"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            Pay on Secure Web Checkout
+          </button>
+        </div>
       )}
 
       {/* Unlocked / Owned Courses */}
