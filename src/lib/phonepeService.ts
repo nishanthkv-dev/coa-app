@@ -16,7 +16,7 @@ export const COA_PAYMENTS_ENABLED = true;
  * Students enrolled via Typing Thalaiva / website unlock everything automatically
  * upon signing in with Google.
  */
-export const PLAY_STORE_READER_MODE = true;
+export const PLAY_STORE_READER_MODE = false;
 
 export const FREE_QUIZ_IDS = new Set<string>(['U1-ST1']);
 export const FREE_THEORY_IDS = new Set<string>(['U1-ST1']);
