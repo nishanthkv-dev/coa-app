@@ -1,16 +1,14 @@
 /**
- * Smart Twice-Daily Duolingo-Style Local Notification Service for COA Exam DoTE Prep.
+ * Duolingo-Style Twice-Daily Local Notification Engine for COA Exam DoTE Prep.
  *
  * Strict Play-Store-friendly behavior:
  * - Automatically schedules 2 reminders per calendar day for the next 7 days (14 slots):
- *   1 Morning (8:00 AM) + 1 Evening (7:00 PM). No manual time chooser needed.
- * - Fixed ID range (91001..91014): cancels previous scheduled IDs (91000..91099) before
- *   rescheduling so duplicates NEVER fire.
- * - Personalized with student's first name (or "Champ"), streak, revised count (X/31), next subtopic, & weakest unit:
- *   - Unpaid students -> playful everyday-value nudges (Chicken Biryani ₹199, Cafe Snack ₹99, 2 Teas ₹49), taps open `Courses`.
- *   - Paid students   -> Duolingo-style habit escalation, taps open `Home` / `Quizzes`.
- * - Instant auto-reschedule on name change, quiz/theory completion, or purchase!
- * - Safe no-op on web browsers and when permission is denied.
+ *   1 Morning (8:00 AM) + 1 Evening (7:00 PM). Zero manual time chooser.
+ * - Fixed ID range (91001..91014): cancels 91000..91099 before rescheduling so duplicates NEVER fire.
+ * - High-importance Android channel (`coa_daily_coach`, importance: 4) for crisp heads-up banners.
+ * - Smart "Already Studied Today" adaptation: switches tonight's 7 PM nudge to a celebratory bonus message.
+ * - Respects PLAY_STORE_READER_MODE (0 payment nudges when true; max 2 gentle nudges/week when false & unpaid).
+ * - Deep tap routing via `extra: { targetTab, subtopicId? }`.
  */
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
@@ -18,8 +16,9 @@ import type { AppTab, NotificationPreference, StoredProgress, UnlockedModules } 
 import { THEORY_NOTES } from '../data/theoryNotes';
 import { getUnitInsights } from './storage';
 import { PLAY_STORE_READER_MODE } from './phonepeService';
+import { getSubtopicShortTitle } from './theoryVisuals';
 
-export const COA_NOTIFICATION_CHANNEL_ID = 'coa_daily_study';
+export const COA_NOTIFICATION_CHANNEL_ID = 'coa_daily_coach';
 const DAILY_NOTIFICATION_IDS = Array.from({ length: 14 }, (_, i) => 91001 + i);
 const PERM_REQUESTED_KEY = 'coa_notif_perm_prompted_v1';
 
@@ -27,6 +26,7 @@ export interface NotificationTemplate {
   title: string;
   body: string;
   targetTab: AppTab;
+  subtopicId?: string;
 }
 
 export function hasAnyPurchasedCourse(mods?: UnlockedModules): boolean {
@@ -43,104 +43,160 @@ function getFirstName(progress: StoredProgress): string {
   return first.length >= 2 ? first.slice(0, 20) : 'Champ';
 }
 
-export function buildBuyCourseMessages(progress?: StoredProgress): NotificationTemplate[] {
-  const firstName = progress ? getFirstName(progress) : 'Champ';
-  return [
-    {
-      title: `Hey ${firstName}! Ready to Ace COA?`,
-      body: `🍗 Hey ${firstName}! Less than 1 Chicken Biryani (₹199) unlocks your entire COA Exam — Theory Notes + FREE PDF + 2,000+ Quizzes + Practical Book!`,
-      targetTab: 'courses',
-    },
-    {
-      title: 'Less Than 2 Teas & Snacks ☕',
-      body: `🫖 Less than 2 teas & snacks (₹49) unlocks all 2,000+ COA Quizzes, PYQs & Full Mocks!`,
-      targetTab: 'courses',
-    },
-    {
-      title: '40% of Paper I Is Easy Marks 🎯',
-      body: `🎯 40% of COA Paper I is Two-Statement MCQs — ready to unlock all 14 Unit Exams today, ${firstName}?`,
-      targetTab: 'courses',
-    },
-    {
-      title: 'Theory + Quiz + FREE PDF 🍕',
-      body: `🍕 Less than 1 Cafe Snack (₹99) unlocks all 31 Study Notes, FREE Theory Book PDF & Feb 2026 PYQs!`,
-      targetTab: 'courses',
-    },
-    {
-      title: 'Practical Exam Sorted? ☕',
-      body: `☕ Less than 1 Cold Coffee (₹99) gets you all 38 Practical Exercises, NIC e-Office v7 & DoTE Model Forms!`,
-      targetTab: 'courses',
-    },
-    {
-      title: `Don’t Stop at Unit 1, ${firstName}!`,
-      body: `🚀 You’ve tried Unit 1 free! Unlock the Complete COA Pass (₹199) for lifetime exam access & zero stress.`,
-      targetTab: 'courses',
-    },
-    {
-      title: 'One Smart Step to Distinction 🏆',
-      body: `👑 Hey ${firstName}, skip 1 biryani and invest ₹199 in your TN DoTE COA pass today — instant PhonePe unlock!`,
-      targetTab: 'courses',
-    },
-  ];
+function todayKey(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-export function buildDailyStudyMessages(progress: StoredProgress): NotificationTemplate[] {
+function getPersonalContext(progress: StoredProgress) {
   const firstName = getFirstName(progress);
   const streak = progress.streak?.current || 0;
   const revisedSet = new Set(progress.completedTheorySubtopics || []);
   const revised = THEORY_NOTES.filter((n) => revisedSet.has(n.id)).length;
-  const nextNote = THEORY_NOTES.find((n) => !revisedSet.has(n.id) || !progress.bestScores[n.id]);
-  const nextTopic = nextNote ? nextNote.id : 'a 50-Mark Mock';
+  const nextNote = THEORY_NOTES.find((n) => !revisedSet.has(n.id) || !progress.bestScores[n.id]) ?? THEORY_NOTES[0];
+  const nextTopic = getSubtopicShortTitle(nextNote.id, nextNote.title);
+  const mistakeCount = Object.keys(progress.mistakes || {}).length;
   const insights = getUnitInsights(progress);
-  const weakUnit = insights.weakest?.unit || 'your focus unit';
+  const weakUnit = insights.weakest?.unit || `Unit ${nextNote.unit}`;
+  const studiedToday = progress.streak?.lastStudyDate === todayKey();
+  return { firstName, streak, revised, nextNote, nextTopic, mistakeCount, weakUnit, studiedToday };
+}
 
+export function buildMorningMessages(progress: StoredProgress): NotificationTemplate[] {
+  const { firstName, revised, nextNote, nextTopic, mistakeCount } = getPersonalContext(progress);
   return [
     {
-      title: streak > 0 ? `${streak}-Day Streak Waiting 🔥` : `Start Your Streak, ${firstName} 🔥`,
-      body: `🔥 Hey ${firstName}, your ${streak}-day COA streak is waiting! 5 minutes on ${nextTopic} keeps it alive.`,
-      targetTab: 'home',
+      title: `Morning ${firstName}! ☕`,
+      body: `3 mins on ${nextTopic} = easy DoTE marks locked in before college starts.`,
+      targetTab: 'theory',
+      subtopicId: nextNote.id,
     },
     {
-      title: `Two-Statement Check 👀`,
-      body: `👀 ${firstName}, these Two-Statement MCQs won't solve themselves! Crush ${weakUnit} in one quick quiz.`,
+      title: `Quick Check, ${firstName}! 🧠`,
+      body: `Can you beat your last score today? One fast quiz warms up your brain.`,
       targetTab: 'quizzes',
     },
     {
-      title: 'Keep Your Streak Warm 🥺',
-      body: `🥺 Don't let your streak cool down! Read 1 short theory note & mark it complete before bed.`,
-      targetTab: 'home',
+      title: `${revised}/31 Topics Done 🚀`,
+      body: `Knock out ${nextTopic} in 3 mins and stay ahead of the COA syllabus.`,
+      targetTab: 'theory',
+      subtopicId: nextNote.id,
     },
     {
-      title: 'Tonight’s 40+/50 Challenge ⚡',
-      body: `⚡ Quick challenge: Can you hit 40+/50 on a Feb 2026 PYQ tonight, ${firstName}?`,
+      title: mistakeCount > 0 ? `${mistakeCount} Cards Ready 👀` : `Fresh Morning Drill 🎯`,
+      body:
+        mistakeCount > 0
+          ? `${mistakeCount} missed questions in your Revision Bank are waiting — crush them in 3 mins!`
+          : `Top DoTE scorers start with 1 quick quiz every morning. Let's go, ${firstName}!`,
+      targetTab: mistakeCount > 0 ? 'performance' : 'quizzes',
+    },
+    {
+      title: `Beat the Paper I Traps ⚡`,
+      body: `40% of marks are Two-Statement MCQs! Read ${nextTopic} with visual diagrams now.`,
+      targetTab: 'theory',
+      subtopicId: nextNote.id,
+    },
+    {
+      title: `Hey ${firstName}, 10-Min Win! 🏆`,
+      body: `Small daily wins beat last-minute cramming. Ready for a quick warm-up quiz?`,
       targetTab: 'quizzes',
     },
     {
-      title: `${revised}/31 Topics Revised 🏆`,
-      body: `🏆 ${revised}/31 topics revised — 10 minutes today = stress-free Distinction on exam day!`,
-      targetTab: 'home',
-    },
-    {
-      title: `1 Quick Quiz = Big Confidence`,
-      body: `🎯 ${firstName}, sharpen ${weakUnit} with one quick drill today — every mark brings you closer to 45+/50!`,
-      targetTab: 'quizzes',
-    },
-    {
-      title: 'Exam-Mode Simulation Time 📝',
-      body: `📝 Hey ${firstName}, take 1 timed 50-Mark Full Model Test today and check your real DoTE readiness!`,
-      targetTab: 'quizzes',
+      title: `Exam-Day Confidence 💪`,
+      body: `Revised ${revised}/31 so far! Tap to read your next bite-sized visual note.`,
+      targetTab: 'theory',
+      subtopicId: nextNote.id,
     },
   ];
 }
+
+export function buildEveningMessages(
+  progress: StoredProgress,
+  includeGentleValueNudge: boolean,
+): NotificationTemplate[] {
+  const { firstName, streak, revised, nextNote, nextTopic, mistakeCount, weakUnit } =
+    getPersonalContext(progress);
+
+  const list: NotificationTemplate[] = [
+    {
+      title: streak > 0 ? `${streak}-Day Streak in Danger! 🔥` : `Start Your Streak Tonight 🔥`,
+      body:
+        streak > 0
+          ? `${firstName}, your ${streak}-day streak is in danger! 2 mins keeps it alive tonight.`
+          : `${firstName}, just 2 mins on ${nextTopic} starts your winning COA streak!`,
+      targetTab: 'theory',
+      subtopicId: nextNote.id,
+    },
+    {
+      title: mistakeCount > 0 ? `Revision Bank Waiting 👀` : `Evening Quiz Challenge ⚡`,
+      body:
+        mistakeCount > 0
+          ? `${mistakeCount} missed questions in your Revision Bank are waiting — crush them in 3 mins!`
+          : `Quick challenge: sharpen ${weakUnit} before dinner and push past 40/50!`,
+      targetTab: mistakeCount > 0 ? 'performance' : 'quizzes',
+    },
+    {
+      title: `Don't Let Today Slip 🥺`,
+      body: `Top DoTE scorers revise 1 topic before dinner, ${firstName}. ${nextTopic} takes ~3 mins!`,
+      targetTab: 'theory',
+      subtopicId: nextNote.id,
+    },
+    {
+      title: `Two-Statement Check 🎯`,
+      body: `Those Two-Statement MCQs won't solve themselves! Try 1 fast quiz tonight.`,
+      targetTab: 'quizzes',
+    },
+    {
+      title: `${revised}/31 Revised — Keep Going!`,
+      body: `10 mins tonight = stress-free Distinction on exam day. Open your next note!`,
+      targetTab: 'theory',
+      subtopicId: nextNote.id,
+    },
+    {
+      title: `Quick 50-Mark Check? 📝`,
+      body: `Hey ${firstName}, test your speed on ${weakUnit} tonight and track your improvement.`,
+      targetTab: 'quizzes',
+    },
+    {
+      title: `Night Owl Revision 🦉`,
+      body: `One last quick win before sleep locks facts into memory. Tap to open ${nextTopic}!`,
+      targetTab: 'theory',
+      subtopicId: nextNote.id,
+    },
+  ];
+
+  // At most 2 gentle value nudges per week (only when PLAY_STORE_READER_MODE = false & unpaid)
+  if (includeGentleValueNudge) {
+    list[2] = {
+      title: `Unlock All 31 Visual Notes 🍗`,
+      body: `Hey ${firstName}, less than 1 Chicken Biryani (₹199) unlocks your entire COA Exam + Practical Book!`,
+      targetTab: 'courses',
+    };
+    list[5] = {
+      title: `Ready Beyond Unit 1? 🍕`,
+      body: `Theory Notes + FREE Theory PDF + 2,000+ Quizzes for just ₹99 — instant PhonePe unlock.`,
+      targetTab: 'courses',
+    };
+  }
+
+  return list;
+}
+
+// Backwards-compatible exports for any tests/imports
+export const buildBuyCourseMessages = (progress: StoredProgress) =>
+  buildEveningMessages(progress, true);
+export const buildDailyStudyMessages = (progress: StoredProgress) =>
+  buildEveningMessages(progress, false);
 
 async function ensureChannel(): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   try {
     await LocalNotifications.createChannel({
       id: COA_NOTIFICATION_CHANNEL_ID,
-      name: 'Daily COA Study Reminders',
-      description: 'Twice-daily Duolingo-style reminders for TN DoTE COA revision, quizzes, and course updates.',
-      importance: 3,
+      name: 'Daily Study Coach',
+      description: 'Playful Duolingo-style twice-daily reminders for TN DoTE COA prep.',
+      importance: 4,
+      sound: 'default',
       visibility: 1,
       lights: true,
       lightColor: '#05166E',
@@ -207,7 +263,7 @@ export async function requestNotificationPermissionIfNeeded(forcePrompt = false)
 
 /**
  * Schedules EXACTLY 2 notifications per calendar day (8:00 AM & 7:00 PM) for the next 7 days (14 slots).
- * Automatically switches between playful Buy Course nudges and Duolingo-style Study Coach reminders.
+ * Adapts tonight's 7 PM slot into a celebratory message if the student already studied today.
  */
 export async function syncDailyStudyNotification(
   progress: StoredProgress,
@@ -217,10 +273,9 @@ export async function syncDailyStudyNotification(
     enabled: true,
     slot: 'evening',
   };
-  const mode: 'buy_course' | 'study_reminder' =
-    PLAY_STORE_READER_MODE || hasAnyPurchasedCourse(progress.unlockedModules)
-      ? 'study_reminder'
-      : 'buy_course';
+  const isPaid = hasAnyPurchasedCourse(progress.unlockedModules);
+  const includeGentleValueNudge = !PLAY_STORE_READER_MODE && !isPaid;
+  const mode: 'buy_course' | 'study_reminder' = includeGentleValueNudge ? 'buy_course' : 'study_reminder';
 
   if (!Capacitor.isNativePlatform()) {
     return { scheduled: false, mode: pref.enabled ? mode : 'off', count: 0 };
@@ -232,12 +287,9 @@ export async function syncDailyStudyNotification(
     return { scheduled: false, mode: 'off', count: 0 };
   }
 
-  let granted = false;
-  if (opts?.requestPermission) {
-    granted = await requestNotificationPermissionIfNeeded(Boolean(opts.forcePrompt));
-  } else {
-    granted = (await getNotificationPermissionState()) === 'granted';
-  }
+  const granted = opts?.requestPermission
+    ? await requestNotificationPermissionIfNeeded(Boolean(opts.forcePrompt))
+    : (await getNotificationPermissionState()) === 'granted';
 
   if (!granted) {
     return { scheduled: false, mode, count: 0 };
@@ -245,37 +297,47 @@ export async function syncDailyStudyNotification(
 
   await ensureChannel();
 
-  const pool =
-    mode === 'buy_course'
-      ? buildBuyCourseMessages(progress)
-      : buildDailyStudyMessages(progress);
+  const ctx = getPersonalContext(progress);
+  const morningPool = buildMorningMessages(progress);
+  const eveningPool = buildEveningMessages(progress, includeGentleValueNudge);
 
   const now = new Date();
+  const todayStr = todayKey();
   const minTime = now.getTime() + 120_000;
-  const scheduledTimes: Date[] = [];
+  const slots: Array<{ at: Date; kind: 'morning' | 'evening'; dayIdx: number }> = [];
 
-  for (let day = 0; scheduledTimes.length < DAILY_NOTIFICATION_IDS.length && day < 10; day++) {
+  for (let day = 0; slots.length < DAILY_NOTIFICATION_IDS.length && day < 10; day++) {
     const morning = new Date(now);
     morning.setDate(now.getDate() + day);
     morning.setHours(8, 0, 0, 0);
-    if (morning.getTime() > minTime && scheduledTimes.length < DAILY_NOTIFICATION_IDS.length) {
-      scheduledTimes.push(morning);
+    if (morning.getTime() > minTime && slots.length < DAILY_NOTIFICATION_IDS.length) {
+      slots.push({ at: morning, kind: 'morning', dayIdx: day });
     }
 
     const evening = new Date(now);
     evening.setDate(now.getDate() + day);
     evening.setHours(19, 0, 0, 0);
-    if (evening.getTime() > minTime && scheduledTimes.length < DAILY_NOTIFICATION_IDS.length) {
-      scheduledTimes.push(evening);
+    if (evening.getTime() > minTime && slots.length < DAILY_NOTIFICATION_IDS.length) {
+      slots.push({ at: evening, kind: 'evening', dayIdx: day });
     }
   }
 
-  const notifications = scheduledTimes.map((at, idx) => {
+  const notifications = slots.map((slot, idx) => {
     const id = DAILY_NOTIFICATION_IDS[idx];
-    const tpl =
-      mode === 'study_reminder'
-        ? pool[idx % pool.length]
-        : pool[(now.getDate() + idx) % pool.length];
+    const slotDayStr = `${slot.at.getFullYear()}-${String(slot.at.getMonth() + 1).padStart(2, '0')}-${String(slot.at.getDate()).padStart(2, '0')}`;
+    let tpl: NotificationTemplate;
+    if (slot.kind === 'evening' && slotDayStr === todayStr && ctx.studiedToday) {
+      tpl = {
+        title: `Awesome Work Today, ${ctx.firstName}! 🎉`,
+        body: `You already kept your ${ctx.streak || 1}-day streak alive! Optional 2-min bonus revision tonight?`,
+        targetTab: ctx.mistakeCount > 0 ? 'performance' : 'home',
+      };
+    } else if (slot.kind === 'morning') {
+      tpl = morningPool[slot.dayIdx % morningPool.length];
+    } else {
+      tpl = eveningPool[slot.dayIdx % eveningPool.length];
+    }
+
     return {
       id,
       title: tpl.title,
@@ -284,11 +346,12 @@ export async function syncDailyStudyNotification(
       smallIcon: 'ic_stat_coa',
       iconColor: '#05166E',
       schedule: {
-        at,
+        at: slot.at,
         allowWhileIdle: true,
       },
       extra: {
         targetTab: tpl.targetTab,
+        ...(tpl.subtopicId ? { subtopicId: tpl.subtopicId } : {}),
         category: mode,
       },
     };
@@ -302,8 +365,10 @@ export async function syncDailyStudyNotification(
   }
 }
 
+export const scheduleCoaDailyNotifications = syncDailyStudyNotification;
+
 export function registerNotificationTapListener(
-  onNavigate: (tab: AppTab) => void,
+  onNavigate: (tab: AppTab, subtopicId?: string) => void,
 ): () => void {
   if (!Capacitor.isNativePlatform()) return () => undefined;
 
@@ -313,12 +378,17 @@ export function registerNotificationTapListener(
       try {
         const extra = (event.notification?.extra ?? {}) as {
           targetTab?: string;
+          subtopicId?: string;
           category?: string;
         };
         if (extra.targetTab === 'courses') {
           onNavigate('courses');
         } else if (extra.targetTab === 'quizzes') {
           onNavigate('quizzes');
+        } else if (extra.targetTab === 'performance' || extra.targetTab === 'stats') {
+          onNavigate('performance');
+        } else if (extra.targetTab === 'theory') {
+          onNavigate('theory', extra.subtopicId);
         } else if (extra.category === 'buy_course') {
           onNavigate('courses');
         } else {

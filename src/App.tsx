@@ -112,11 +112,14 @@ export const App: React.FC = () => {
     }
   }, []);
 
-  // Smart once-a-day local notifications: tap routing + non-intrusive delayed permission request
+  // Smart twice-daily Duolingo-style local notifications: deep tap routing + delayed permission request
   useEffect(() => {
-    const cleanupTap = registerNotificationTapListener((tab) => {
+    const cleanupTap = registerNotificationTapListener((tab, subtopicId) => {
       setActiveQuiz(null);
       setActivePdf(null);
+      if (tab === 'theory' && subtopicId) {
+        setSelectedTheoryId(subtopicId);
+      }
       setActiveTab(tab);
     });
     const timer = window.setTimeout(() => {
