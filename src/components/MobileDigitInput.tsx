@@ -126,7 +126,7 @@ export const MobileDigitInput: React.FC<MobileDigitInputProps> = ({
             onChange={(e) => handleChange(idx, e.target.value)}
             onKeyDown={(e) => handleKeyDown(idx, e)}
             onPaste={handlePaste}
-            className={`tabular-nums h-11 w-full rounded-lg border-2 text-center text-sm font-black outline-none transition-all disabled:opacity-50 ${
+            className={`tabular-nums h-11 w-full min-w-0 rounded-lg border-2 px-0 text-center text-sm font-black outline-none transition-all disabled:opacity-50 ${
               isValid
                 ? 'border-emerald-500 bg-emerald-50/50 text-emerald-950 focus:ring-2 focus:ring-emerald-200'
                 : showInvalid

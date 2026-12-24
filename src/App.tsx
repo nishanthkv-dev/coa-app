@@ -552,7 +552,7 @@ export const App: React.FC = () => {
 
   return (
     <div className="app-screen-h flex w-full flex-col overflow-hidden bg-[#05166E] sm:items-center sm:justify-center sm:bg-slate-950 sm:py-4">
-      <div className="app-screen-h relative flex w-full flex-col overflow-hidden bg-[#F6F8FC] shadow-2xl sm:h-[min(860px,calc(100vh-2rem))] sm:max-w-[480px] sm:rounded-[28px] sm:border sm:border-slate-800 md:max-w-[540px]">
+      <div className="app-screen-h relative flex w-full flex-col overflow-hidden bg-[#F6F8FC] shadow-2xl sm:h-[min(860px,calc(100dvh-2rem))] sm:max-w-[480px] sm:rounded-[28px] sm:border sm:border-slate-800 md:max-w-[560px] lg:max-w-2xl">
         {!manifest && !error && (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-[#05166E] text-white">
             <img
@@ -635,10 +635,10 @@ export const App: React.FC = () => {
                     className="h-10 w-10 shrink-0 object-contain drop-shadow-sm"
                   />
                   <div className="min-w-0">
-                    <div className="truncate text-[18.5px] font-black leading-tight tracking-tight">
+                    <div className="truncate text-[16px] font-black leading-tight tracking-tight min-[360px]:text-[18.5px]">
                       COA Exam DoTE Prep
                     </div>
-                    <div className="truncate text-[11.5px] font-medium text-blue-100/95">
+                    <div className="truncate text-[10.5px] font-medium text-blue-100/95 min-[360px]:text-[11.5px]">
                       Typing Thalaiva • Powered by KVN Techno Labs
                     </div>
                   </div>
