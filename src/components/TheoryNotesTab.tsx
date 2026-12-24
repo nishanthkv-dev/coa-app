@@ -684,7 +684,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                     <span className="tabular-nums flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-[11px] font-black text-[#05166E]">
                       U{unitNum}
                     </span>
-                    <span className="truncate text-sm font-extrabold text-slate-900">
+                    <span className="text-[15.5px] font-bold leading-snug text-[#0F172A]">
                       {UNIT_NAMES[unitNum]}
                     </span>
                   </div>

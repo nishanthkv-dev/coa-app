@@ -594,8 +594,8 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
 
         {singleQ && (
           <div className="space-y-5 pb-2">
-            <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm sm:p-6">
-              <p className="text-[clamp(1.125rem,4.5vw,1.3rem)] font-extrabold leading-relaxed text-slate-900">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_2px_12px_rgba(5,22,110,0.06)] sm:p-6">
+              <p className="text-[clamp(1.0625rem,4.4vw,1.25rem)] font-bold leading-relaxed text-[#0F172A]">
                 {singleQ.question_text}
               </p>
 
@@ -649,7 +649,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
                         key={key}
                         type="button"
                         onClick={() => selectSingleAnswer(singleQ, key)}
-                        className={`tap-press flex min-h-[60px] w-full items-center gap-3.5 rounded-2xl border-2 px-4 py-4 text-left text-[clamp(0.98rem,3.8vw,1.08rem)] font-semibold leading-snug shadow-xs ${
+                        className={`tap-press flex min-h-[54px] w-full items-start gap-3.5 rounded-2xl border-2 px-4 py-3.5 text-left text-[15.5px] font-semibold leading-snug shadow-xs ${
                           selected
                             ? 'border-[#05166E] bg-indigo-50 text-blue-950 ring-2 ring-indigo-200'
                             : 'border-slate-200 bg-white text-slate-900 active:bg-slate-50'

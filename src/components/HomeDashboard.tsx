@@ -187,7 +187,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   ? `Read ${nextSubtopicNote.id} Theory → Take Quiz`
                   : `Take ${nextSubtopicNote.id} Quiz (Theory ✓)`}
               </div>
-              <div className="mt-0.5 truncate text-xs text-slate-600">
+              <div className="mt-0.5 text-[13px] font-medium leading-snug text-slate-600">
                 {nextSubtopicNote.title}
               </div>
               <div className="mt-3 flex gap-2">

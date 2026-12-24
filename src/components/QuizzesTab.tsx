@@ -387,7 +387,7 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
         >
           <ArrowLeft className="h-4 w-4" /> All
         </button>
-        <h2 className="truncate text-sm font-extrabold text-slate-900">
+        <h2 className="text-[15.5px] font-bold leading-snug text-[#0F172A]">
           {sectionTitles[selectedSection]}
         </h2>
       </div>
@@ -428,7 +428,7 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
                         <span className="shrink-0 text-[11.5px] font-extrabold uppercase tracking-wider text-slate-400">
                           U{unitNum}
                         </span>
-                        <span className="truncate text-sm font-bold text-slate-900">
+                        <span className="text-[15.5px] font-bold leading-snug text-[#0F172A]">
                           {UNIT_NAMES[unitNum]}
                         </span>
                         {unitNum === 6 && (
