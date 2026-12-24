@@ -235,29 +235,43 @@ export function sanitizePaymentErrorMessage(raw?: string | null): string {
   return s;
 }
 
+const RETRY_DELAY_MS = 1200;
+const TRANSIENT_STATUS_CODES = new Set([429, 502, 503, 504]);
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export async function openCoaWebCheckoutWithAutoLogin(moduleKey: CoaModuleKey): Promise<void> {
   const baseUrl = `https://typing-app-docs.vercel.app/coa-buy-course.html?module=${encodeURIComponent(moduleKey)}&from=app`;
   let targetUrl = baseUrl;
   try {
     const idToken = await getCurrentFirebaseIdToken();
     if (idToken) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), COA_PAYMENT_TIMEOUT_MS);
-      try {
-        const resp = await fetchWithAuthRefresh(`${COA_API_BASE}/api/coa/auth/web-handoff`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({}),
-          signal: controller.signal,
-        });
-        if (resp.ok) {
-          const data = (await resp.json().catch(() => null)) as { code?: string } | null;
-          if (data?.code) {
-            targetUrl = `${baseUrl}&handoff=${encodeURIComponent(data.code)}`;
+      for (let attempt = 0; attempt <= 1; attempt++) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), COA_PAYMENT_TIMEOUT_MS);
+        try {
+          const resp = await fetchWithAuthRefresh(`${COA_API_BASE}/api/coa/auth/web-handoff`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({}),
+            signal: controller.signal,
+          });
+          if (resp.ok) {
+            const data = (await resp.json().catch(() => null)) as { code?: string } | null;
+            if (data?.code) {
+              targetUrl = `${baseUrl}&handoff=${encodeURIComponent(data.code)}`;
+            }
+            break;
           }
+          if (!TRANSIENT_STATUS_CODES.has(resp.status) || attempt === 1) break;
+        } catch {
+          if (attempt === 1) break;
+        } finally {
+          clearTimeout(timer);
         }
-      } finally {
-        clearTimeout(timer);
+        await sleep(RETRY_DELAY_MS);
       }
     }
   } catch {
@@ -282,44 +296,75 @@ export async function initiateCoaPhonePeCheckout(params: {
       code: 'AUTH_REQUIRED',
     };
   }
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), COA_PAYMENT_TIMEOUT_MS);
-  let res: Response;
-  try {
-    res = await fetchWithAuthRefresh(`${COA_API_BASE}/api/coa/payments/initiate`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        moduleKey: params.moduleKey,
-        email: params.email,
-        fullName: params.name,
-        mobile: params.mobile,
-      }),
-      signal: controller.signal,
-    });
-  } catch (err) {
-    if (err instanceof Error && err.name === 'AbortError') {
+
+  let lastData: CoaInitiatePaymentResponse | null = null;
+  let lastError: unknown = null;
+
+  // Automatic 1-time retry on transient cold-start timeout, network hiccup, or HTTP 429/502/503/504
+  for (let attempt = 0; attempt <= 1; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), COA_PAYMENT_TIMEOUT_MS);
+    try {
+      const res = await fetchWithAuthRefresh(`${COA_API_BASE}/api/coa/payments/initiate`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          moduleKey: params.moduleKey,
+          email: params.email,
+          fullName: params.name,
+          mobile: params.mobile,
+        }),
+        signal: controller.signal,
+      });
+
+      const data = (await res.json().catch(() => null)) as CoaInitiatePaymentResponse | null;
+      if (data) {
+        lastData = data;
+        const shouldRetryHttp = TRANSIENT_STATUS_CODES.has(res.status);
+        const gatewayErr = String(data.gateway?.error || data.error || '');
+        const shouldRetryMsg = /429|rate\s*limit|momentarily\s*busy|temporarily\s*unavailable|bad\s*gateway/i.test(gatewayErr);
+        if (attempt === 0 && (shouldRetryHttp || (!data.gateway?.redirectUrl && shouldRetryMsg))) {
+          await sleep(RETRY_DELAY_MS);
+          continue;
+        }
+        if (data.error) data.error = sanitizePaymentErrorMessage(data.error);
+        if (data.gateway?.error) data.gateway.error = sanitizePaymentErrorMessage(data.gateway.error);
+        return data;
+      }
+
+      if (attempt === 0 && TRANSIENT_STATUS_CODES.has(res.status)) {
+        await sleep(RETRY_DELAY_MS);
+        continue;
+      }
       return {
         ok: false,
-        error: 'Payment gateway took too long to respond. Please check your internet and tap Retry, or use Secure Web Checkout.',
+        error: sanitizePaymentErrorMessage(`HTTP ${res.status}`),
       };
+    } catch (err) {
+      lastError = err;
+      if (attempt === 0) {
+        await sleep(RETRY_DELAY_MS);
+        continue;
+      }
+    } finally {
+      clearTimeout(timer);
     }
-    throw err;
-  } finally {
-    clearTimeout(timer);
   }
-  const data = (await res.json().catch(() => null)) as CoaInitiatePaymentResponse | null;
-  if (!data) {
+
+  if (lastData) {
+    if (lastData.error) lastData.error = sanitizePaymentErrorMessage(lastData.error);
+    if (lastData.gateway?.error) lastData.gateway.error = sanitizePaymentErrorMessage(lastData.gateway.error);
+    return lastData;
+  }
+  if (lastError instanceof Error && lastError.name === 'AbortError') {
     return {
       ok: false,
-      error: sanitizePaymentErrorMessage(`HTTP ${res.status}`),
+      error: 'Payment gateway took too long to respond. Please check your internet and tap Retry, or use Secure Web Checkout.',
     };
   }
-  if (data.error) data.error = sanitizePaymentErrorMessage(data.error);
-  if (data.gateway?.error) data.gateway.error = sanitizePaymentErrorMessage(data.gateway.error);
-  return data;
+  throw lastError instanceof Error ? lastError : new Error('Could not reach payment gateway.');
 }
 
 export async function checkCoaPaymentStatus(txnId: string): Promise<CoaPaymentStatusResponse> {
