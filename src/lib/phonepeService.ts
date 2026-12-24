@@ -205,6 +205,24 @@ export function isPdfUnlocked(kind: 'practical' | 'theory', unlocked?: UnlockedM
   return Boolean(unlocked?.practical);
 }
 
+export const COA_PAYMENT_TIMEOUT_MS = 35_000;
+
+let lastPreWarmAt = 0;
+/**
+ * Non-blocking Render warm-up ping fired when Courses / Paywall opens so
+ * cold starts finish before the student taps Buy. Throttled to once per 60s.
+ */
+export function preWarmCoaBackend(): void {
+  const now = Date.now();
+  if (now - lastPreWarmAt < 60_000) return;
+  lastPreWarmAt = now;
+  try {
+    void fetch(`${COA_API_BASE}/api/health`, { method: 'GET', cache: 'no-store' }).catch(() => undefined);
+  } catch {
+    // Non-fatal
+  }
+}
+
 export function sanitizePaymentErrorMessage(raw?: string | null): string {
   const s = String(raw ?? '').trim();
   if (!s) return 'Could not start PhonePe checkout. Please tap Retry in a few seconds.';
@@ -223,16 +241,23 @@ export async function openCoaWebCheckoutWithAutoLogin(moduleKey: CoaModuleKey): 
   try {
     const idToken = await getCurrentFirebaseIdToken();
     if (idToken) {
-      const resp = await fetchWithAuthRefresh(`${COA_API_BASE}/api/coa/auth/web-handoff`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({}),
-      });
-      if (resp.ok) {
-        const data = (await resp.json().catch(() => null)) as { code?: string } | null;
-        if (data?.code) {
-          targetUrl = `${baseUrl}&handoff=${encodeURIComponent(data.code)}`;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), COA_PAYMENT_TIMEOUT_MS);
+      try {
+        const resp = await fetchWithAuthRefresh(`${COA_API_BASE}/api/coa/auth/web-handoff`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+          signal: controller.signal,
+        });
+        if (resp.ok) {
+          const data = (await resp.json().catch(() => null)) as { code?: string } | null;
+          if (data?.code) {
+            targetUrl = `${baseUrl}&handoff=${encodeURIComponent(data.code)}`;
+          }
         }
+      } finally {
+        clearTimeout(timer);
       }
     }
   } catch {
@@ -257,18 +282,34 @@ export async function initiateCoaPhonePeCheckout(params: {
       code: 'AUTH_REQUIRED',
     };
   }
-  const res = await fetchWithAuthRefresh(`${COA_API_BASE}/api/coa/payments/initiate`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      moduleKey: params.moduleKey,
-      email: params.email,
-      fullName: params.name,
-      mobile: params.mobile,
-    }),
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), COA_PAYMENT_TIMEOUT_MS);
+  let res: Response;
+  try {
+    res = await fetchWithAuthRefresh(`${COA_API_BASE}/api/coa/payments/initiate`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        moduleKey: params.moduleKey,
+        email: params.email,
+        fullName: params.name,
+        mobile: params.mobile,
+      }),
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      return {
+        ok: false,
+        error: 'Payment gateway took too long to respond. Please check your internet and tap Retry, or use Secure Web Checkout.',
+      };
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
   const data = (await res.json().catch(() => null)) as CoaInitiatePaymentResponse | null;
   if (!data) {
     return {
@@ -282,11 +323,28 @@ export async function initiateCoaPhonePeCheckout(params: {
 }
 
 export async function checkCoaPaymentStatus(txnId: string): Promise<CoaPaymentStatusResponse> {
-  const res = await fetchWithAuthRefresh(
-    `${COA_API_BASE}/api/coa/payments/status/${encodeURIComponent(txnId)}`,
-    { method: 'GET' },
-    false,
-  );
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), COA_PAYMENT_TIMEOUT_MS);
+  let res: Response;
+  try {
+    res = await fetchWithAuthRefresh(
+      `${COA_API_BASE}/api/coa/payments/status/${encodeURIComponent(txnId)}`,
+      { method: 'GET', signal: controller.signal },
+      false,
+    );
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      return {
+        ok: false,
+        verified: false,
+        status: 'PENDING',
+        message: 'Payment verification is taking slightly longer. Please tap Recheck Status in a moment — do not pay twice.',
+      };
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
   const data = (await res.json().catch(() => null)) as CoaPaymentStatusResponse | null;
   if (!data) {
     return {

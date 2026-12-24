@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   BookMarked,
   BookOpenCheck,
@@ -20,6 +20,7 @@ import {
   getEffectiveComboPrice,
   getEffectiveCompletePassPrice,
   openCoaWebCheckoutWithAutoLogin,
+  preWarmCoaBackend,
   sanitizePaymentErrorMessage,
 } from '../lib/phonepeService';
 
@@ -50,6 +51,12 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
   const hasCombo = Boolean(mods.theory && mods.quiz);
   const comboInfo = getEffectiveComboPrice(mods);
   const completeInfo = getEffectiveCompletePassPrice(mods);
+
+  useEffect(() => {
+    if (!PLAY_STORE_READER_MODE && !hasAll) {
+      preWarmCoaBackend();
+    }
+  }, [hasAll]);
 
   return (
     <div className="space-y-4 px-4 pb-6 pt-4">

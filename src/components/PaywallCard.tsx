@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { CheckCircle2, Crown, ExternalLink, Loader2, Lock, ShieldCheck, XCircle } from 'lucide-react';
 import type { CoaModuleKey, UnlockedModules } from '../types/coa';
 import {
@@ -8,6 +8,7 @@ import {
   getEffectiveComboPrice,
   getEffectiveCompletePassPrice,
   openCoaWebCheckoutWithAutoLogin,
+  preWarmCoaBackend,
   sanitizePaymentErrorMessage,
 } from '../lib/phonepeService';
 
@@ -33,6 +34,12 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
   const comboInfo = getEffectiveComboPrice(unlockedModules);
   const completeInfo = getEffectiveCompletePassPrice(unlockedModules);
   const spec = COA_MODULE_CATALOG[moduleKey];
+
+  useEffect(() => {
+    if (!PLAY_STORE_READER_MODE) {
+      preWarmCoaBackend();
+    }
+  }, []);
 
   // Google Play Store Option A — Clean Reader / Companion App Access Card
   // (No in-app prices, no Buy buttons, no external payment links.)
