@@ -345,6 +345,7 @@ export async function syncDailyStudyNotification(
       channelId: COA_NOTIFICATION_CHANNEL_ID,
       smallIcon: 'ic_stat_coa',
       iconColor: '#05166E',
+      isExactNotification: false,
       schedule: {
         at: slot.at,
         allowWhileIdle: true,
