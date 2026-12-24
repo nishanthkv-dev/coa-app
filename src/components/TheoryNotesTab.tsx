@@ -466,7 +466,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
             </div>
           )}
 
-          {/* 9. Free Preview Celebration + ₹199 Conversion Card (Hidden in Play Store Reader Mode) */}
+          {/* 9. Free Preview Celebration + ₹149 Conversion Card (Hidden in Play Store Reader Mode) */}
           {!PLAY_STORE_READER_MODE && isFree && isDone && !hasAnyPaid && (
             <div className="rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-950 p-4 text-white shadow-lg">
               <div className="flex flex-wrap items-center gap-1.5">
@@ -481,7 +481,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                 Great start! Ready to unlock all 31 topics?
               </h3>
               <p className="mt-1 text-xs leading-relaxed text-blue-100">
-                Get every Theory Note, FREE Full Theory Book PDF, 2,000+ Quizzes, PYQs &amp; the Complete Practical Book for just <strong className="text-amber-300">₹199</strong>.
+                Get every Theory Note, FREE Full Theory Book PDF, 2,000+ Quizzes, PYQs &amp; the Complete Practical Book for just <strong className="text-amber-300">₹149</strong>.
               </p>
               <button
                 type="button"
@@ -490,7 +490,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                 className="tap-press mt-3.5 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-300 py-3 text-xs font-black text-[#05166E] shadow-md disabled:opacity-60"
               >
                 <Crown className="h-4 w-4" />
-                Unlock Complete COA Pass — ₹199
+                Unlock Complete COA Pass — ₹149
               </button>
               <p className="mt-2 text-center text-[11.5px] font-semibold text-blue-200/90">
                 {COA_TRUST_LINE}

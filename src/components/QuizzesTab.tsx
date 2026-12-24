@@ -207,7 +207,7 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
               className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#05166E] to-indigo-700 py-2.5 text-xs font-extrabold text-white shadow-xs active:opacity-90"
             >
               <Lock className="h-3.5 w-3.5 text-amber-300" />
-              {PLAY_STORE_READER_MODE ? 'Included in Account' : 'Unlock — ₹199 All-in-One / ₹99 / ₹49'}
+              {PLAY_STORE_READER_MODE ? 'Included in Account' : 'Unlock — ₹149 All-in-One / ₹99 / ₹49'}
             </button>
           ) : rec ? (
             <>
@@ -309,8 +309,8 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
               : progress.unlockedModules.quiz && progress.unlockedModules.theory
                 ? 'Full Theory + Quizzes + FREE Theory PDF unlocked — study & test seamlessly.'
                 : progress.unlockedModules.quiz
-                  ? 'Quiz Pack unlocked. Upgrade for ₹50 (Notes + PDF) or ₹150 (Complete Pass)!'
-                  : 'U1-ST1 Theory + Quiz is FREE. Unlock Complete Pass (₹199), Combo (₹99) or Quizzes (₹49).'}
+                  ? 'Quiz Pack unlocked. Upgrade for ₹50 (Notes + PDF) or ₹100 (Complete Pass)!'
+                  : 'U1-ST1 Theory + Quiz is FREE. Unlock Complete Pass (₹149), Combo (₹99) or Quizzes (₹49).'}
           </p>
         </div>
 

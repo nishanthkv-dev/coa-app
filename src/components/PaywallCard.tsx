@@ -152,7 +152,7 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
               ? 'Opening PhonePe...'
               : completeInfo.isUpgrade
                 ? `Upgrade to Complete Pass — ₹${completeInfo.price}`
-                : 'Unlock Complete COA Pass — ₹199'}
+                : 'Unlock Complete COA Pass — ₹149'}
           </button>
 
           <button
@@ -166,7 +166,7 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
               ? 'Opening PhonePe...'
               : comboInfo.isUpgrade
                 ? 'Or Add Notes + Free PDF — ₹50'
-                : '🍕 Theory + Quiz + FREE PDF — ₹99'}
+                : '🌯 Theory + Quiz + FREE PDF — ₹99'}
           </button>
 
           {showQuizOnlyOption && (

@@ -233,7 +233,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
       {/* Available Offers (Hidden in Play Store Reader Mode) */}
       {!PLAY_STORE_READER_MODE && !hasAll && (
         <div className="space-y-3">
-          {/* #1 HERO OFFER: ₹199 All-in-One COA Mastery Pass */}
+          {/* #1 HERO OFFER: ₹149 All-in-One COA Mastery Pass */}
           <div className="rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-950 p-5 text-white shadow-xl shadow-blue-950/20">
             <div className="flex items-start justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
@@ -289,7 +289,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                 ? 'Opening PhonePe...'
                 : completeInfo.isUpgrade
                   ? `Upgrade to Complete Pass — ₹${completeInfo.price}`
-                  : 'Unlock Complete COA Pass — ₹199'}
+                  : 'Unlock Complete COA Pass — ₹149'}
             </button>
 
             <p className="mt-2.5 text-center text-[11.5px] font-semibold text-blue-200/90">

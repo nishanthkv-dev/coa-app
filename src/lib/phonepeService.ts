@@ -50,7 +50,7 @@ export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = {
     key: 'complete_pass',
     title: 'All-in-One COA Mastery Pass',
     shortTitle: 'Complete COA Pass',
-    priceInr: 199,
+    priceInr: 149,
     valuePill: '🍗 Less than 1 Chicken Biryani',
     valueLine: 'Skip 1 biryani, pass your entire TN DoTE COA Exam (Theory Notes + FREE Theory PDF + All 2,000+ Quizzes + Practical Book)!',
     bonusBadge: 'Less than ₹3/day • Lifetime Exam Access',
@@ -69,7 +69,7 @@ export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = {
     shortTitle: 'Theory + Quiz Combo',
     priceInr: 99,
     upgradePriceInr: 50,
-    valuePill: '🍕 Less than 1 Cafe Snack',
+    valuePill: '🌯 Less than 1 Chicken Roll',
     valueLine: 'Master all 31 Study Notes + FREE Theory Book PDF + Every Quiz & PYQ.',
     bonusBadge: '+ FREE Full Theory Book PDF Included!',
     isHero: true,
@@ -101,7 +101,7 @@ export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = {
     title: 'COA Practical Book',
     shortTitle: 'Practical Book',
     priceInr: 99,
-    valuePill: '☕ Less than 1 Cold Coffee',
+    valuePill: '🌯 Less than 1 Chicken Roll',
     valueLine: 'All 38 Practical Exercises, NIC e-Office v7 & DoTE Model Forms.',
     subtitle: 'All 38 Practical Exercises & DoTE Model Forms inside the smooth PDF reader.',
     highlights: [
@@ -159,20 +159,20 @@ export function getEffectiveCompletePassPrice(unlocked?: UnlockedModules): {
   const hasCombo = Boolean(unlocked?.theory && unlocked?.quiz);
   if (unlocked?.practical || hasCombo) {
     return {
-      price: 100,
+      price: 50,
       isUpgrade: true,
-      label: 'Smart upgrade — pay only ₹100 more to unlock EVERYTHING!',
+      label: 'Smart upgrade — pay only ₹50 more to unlock EVERYTHING!',
     };
   }
   if (unlocked?.quiz) {
     return {
-      price: 150,
+      price: 100,
       isUpgrade: true,
-      label: 'Smart upgrade — pay only ₹150 more for Theory Notes, FREE PDF & Practical Book!',
+      label: 'Smart upgrade — pay only ₹100 more for Theory Notes, FREE PDF & Practical Book!',
     };
   }
   return {
-    price: 199,
+    price: 149,
     isUpgrade: false,
     label: 'Instant Activation • Verified PhonePe UPI • Lifetime Exam Access',
   };

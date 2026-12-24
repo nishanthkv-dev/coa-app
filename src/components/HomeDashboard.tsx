@@ -337,7 +337,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               </span>
             </div>
             <div className="mt-1.5 text-sm font-extrabold leading-snug">
-              All-in-One COA Pass — <span className="tabular-nums text-amber-300">₹199</span>
+              All-in-One COA Pass — <span className="tabular-nums text-amber-300">₹149</span>
             </div>
             <div className="mt-0.5 text-[11px] text-blue-100">
               31 Notes + FREE Theory PDF + 2,000+ Quizzes + Practical Book
@@ -360,7 +360,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               Upgrade for ₹50 — Add 31 Notes + FREE Theory PDF
             </div>
             <div className="text-[11px] font-medium text-slate-600">
-              Or ₹150 for Complete COA Pass (incl. Practical Book)
+              Or ₹100 for Complete COA Pass (incl. Practical Book)
             </div>
           </div>
           <ChevronRight className="h-4 w-4 shrink-0 text-amber-700" />

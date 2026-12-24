@@ -169,11 +169,11 @@ export function buildEveningMessages(
   if (includeGentleValueNudge) {
     list[2] = {
       title: `Unlock All 31 Visual Notes 🍗`,
-      body: `Hey ${firstName}, less than 1 Chicken Biryani (₹199) unlocks your entire COA Exam + Practical Book!`,
+      body: `Hey ${firstName}, less than 1 Chicken Biryani (₹149) unlocks your entire COA Exam + Practical Book!`,
       targetTab: 'courses',
     };
     list[5] = {
-      title: `Ready Beyond Unit 1? 🍕`,
+      title: `Ready Beyond Unit 1? 🌯`,
       body: `Theory Notes + FREE Theory PDF + 2,000+ Quizzes for just ₹99 — instant PhonePe unlock.`,
       targetTab: 'courses',
     };
