@@ -26,6 +26,7 @@ import type {
 } from '../types/coa';
 import {
   AuthCancelledError,
+  deleteCoaAccountSelf,
   pullCoaCloudData,
   signInWithGoogleCoa,
   signOutCoa,
@@ -35,6 +36,7 @@ import { UserAvatar } from './UserAvatar';
 import { CompleteProfileModal } from './CompleteProfileModal';
 import { MobileDigitInput, isValidIndianMobile, normalizeIndianMobile } from './MobileDigitInput';
 import { getNotificationPermissionState } from '../lib/notificationService';
+import { PLAY_STORE_READER_MODE } from '../lib/phonepeService';
 
 interface ProfileTabProps {
   progress: StoredProgress;
@@ -62,6 +64,8 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deleteStatusMsg, setDeleteStatusMsg] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [notifPerm, setNotifPerm] = useState<'granted' | 'denied' | 'prompt' | 'unsupported'>('prompt');
 
@@ -578,11 +582,15 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
               href: 'https://typing-app-docs.vercel.app/coa-terms.html',
               Icon: FileText,
             },
-            {
-              label: 'Refund & Cancellation Policy',
-              href: 'https://typing-app-docs.vercel.app/coa-refund-policy.html',
-              Icon: ShieldCheck,
-            },
+            ...(PLAY_STORE_READER_MODE
+              ? []
+              : [
+                  {
+                    label: 'Refund & Cancellation Policy',
+                    href: 'https://typing-app-docs.vercel.app/coa-refund-policy.html',
+                    Icon: ShieldCheck,
+                  },
+                ]),
           ].map(({ label, href, Icon }) => (
             <a
               key={label}
@@ -619,8 +627,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
           className="h-6 w-auto object-contain opacity-60"
         />
         <span>
-          By <strong className="text-slate-600">Typing Thalaiva</strong> • Powered by{' '}
-          <strong className="text-slate-600">KVN Techno Labs</strong>
+          By <strong className="text-slate-600">Typing Thalaiva</strong>
         </span>
       </footer>
 
@@ -666,8 +673,9 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
               {modalMode === 'edit' && (
                 <button
                   type="button"
+                  aria-label="Close edit profile dialog"
                   onClick={() => setModalMode(null)}
-                  className="rounded-lg p-1 text-slate-400 active:bg-slate-100"
+                  className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 active:bg-slate-100"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -745,20 +753,84 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
           <div className="w-full max-w-sm space-y-3 rounded-3xl bg-white p-5 shadow-2xl">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-extrabold text-slate-900">
-                Request Account Deletion
+                Delete Account &amp; Data
               </h2>
               <button
                 type="button"
-                onClick={() => setModalMode(null)}
+                disabled={busy}
+                onClick={() => {
+                  setModalMode(null);
+                  setDeleteConfirmText('');
+                  setDeleteStatusMsg(null);
+                }}
                 aria-label="Close dialog"
-                className="rounded-lg p-1 text-slate-400 active:bg-slate-100"
+                className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 active:bg-slate-100"
               >
-                <X className="h-4 w-4" />
+                <X className="h-5 w-5" />
               </button>
             </div>
             <p className="text-xs leading-relaxed text-slate-600">
-              We permanently delete your profile, Google email link, quiz scores, accuracy stats, and revision tracker within <strong>7 business days</strong> upon verification.
+              Permanently removes your Google sign-in account, profile, quiz scores, accuracy stats, streaks, revision tracker, and local drafts. Anonymized payment ledger records (no name, email, or phone) may be kept up to <strong>8 years</strong> under Indian tax/GST rules (7 tax years post-tax-year; longer if under appeal).
             </p>
+            {isSignedIn && (
+              <div className="space-y-2 rounded-2xl border border-rose-200 bg-rose-50/70 p-3">
+                <label
+                  htmlFor="delete-confirm-input"
+                  className="block text-[11px] font-bold text-rose-900"
+                >
+                  Type <span className="font-mono">DELETE</span> to permanently delete your account now
+                </label>
+                <input
+                  id="delete-confirm-input"
+                  type="text"
+                  autoCapitalize="characters"
+                  value={deleteConfirmText}
+                  onChange={(e) => setDeleteConfirmText(e.target.value)}
+                  placeholder="Type DELETE"
+                  disabled={busy}
+                  className="w-full rounded-xl border border-rose-300 bg-white px-3 py-2 text-sm font-bold text-slate-900 focus:border-rose-500 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  disabled={busy || deleteConfirmText.trim().toUpperCase() !== 'DELETE'}
+                  onClick={async () => {
+                    setBusy(true);
+                    setDeleteStatusMsg(null);
+                    const res = await deleteCoaAccountSelf();
+                    if (!res.ok) {
+                      setBusy(false);
+                      setDeleteStatusMsg(res.error || 'Could not complete instant deletion.');
+                      return;
+                    }
+                    try {
+                      await signOutCoa();
+                    } catch {
+                      // Auth user already deleted on server
+                    }
+                    try {
+                      Object.keys(localStorage)
+                        .filter((k) => k.startsWith('coa_'))
+                        .forEach((k) => localStorage.removeItem(k));
+                    } catch {
+                      // ignore storage restriction
+                    }
+                    onSaveProfile(null);
+                    setDeleteConfirmText('');
+                    setModalMode(null);
+                    setBusy(false);
+                  }}
+                  className="tap-press flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-rose-600 py-2.5 text-xs font-extrabold text-white disabled:opacity-50"
+                >
+                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                  {busy ? 'Deleting Account...' : 'Delete Account Permanently'}
+                </button>
+              </div>
+            )}
+            {deleteStatusMsg && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
+                {deleteStatusMsg}
+              </div>
+            )}
             <div className="space-y-2 pt-1">
               <a
                 href={`mailto:support.kvntech@gmail.com?subject=${encodeURIComponent(
@@ -766,22 +838,27 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                 )}&body=${encodeURIComponent(
                   `Please permanently delete my COA Exam DoTE Prep account and personal data.\n\nRegistered Email: ${existing?.email || '(enter your Google email)'}\nUID: ${existing?.uid || 'N/A'}\n`,
                 )}`}
-                className="tap-press flex w-full items-center justify-center gap-2 rounded-2xl bg-rose-600 py-3 text-xs font-extrabold text-white"
+                className="tap-press flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-white py-2.5 text-xs font-bold text-rose-700"
               >
-                <Mail className="h-4 w-4" /> Email Deletion Request
+                <Mail className="h-4 w-4" /> Email Deletion Request (7 business days)
               </a>
               <a
                 href="https://typing-app-docs.vercel.app/coa-account-deletion.html"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="tap-press flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 py-2.5 text-xs font-bold text-slate-800"
+                className="tap-press flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 py-2.5 text-xs font-bold text-slate-800"
               >
                 <ExternalLink className="h-3.5 w-3.5" /> Open Web Deletion Form
               </a>
               <button
                 type="button"
-                onClick={() => setModalMode(null)}
-                className="w-full rounded-xl py-2 text-xs font-bold text-slate-500"
+                disabled={busy}
+                onClick={() => {
+                  setModalMode(null);
+                  setDeleteConfirmText('');
+                  setDeleteStatusMsg(null);
+                }}
+                className="min-h-[44px] w-full rounded-xl py-2 text-xs font-bold text-slate-500"
               >
                 Cancel
               </button>

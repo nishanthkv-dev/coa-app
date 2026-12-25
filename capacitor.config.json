@@ -2,6 +2,7 @@
   "appId": "com.typingthalaiva.coaprep",
   "appName": "COA Exam DoTE Prep",
   "webDir": "dist",
+  "loggingBehavior": "none",
   "server": {
     "androidScheme": "https"
   },

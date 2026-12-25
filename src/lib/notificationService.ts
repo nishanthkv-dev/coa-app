@@ -88,6 +88,38 @@ export function isPaused(pref: NotificationPreference, now: Date = new Date()): 
   return localDateKey(now) <= pref.pausedUntil;
 }
 
+/**
+ * Pure mirror of Android CoaBootRestoreReceiver quiet-hours policy for automated tests.
+ * Drops missed-while-off alerts instead of firing a post-boot burst, and shifts any
+ * future alert falling inside quiet hours to quietEndHour:00.
+ */
+export function filterAndAdjustRestoredNotifications(
+  items: PlannedNotification[],
+  now: Date,
+  quietStartHour = 21,
+  quietEndHour = 7,
+): PlannedNotification[] {
+  const out: PlannedNotification[] = [];
+  for (const item of items) {
+    if (item.at.getTime() < now.getTime()) continue;
+    const hr = item.at.getHours();
+    if (!isHourInQuietHours(hr, quietStartHour, quietEndHour)) {
+      out.push(item);
+      continue;
+    }
+    const safeEnd = isHourInQuietHours(quietEndHour, quietStartHour, quietEndHour)
+      ? 10
+      : ((Math.floor(quietEndHour) % 24) + 24) % 24;
+    const adjusted = new Date(item.at.getTime());
+    if (quietStartHour > quietEndHour && hr >= quietStartHour) {
+      adjusted.setDate(adjusted.getDate() + 1);
+    }
+    adjusted.setHours(safeEnd, 0, 0, 0);
+    out.push({ ...item, at: adjusted });
+  }
+  return out;
+}
+
 function getFirstName(progress: StoredProgress): string {
   const raw = progress.profile?.name?.trim() || '';
   if (!raw) return 'Student';
@@ -344,7 +376,6 @@ async function ensureChannels(): Promise<void> {
       name: 'Study Reminders',
       description: 'Supportive daily study goals and weak-topic revision reminders.',
       importance: 4,
-      sound: 'default',
       visibility: 0, // Privacy-safe lock-screen content (PRIVATE)
       lights: true,
       lightColor: '#05166E',
@@ -355,7 +386,6 @@ async function ensureChannels(): Promise<void> {
       name: 'Progress & Weekly Summaries',
       description: 'Weekly learning summaries and achievement milestones.',
       importance: 3,
-      sound: 'default',
       visibility: 0,
     });
   } catch {
@@ -465,6 +495,9 @@ export async function syncDailyStudyNotification(
     return { scheduled: true, mode: 'study_reminder', count: 0 };
   }
 
+  const quietStart = pref.quietStartHour ?? 21;
+  const quietEnd = pref.quietEndHour ?? 7;
+
   const notifications = planned.map((item) => ({
     id: item.id,
     title: item.template.title,
@@ -482,6 +515,8 @@ export async function syncDailyStudyNotification(
       targetTab: item.template.targetTab,
       ...(item.template.subtopicId ? { subtopicId: item.template.subtopicId } : {}),
       category: item.template.category,
+      quietStartHour: quietStart,
+      quietEndHour: quietEnd,
     },
   }));
 

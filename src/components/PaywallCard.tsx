@@ -152,7 +152,7 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
               ? 'Opening PhonePe...'
               : completeInfo.isUpgrade
                 ? `Upgrade to Complete Pass — ₹${completeInfo.price}`
-                : 'Unlock Complete COA Pass — ₹149'}
+                : 'Unlock Complete Pass — ₹149'}
           </button>
 
           <button
@@ -165,8 +165,8 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
             {comboBusy
               ? 'Opening PhonePe...'
               : comboInfo.isUpgrade
-                ? 'Or Add Notes + Free PDF — ₹50'
-                : '🌯 Theory + Quiz + FREE PDF — ₹99'}
+                ? 'Or Add 31 Theory Notes — ₹50'
+                : '🎁 Theory Notes + Quiz Combo — ₹99'}
           </button>
 
           {showQuizOnlyOption && (
@@ -187,7 +187,7 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
                 <XCircle className="h-3 w-3" /> ₹49 excludes Theory Notes
               </span>
               <span className="inline-flex items-center gap-1">
-                <XCircle className="h-3 w-3" /> ₹49 excludes Free PDFs
+                <XCircle className="h-3 w-3" /> ₹49 excludes Practical PDF
               </span>
             </div>
           )}
@@ -217,13 +217,16 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
       <div className="rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-[#05166E] to-indigo-950 p-4 text-white shadow-lg">
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[11.5px] font-black uppercase text-slate-950">
-            <Crown className="h-3 w-3" /> {completeInfo.isUpgrade ? 'Smart Upgrade' : '🍗 Less than 1 Biryani'}
+            <Crown className="h-3 w-3" /> {completeInfo.isUpgrade ? 'Smart Upgrade' : 'Best Value'}
           </span>
           <span className="tabular-nums text-base font-black text-amber-300">₹{completeInfo.price}</span>
         </div>
         <h3 className="mt-2 text-sm font-extrabold">
-          All-in-One Pass: Practical + Theory + FREE PDF + Quizzes
+          All-in-One Pass: Practical + 31 Theory Notes + Quizzes
         </h3>
+        <p className="mt-0.5 text-[11px] font-medium text-blue-100">
+          Theory Book PDF — Coming Soon
+        </p>
         <button
           type="button"
           disabled={busyKey !== null}
@@ -244,7 +247,7 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
             <span className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[11.5px] font-extrabold text-amber-900">
               {spec.valuePill}
             </span>
-            <h2 className="mt-0.5 truncate text-base font-extrabold text-slate-900">{spec.title}</h2>
+            <h2 className="mt-0.5 text-base font-extrabold leading-snug text-slate-900">{spec.title}</h2>
           </div>
         </div>
 

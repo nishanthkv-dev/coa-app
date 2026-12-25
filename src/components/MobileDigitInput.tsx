@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { CheckCircle2 } from 'lucide-react';
+import { PLAY_STORE_READER_MODE } from '../lib/phonepeService';
 
 interface MobileDigitInputProps {
   value: string;
@@ -145,7 +146,9 @@ export const MobileDigitInput: React.FC<MobileDigitInputProps> = ({
         </p>
       ) : (
         <p className="text-[11px] font-medium text-slate-500">
-          Enter 10 digits or paste your number directly (for exam updates &amp; receipts).
+          {PLAY_STORE_READER_MODE
+            ? 'Enter 10 digits or paste your number directly (for exam updates & student support).'
+            : 'Enter 10 digits or paste your number directly (for exam updates & receipts).'}
         </p>
       )}
     </div>

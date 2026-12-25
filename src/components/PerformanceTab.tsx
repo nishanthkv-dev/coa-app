@@ -318,7 +318,7 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
                   <div className="flex items-center gap-1 text-[11.5px] font-bold uppercase text-emerald-700">
                     <TrendingUp className="h-3.5 w-3.5" /> Strongest
                   </div>
-                  <div className="mt-1 truncate text-xs font-extrabold text-emerald-950">
+                  <div className="mt-1 text-xs font-extrabold leading-snug text-emerald-950">
                     {insights.strongest.unit}: {UNIT_SHORT_NAMES[parseInt(insights.strongest.unit.slice(1), 10)]}
                   </div>
                   <div className="tabular-nums text-sm font-extrabold text-emerald-700">
@@ -330,7 +330,7 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
                   <div className="flex items-center gap-1 text-[11.5px] font-bold uppercase text-amber-700">
                     <TrendingDown className="h-3.5 w-3.5" /> Weakest
                   </div>
-                  <div className="mt-1 truncate text-xs font-extrabold text-amber-950">
+                  <div className="mt-1 text-xs font-extrabold leading-snug text-amber-950">
                     {insights.weakest.unit}: {UNIT_SHORT_NAMES[parseInt(insights.weakest.unit.slice(1), 10)]}
                   </div>
                   <div className="tabular-nums text-sm font-extrabold text-amber-700">
@@ -344,7 +344,7 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
                   <div className="flex items-center gap-1 text-[11.5px] font-bold uppercase text-[#05166E]">
                     <Target className="h-3.5 w-3.5" /> Current Progress
                   </div>
-                  <div className="mt-1 truncate text-xs font-extrabold text-slate-900">
+                  <div className="mt-1 text-xs font-extrabold leading-snug text-slate-900">
                     {insights.weakest.unit}: {UNIT_SHORT_NAMES[parseInt(insights.weakest.unit.slice(1), 10)]}
                   </div>
                   <div className="tabular-nums text-sm font-extrabold text-[#05166E]">
@@ -380,7 +380,7 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
                     className="tap-press w-full space-y-1.5 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5 text-left transition-colors active:bg-indigo-50"
                   >
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="truncate font-bold text-slate-800">
+                      <span className="font-bold leading-snug text-slate-800">
                         Unit {num} · {UNIT_SHORT_NAMES[num]}
                       </span>
                       <span className="tabular-nums flex shrink-0 items-center gap-1 font-extrabold text-slate-700">

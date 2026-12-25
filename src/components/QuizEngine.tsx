@@ -82,6 +82,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
     initialDraft && initialDraft.secondsLeft > 5 ? initialDraft.secondsLeft : entry.duration_minutes * 60,
   );
   const startedAtRef = useRef<number>(Date.now());
+  const submittedRef = useRef<boolean>(initialReview);
   const answersRef = useRef<Record<string, string>>(answers);
   useEffect(() => {
     answersRef.current = answers;
@@ -103,9 +104,11 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
 
   const handleRetake = () => {
     clearQuizDraft(entry.quiz_id);
+    submittedRef.current = false;
     setAnswers({});
     setFlagged({});
     setStepIndex(0);
+    setReviewFilter('all');
     setSubmitted(false);
     setShowReview(false);
     setLeaveModalOpen(false);
@@ -207,7 +210,8 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   };
 
   const handleSubmit = () => {
-    if (submitted) return;
+    if (submittedRef.current || submitted) return;
+    submittedRef.current = true;
     clearQuizDraft(entry.quiz_id);
     setSubmitted(true);
     setPaletteOpen(false);
@@ -236,7 +240,8 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
     }
   }, [secondsLeft, isTimedExam, submitted]);
 
-  const currentStep = steps[stepIndex];
+  const safeStepIndex = Math.min(Math.max(0, stepIndex), Math.max(0, steps.length - 1));
+  const currentStep = steps[safeStepIndex];
   const answeredCount = questions.filter((q) => Boolean(answers[q.id])).length;
 
   const isStepAnswered = (s: QuizStep): boolean =>
@@ -447,7 +452,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
                 : 'bg-rose-50 text-rose-700'
             }`}
           >
-            Wrong Only ({wrongCount})
+            Missed / Wrong ({wrongCount})
           </button>
         </div>
 
@@ -470,7 +475,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
               <div
                 key={q.id}
                 className={`rounded-2xl border bg-white p-3.5 shadow-xs ${
-                  isCorrect ? 'border-emerald-200' : 'border-rose-200'
+                  isCorrect ? 'border-emerald-200' : !userAns ? 'border-amber-200' : 'border-rose-200'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -480,6 +485,10 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
                   {isCorrect ? (
                     <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-100 px-2 py-0.5 text-[11.5px] font-bold text-emerald-800">
                       <CheckCircle2 className="h-3.5 w-3.5" /> +{q.marks}
+                    </span>
+                  ) : !userAns ? (
+                    <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[11.5px] font-bold text-amber-900">
+                      Skipped
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-0.5 rounded-full bg-rose-100 px-2 py-0.5 text-[11.5px] font-bold text-rose-800">
@@ -496,8 +505,16 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
                   </div>
                 )}
 
-                <div className="mt-2 space-y-0.5 text-[11px]">
-                  <div className={isCorrect ? 'text-emerald-700' : 'text-rose-700'}>
+                <div className="mt-2 space-y-0.5 text-xs leading-relaxed">
+                  <div
+                    className={
+                      isCorrect
+                        ? 'text-emerald-700'
+                        : !userAns
+                          ? 'text-amber-800'
+                          : 'text-rose-700'
+                    }
+                  >
                     Your answer: <strong>{userAns ? userAns.toUpperCase() : 'Unanswered'}</strong>
                   </div>
                   <div className="text-emerald-800">
@@ -516,8 +533,22 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   }
 
   // 3. Active Quiz View (NO answer reveals mid-quiz!)
+  if (!currentStep) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-3 bg-slate-50 p-6 text-center">
+        <p className="text-sm font-bold text-slate-800">No questions available for this quiz.</p>
+        <button
+          type="button"
+          onClick={onExit}
+          className="min-h-[44px] rounded-xl bg-[#05166E] px-5 text-xs font-extrabold text-white"
+        >
+          Back to Quizzes
+        </button>
+      </div>
+    );
+  }
   const singleQ = currentStep.kind === 'single' ? currentStep.question : null;
-  const progressPct = Math.round(((stepIndex + 1) / steps.length) * 100);
+  const progressPct = Math.round(((safeStepIndex + 1) / steps.length) * 100);
 
   return (
     <div className="relative flex h-full min-h-0 flex-col bg-slate-50">
@@ -533,7 +564,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
           </button>
 
           <div className="min-w-0 flex-1 text-center">
-            <div className="line-clamp-2 text-[16px] font-bold leading-snug tracking-tight">
+            <div className="text-[15.5px] font-bold leading-snug tracking-tight">
               {getSubtopicShortTitle(entry.quiz_id, entry.title)}
             </div>
             <div className="tabular-nums mt-0.5 text-[12px] font-semibold text-blue-100">
@@ -587,32 +618,32 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setFlagged((p) => ({ ...p, [stepIndex]: !p[stepIndex] }))}
-              aria-label="Flag question"
-              className={`rounded-xl border p-2 transition-colors ${
-                flagged[stepIndex]
-                  ? 'border-amber-400 bg-amber-100 text-amber-700'
-                  : 'border-slate-200 bg-white text-slate-500 active:bg-slate-50'
-              }`}
-            >
-              <Flag className="h-4 w-4" />
-            </button>
-            {singleQ && (
               <button
                 type="button"
-                onClick={() => onToggleBookmark(singleQ.id)}
-                aria-label="Bookmark question"
-                className={`rounded-xl border p-2 transition-colors ${
-                  bookmarks.includes(singleQ.id)
-                    ? 'border-blue-400 bg-blue-100 text-blue-800'
+                aria-label="Flag question"
+                onClick={() => setFlagged((p) => ({ ...p, [safeStepIndex]: !p[safeStepIndex] }))}
+                className={`flex h-11 w-11 items-center justify-center rounded-xl border transition-colors ${
+                  flagged[safeStepIndex]
+                    ? 'border-amber-400 bg-amber-100 text-amber-700'
                     : 'border-slate-200 bg-white text-slate-500 active:bg-slate-50'
                 }`}
               >
-                <Bookmark className="h-4 w-4" />
+                <Flag className="h-4 w-4" />
               </button>
-            )}
+              {singleQ && (
+                <button
+                  type="button"
+                  onClick={() => onToggleBookmark(singleQ.id)}
+                  aria-label="Bookmark question"
+                  className={`flex h-11 w-11 items-center justify-center rounded-xl border transition-colors ${
+                    bookmarks.includes(singleQ.id)
+                      ? 'border-blue-400 bg-blue-100 text-blue-800'
+                      : 'border-slate-200 bg-white text-slate-500 active:bg-slate-50'
+                  }`}
+                >
+                  <Bookmark className="h-4 w-4" />
+                </button>
+              )}
           </div>
         </div>
 
@@ -711,17 +742,17 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
       <div className="safe-pb flex shrink-0 items-center justify-between gap-2.5 border-t border-slate-200 bg-white px-4 py-3">
         <button
           type="button"
-          disabled={stepIndex === 0}
-          onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
+          disabled={safeStepIndex === 0}
+          onClick={() => setStepIndex(Math.max(0, safeStepIndex - 1))}
           className="inline-flex h-12 items-center gap-1 rounded-2xl border border-slate-300 bg-white px-3.5 text-sm font-bold text-slate-700 disabled:opacity-35"
         >
           <ChevronLeft className="h-4 w-4" /> Prev
         </button>
 
-        {stepIndex < steps.length - 1 ? (
+        {safeStepIndex < steps.length - 1 ? (
           <button
             type="button"
-            onClick={() => setStepIndex((i) => Math.min(steps.length - 1, i + 1))}
+            onClick={() => setStepIndex(Math.min(steps.length - 1, safeStepIndex + 1))}
             className="inline-flex h-12 flex-1 items-center justify-center gap-1 rounded-2xl bg-[#05166E] px-4 text-sm font-bold text-white shadow-sm active:opacity-90"
           >
             Next <ChevronRight className="h-4 w-4" />
@@ -736,7 +767,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
           </button>
         )}
 
-        {stepIndex < steps.length - 1 && (
+        {safeStepIndex < steps.length - 1 && (
           <button
             type="button"
             onClick={handleSubmit}
@@ -792,8 +823,9 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
               <h3 className="text-sm font-bold text-slate-900">Question Palette</h3>
               <button
                 type="button"
+                aria-label="Close question palette"
                 onClick={() => setPaletteOpen(false)}
-                className="rounded-lg p-1 text-slate-500"
+                className="flex h-11 w-11 items-center justify-center rounded-lg text-slate-500"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -813,7 +845,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
               {steps.map((s, idx) => {
                 const done = isStepAnswered(s);
                 const isFlag = Boolean(flagged[idx]);
-                const cur = idx === stepIndex;
+                const cur = idx === safeStepIndex;
                 return (
                   <button
                     key={idx}

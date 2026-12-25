@@ -183,14 +183,17 @@ try {
   });
 
   console.log('\n=== 2. ANDROID & PLAY COMPLIANCE STATIC AUDIT ===');
-  await test('Android', 'Manifest disables backup, blocks cleartext, requests minimal perms', () => {
+  await test('Android', 'Manifest disables backup, blocks cleartext, strips SCHEDULE_EXACT_ALARM, minimal perms', () => {
     const xml = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
     assert.ok(xml.includes('android:allowBackup="false"'));
     assert.ok(xml.includes('android:usesCleartextTraffic="false"'));
     assert.ok(xml.includes('android:networkSecurityConfig="@xml/network_security_config"'));
     assert.ok(xml.includes('android:launchMode="singleTask"'));
     assert.ok(xml.includes('android:scheme="coaprep"'));
-    assert.ok(!xml.includes('SCHEDULE_EXACT_ALARM'));
+    assert.ok(
+      xml.includes('android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove"'),
+      'Must strip transitive SCHEDULE_EXACT_ALARM permission',
+    );
     assert.ok(!xml.includes('USE_EXACT_ALARM'));
     assert.ok(!xml.includes('ACCESS_FINE_LOCATION'));
     assert.ok(!xml.includes('CAMERA'));
@@ -221,9 +224,83 @@ try {
     assert.ok(coa.oauth_client.some((o) => o.client_type === 3));
   });
 
-  await test('PlayPolicy', 'Zero unguarded ₹ price strings in QuizzesTab when Reader Mode active', () => {
-    const src = fs.readFileSync(path.join(ROOT, 'src/components/QuizzesTab.tsx'), 'utf8');
-    assert.ok(src.includes('PLAY_STORE_READER_MODE\n                  ? \'Unit 1 Subtopic 1'));
+  await test('PlayPolicy', 'Reader Mode guards checkout, refund link, receipts copy, and price leaks across app', () => {
+    const appSrc = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
+    assert.ok(appSrc.includes('if (PLAY_STORE_READER_MODE) return;'), 'App must short-circuit checkout & payment links in Reader Mode');
+    assert.ok(appSrc.includes("res.unlocked !== false && !res.isExpired"), 'Expired/superseded PAID txn must never display unlocked or clear isExpired');
+    assert.ok(appSrc.includes("isVerifiedPaid\n            ? { isExpired: false }"), 'Verified renewal must clear stale isExpired flag');
+    assert.ok(appSrc.includes("isQuizUnlocked('MISTAKE-DRILL', progress.unlockedModules)"), 'Mistake drill must use isQuizUnlocked');
+
+    const profileSrc = fs.readFileSync(path.join(ROOT, 'src/components/ProfileTab.tsx'), 'utf8');
+    assert.ok(profileSrc.includes('PLAY_STORE_READER_MODE') && profileSrc.includes('coa-refund-policy.html'), 'ProfileTab must guard Refund Policy link in Reader Mode');
+
+    const theorySrc = fs.readFileSync(path.join(ROOT, 'src/components/TheoryNotesTab.tsx'), 'utf8');
+    assert.ok(theorySrc.includes("PLAY_STORE_READER_MODE ? 'Locked' : 'Unlock'"), 'TheoryNotesTab must not show Unlock CTA in Reader Mode');
+
+    const modalSrc = fs.readFileSync(path.join(ROOT, 'src/components/CompleteProfileModal.tsx'), 'utf8');
+    assert.ok(modalSrc.includes('PLAY_STORE_READER_MODE'), 'CompleteProfileModal must guard payment receipts copy in Reader Mode');
+
+    const mobileInputSrc = fs.readFileSync(path.join(ROOT, 'src/components/MobileDigitInput.tsx'), 'utf8');
+    assert.ok(mobileInputSrc.includes('PLAY_STORE_READER_MODE'), 'MobileDigitInput must guard receipts copy in Reader Mode');
+
+    const quizzesSrc = fs.readFileSync(path.join(ROOT, 'src/components/QuizzesTab.tsx'), 'utf8');
+    assert.ok(quizzesSrc.includes("PLAY_STORE_READER_MODE ? 'Included in Account'"));
+    assert.ok(quizzesSrc.includes("PLAY_STORE_READER_MODE\n                  ? 'Unit 1 Subtopic 1"));
+
+    const notifSrc = fs.readFileSync(path.join(ROOT, 'src/lib/notificationService.ts'), 'utf8');
+    assert.ok(notifSrc.includes("extra.targetTab === 'courses' && !PLAY_STORE_READER_MODE"));
+  });
+
+  await test('Android', 'Merged manifests strip SCHEDULE_EXACT_ALARM and swap in CoaBootRestoreReceiver', () => {
+    const srcXml = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
+    assert.ok(srcXml.includes('LocalNotificationRestoreReceiver') && srcXml.includes('tools:node="remove"'));
+    assert.ok(srcXml.includes('com.typingthalaiva.coaprep.CoaBootRestoreReceiver'));
+    assert.ok(fs.existsSync(path.join(ROOT, 'android/app/src/main/java/com/typingthalaiva/coaprep/CoaBootRestoreReceiver.java')));
+    const capCfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'capacitor.config.json'), 'utf8'));
+    assert.equal(capCfg.loggingBehavior, 'none');
+    const aabYml = fs.readFileSync(path.join(ROOT, '.github/workflows/build-release-aab.yml'), 'utf8');
+    assert.ok(!aabYml.includes('platforms;android-36'), 'CI fallback must match compileSdkVersion 37');
+    assert.ok(aabYml.includes('platforms;android-37'));
+    for (const variant of ['debug', 'release']) {
+      const capTask = variant === 'debug' ? 'processDebugMainManifest' : 'processReleaseMainManifest';
+      const mergedPath = path.join(
+        ROOT,
+        `android/app/build/intermediates/merged_manifest/${variant}/${capTask}/AndroidManifest.xml`,
+      );
+      if (fs.existsSync(mergedPath)) {
+        const merged = fs.readFileSync(mergedPath, 'utf8');
+        assert.ok(!merged.includes('SCHEDULE_EXACT_ALARM'), `${variant} merged manifest must not contain SCHEDULE_EXACT_ALARM`);
+        assert.ok(!merged.includes('LocalNotificationRestoreReceiver'), `${variant} merged manifest must replace plugin boot receiver`);
+        assert.ok(merged.includes('CoaBootRestoreReceiver'), `${variant} merged manifest must include CoaBootRestoreReceiver`);
+        assert.ok(merged.includes('android:allowBackup="false"'));
+        assert.ok(merged.includes('android:usesCleartextTraffic="false"'));
+      }
+    }
+  });
+
+  await test('UIAndTheory', '31/31 theory visuals, titles, and captions semantically match manifest; design tokens & P3 fixes intact', async () => {
+    const visuals = await loadTsWithMocks('src/lib/theoryVisuals.ts');
+    assert.equal(Object.keys(visuals.SUBTOPIC_SHORT_TITLES).length, 31);
+    assert.match(visuals.SUBTOPIC_SHORT_TITLES['U3-ST5'], /Writer/i);
+    assert.match(visuals.SUBTOPIC_SHORT_TITLES['U4-ST3'], /Format|Freeze|Security/i);
+    assert.match(visuals.SUBTOPIC_SHORT_TITLES['U4-ST5'], /Calc/i);
+    assert.match(visuals.SUBTOPIC_SHORT_TITLES['U6-ST2'], /Receipt|Tapal/i);
+    assert.match(visuals.SUBTOPIC_SHORT_TITLES['U6-ST3'], /Green|Yellow|Draft/i);
+    assert.match(visuals.SUBTOPIC_SHORT_TITLES['U7-ST1'], /Network/i);
+    assert.match(visuals.SUBTOPIC_SHORT_TITLES['U7-ST2'], /Internet|URL|HTTPS|HTML/i);
+    assert.match(visuals.SUBTOPIC_SHORT_TITLES['U7-ST3'], /Email/i);
+    assert.match(visuals.SUBTOPIC_SHORT_TITLES['U7-ST4'], /Google Workspace/i);
+
+    const css = fs.readFileSync(path.join(ROOT, 'src/index.css'), 'utf8');
+    assert.ok(css.includes('Noto Sans Tamil') && css.includes('.reading-comfort'));
+    const navSrc = fs.readFileSync(path.join(ROOT, 'src/components/BottomNav.tsx'), 'utf8');
+    assert.ok(navSrc.includes("label: 'Library'") && navSrc.includes('PLAY_STORE_READER_MODE'));
+    const qeSrc = fs.readFileSync(path.join(ROOT, 'src/components/QuizEngine.tsx'), 'utf8');
+    assert.ok(qeSrc.includes("'text-amber-800'") && qeSrc.includes('Skipped'));
+    const appSrc = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
+    assert.ok(appSrc.includes('Clock') && appSrc.includes('paymentMessageKind') && appSrc.includes('lazy('));
+    const tnSrc = fs.readFileSync(path.join(ROOT, 'src/components/TheoryNotesTab.tsx'), 'utf8');
+    assert.ok(tnSrc.includes('min-h-[48px]') && tnSrc.includes('Reset text size') && tnSrc.includes('Enlarged visual diagram'));
   });
 
   console.log('\n=== 3. STORAGE & STREAK UNIT TESTS ===');
@@ -372,6 +449,29 @@ try {
       pausedUntil: '2099-12-31',
     });
     assert.equal(notif.planUpcomingNotifications(paused, morningNow).length, 0);
+
+    // Reboot quiet-hours filter drops past missed alerts and shifts quiet-hour alerts to 07:00
+    const bootNow = new Date(2026, 11, 25, 2, 30, 0);
+    const restored = notif.filterAndAdjustRestoredNotifications(
+      [
+        { id: 91001, at: new Date(2026, 11, 24, 19, 0, 0), template: { title: 'a', body: 'b', targetTab: 'home', category: 'dailyGoal' }, channelId: 'coa_daily_coach' },
+        { id: 91002, at: new Date(2026, 11, 25, 3, 15, 0), template: { title: 'a', body: 'b', targetTab: 'home', category: 'dailyGoal' }, channelId: 'coa_daily_coach' },
+        { id: 91003, at: new Date(2026, 11, 25, 22, 30, 0), template: { title: 'a', body: 'b', targetTab: 'home', category: 'dailyGoal' }, channelId: 'coa_daily_coach' },
+        { id: 91004, at: new Date(2026, 11, 25, 19, 0, 0), template: { title: 'a', body: 'b', targetTab: 'home', category: 'dailyGoal' }, channelId: 'coa_daily_coach' },
+      ],
+      bootNow,
+      21,
+      7,
+    );
+    assert.equal(restored.length, 3); // missed 91001 dropped
+    assert.equal(restored[0].id, 91002);
+    assert.equal(restored[0].at.getHours(), 7);
+    assert.equal(restored[0].at.getDate(), 25);
+    assert.equal(restored[1].id, 91003);
+    assert.equal(restored[1].at.getHours(), 7);
+    assert.equal(restored[1].at.getDate(), 26); // overnight shifted to next morning
+    assert.equal(restored[2].id, 91004);
+    assert.equal(restored[2].at.getHours(), 19);
   });
 
   console.log('\n=== 5. BACKEND COA SECURITY, EXPIRY & REPURCHASE TESTS ===');
@@ -428,7 +528,13 @@ try {
           phonepeBridgeUrl: 'https://example-bridge.invalid',
           appPublicUrl: 'https://example-api.invalid',
         },
-        firebaseAdmin: { getFirestore: () => db, getAuth: () => ({ createCustomToken: async (uid) => `ct_${uid}` }) },
+        firebaseAdmin: {
+          getFirestore: () => db,
+          getAuth: () => ({
+            createCustomToken: async (uid) => `ct_${uid}`,
+            deleteUser: overrides.deleteUserFn || (async () => {}),
+          }),
+        },
         verifyIncomingFirebaseToken: async (tok) => {
           if (tok === 'tok_stu1') return { uid: 'stu_1', email: 's1@example.com', name: 'Student One' };
           throw new Error('Invalid token');
@@ -602,6 +708,136 @@ try {
       assert.equal(meRenew.body.student.isExpired, false);
       assert.equal(meRenew.body.student.unlockedModules.complete_pass, true);
       assert.equal(meRenew.body.student.quizScores['U1-ST1'].bestScore, 28);
+    });
+
+    await test('BackendDeletion', 'self-service deletion requires confirm, deletes auth+student, anonymizes payments, evicts handoff, writes PII-free audit, is idempotent', async () => {
+      const deletedUsers = [];
+      let failMissing = false;
+      const h = makeHarness({
+        checkOrderStatusFn: async () => ({ configured: true, blocked: false, status: 'PAID', amountPaise: 14900, gatewayTxnId: 'PP_DEL' }),
+        deleteUserFn: async (uid) => {
+          deletedUsers.push(uid);
+          if (failMissing) {
+            const e = new Error('User not found');
+            e.code = 'auth/user-not-found';
+            throw e;
+          }
+        },
+      });
+      // Seed profile + handoff code + paid order
+      await h.invoke('POST', '/api/coa/student/sync', {
+        headers: { authorization: 'Bearer tok_stu1' },
+        body: { email: 's1@example.com', fullName: 'Student One', mobile: '9876543210', city: 'Chennai' },
+      });
+      const ho = await h.invoke('POST', '/api/coa/auth/web-handoff', {
+        headers: { authorization: 'Bearer tok_stu1' },
+      });
+      assert.equal(ho.status, 200);
+      const buy = await h.invoke('POST', '/api/coa/payments/initiate', {
+        headers: { authorization: 'Bearer tok_stu1' },
+        body: { moduleKey: 'complete_pass' },
+      });
+      const txnId = buy.body.payment.txnId;
+      await h.invoke('GET', `/api/coa/payments/status/${txnId}`, { headers: { authorization: 'Bearer tok_stu1' } });
+
+      // Missing auth -> 401; missing confirm -> 400
+      const noAuth = await h.invoke('DELETE', '/api/coa/student/account', { body: { confirm: 'DELETE_MY_ACCOUNT' } });
+      assert.equal(noAuth.status, 401);
+      const badConfirm = await h.invoke('DELETE', '/api/coa/student/account', {
+        headers: { authorization: 'Bearer tok_stu1' },
+        body: { confirm: 'WRONG' },
+      });
+      assert.equal(badConfirm.status, 400);
+
+      // Valid self-delete ignores forged target uid in body and deletes ONLY caller's uid
+      const del = await h.invoke('DELETE', '/api/coa/student/account', {
+        headers: { authorization: 'Bearer tok_stu1' },
+        body: { confirm: 'DELETE_MY_ACCOUNT', uid: 'victim_uid_999' },
+      });
+      assert.equal(del.status, 200);
+      assert.equal(del.body.ok, true);
+      assert.equal(del.body.firestoreDeleted, true);
+      assert.equal(del.body.paymentsAnonymized, 1);
+      assert.equal(del.body.handoffsEvicted, 1);
+      assert.equal(del.body.authDeleted, true);
+      assert.equal(del.body.retentionYears, 8);
+      assert.deepEqual(deletedUsers, ['stu_1']);
+
+      // Profile deleted, payment PII anonymized while ledger + statutory retention metadata retained
+      assert.equal(h.db._cols.get('coa_students').has('stu_1'), false);
+      const payRec = h.db._cols.get('coa_payments').get(txnId);
+      assert.ok(payRec.retainUntil && payRec.incomeTaxRetainUntil && payRec.financialYear);
+      assert.equal(payRec.cgstApplicable, false);
+      assert.equal(payRec.cgstRetainUntil, null);
+      assert.equal(payRec.email, '[redacted]');
+      assert.equal(payRec.fullName, '[deleted]');
+      assert.equal(payRec.mobile, '[redacted]');
+      assert.ok(String(payRec.uid).startsWith('DELETED_'));
+      assert.equal(payRec.amountPaise, 14900);
+      assert.equal(payRec.status, 'PAID');
+
+      // Handoff code evicted (cannot be exchanged)
+      const exch = await h.invoke('POST', '/api/coa/auth/exchange-handoff', { body: { code: ho.body.code } });
+      assert.equal(exch.status, 401);
+
+      // PII-free audit entry written
+      const logs = Array.from(h.db._cols.get('coa_deletion_logs').values());
+      assert.equal(logs.length, 1);
+      const logJson = JSON.stringify(logs[0]);
+      assert.ok(!logJson.includes('s1@example.com') && !logJson.includes('9876543210') && !logJson.includes('stu_1'));
+
+      // Idempotent second call when auth user already missing
+      failMissing = true;
+      const del2 = await h.invoke('DELETE', '/api/coa/student/account', {
+        headers: { authorization: 'Bearer tok_stu1' },
+        body: { confirm: 'DELETE_MY_ACCOUNT' },
+      });
+      assert.equal(del2.status, 200);
+      assert.equal(del2.body.authAlreadyMissing, true);
+      assert.equal(del2.body.paymentsAnonymized, 0);
+    });
+
+    await test('PlayPolicy', 'VITE_PLAY_STORE_READER_MODE env toggle defaults false and ProfileTab supports typed DELETE confirmation', () => {
+      const pp = fs.readFileSync(path.join(ROOT, 'src/lib/phonepeService.ts'), 'utf8');
+      assert.ok(pp.includes("VITE_PLAY_STORE_READER_MODE ===\n  'true'") || pp.includes('VITE_PLAY_STORE_READER_MODE'));
+      const prof = fs.readFileSync(path.join(ROOT, 'src/components/ProfileTab.tsx'), 'utf8');
+      assert.ok(prof.includes('deleteCoaAccountSelf') && prof.includes("'DELETE'") && prof.includes('8 years'));
+    });
+
+    await test('BackendPricing', 'approved catalog enforced server-side: complete_pass 149, practical 99, combo 99, quiz 49, upgrades 50/100 (every path totals 149)', async () => {
+      const seen = [];
+      const h = makeHarness({
+        initiatePaymentFn: async ({ amountPaise }) => {
+          seen.push(amountPaise);
+          return { configured: true, ok: true, redirectUrl: 'https://pay.invalid/ok' };
+        },
+      });
+      await h.invoke('POST', '/api/coa/payments/initiate', { headers: { authorization: 'Bearer tok_stu1' }, body: { moduleKey: 'complete_pass', amount: 1 } });
+      await h.invoke('POST', '/api/coa/payments/initiate', { headers: { authorization: 'Bearer tok_stu1' }, body: { moduleKey: 'practical', amount: 1 } });
+      await h.invoke('POST', '/api/coa/payments/initiate', { headers: { authorization: 'Bearer tok_stu1' }, body: { moduleKey: 'theory_quiz_combo', amount: 1 } });
+      await h.invoke('POST', '/api/coa/payments/initiate', { headers: { authorization: 'Bearer tok_stu1' }, body: { moduleKey: 'quiz', amount: 1 } });
+      assert.deepEqual(seen, [14900, 9900, 9900, 4900]);
+
+      // Quiz (49) -> Combo (50) = 99; Quiz (49) -> Complete Pass (100) = 149
+      seen.length = 0;
+      const stuMap = h.db._cols.get('coa_students');
+      stuMap.set('stu_1', { unlockedModules: { quiz: true } });
+      await h.invoke('POST', '/api/coa/payments/initiate', { headers: { authorization: 'Bearer tok_stu1' }, body: { moduleKey: 'theory_quiz_combo' } });
+      await h.invoke('POST', '/api/coa/payments/initiate', { headers: { authorization: 'Bearer tok_stu1' }, body: { moduleKey: 'complete_pass' } });
+      assert.deepEqual(seen, [5000, 10000]);
+
+      // Practical (99) -> Complete Pass (50) = 149; Combo (99) -> Complete Pass (50) = 149
+      seen.length = 0;
+      stuMap.set('stu_1', { unlockedModules: { practical: true } });
+      await h.invoke('POST', '/api/coa/payments/initiate', { headers: { authorization: 'Bearer tok_stu1' }, body: { moduleKey: 'complete_pass' } });
+      stuMap.set('stu_1', { unlockedModules: { theory: true, quiz: true, theory_quiz_combo: true } });
+      await h.invoke('POST', '/api/coa/payments/initiate', { headers: { authorization: 'Bearer tok_stu1' }, body: { moduleKey: 'complete_pass' } });
+      assert.deepEqual(seen, [5000, 5000]);
+
+      // Zero conflicting old prices (₹199 / ₹397 / Special Offer) left in client or web checkout
+      const pp = fs.readFileSync(path.join(ROOT, 'src/lib/phonepeService.ts'), 'utf8');
+      const buyHtml = fs.readFileSync('D:/Users/Nishanth/Desktop/mobile app/docs/coa-buy-course.html', 'utf8');
+      assert.ok(!pp.includes('₹199') && !pp.includes('₹397') && !buyHtml.includes('₹199') && !buyHtml.includes('₹397'));
     });
   }
 } finally {

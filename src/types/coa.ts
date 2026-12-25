@@ -201,6 +201,7 @@ export interface StoredProgress {
     theory: number;
   };
   lastPdfTab: 'practical' | 'theory' | null;
+  lastTheorySubtopicId?: string | null;
   profile: StudentProfile | null;
   unlockedModules: UnlockedModules;
   accessExpiresAt?: string | null;
@@ -258,6 +259,7 @@ export const PRACTICAL_QUICK_JUMPS: PdfQuickJump[] = [
   { key: 'u7', label: 'Unit 7 — Internet, Google & Scan (Ex. 32–38)', page: 94 },
   { key: 'appa', label: 'Appendix A — Master Keyboard Shortcuts', page: 110 },
   { key: 'appb', label: 'Appendix B — 1-Hr Exam-Day Checklist', page: 111 },
+  { key: 'appc', label: 'Appendix C — PYQ Final Exam Questions', page: 112 },
 ];
 
 export const THEORY_UNIT_DEFAULT_PAGES: PdfQuickJump[] = [

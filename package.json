@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite --host",
     "build": "tsc -b && vite build",
+    "build:play": "node --input-type=module -e \"import { execSync } from 'node:child_process'; process.env.VITE_PLAY_STORE_READER_MODE = 'true'; execSync('npm run build', { stdio: 'inherit', env: process.env });\"",
     "preview": "vite preview --host",
     "test": "node scripts/run-tests.mjs"
   },

@@ -53,6 +53,7 @@ const DEFAULT_PROGRESS: StoredProgress = {
   bookmarks: [],
   pdfPages: { practical: 1, theory: 1 },
   lastPdfTab: null,
+  lastTheorySubtopicId: null,
   profile: null,
   unlockedModules: DEFAULT_UNLOCKED,
   accessExpiresAt: null,
@@ -202,6 +203,8 @@ export function readProgress(): StoredProgress {
         theory: Math.max(1, Number(parsed.pdfPages?.theory) || 1),
       },
       lastPdfTab: parsed.lastPdfTab ?? null,
+      lastTheorySubtopicId:
+        typeof parsed.lastTheorySubtopicId === 'string' ? parsed.lastTheorySubtopicId : null,
       profile: parsed.profile ?? null,
       unlockedModules: normalizeUnlocked(parsed.unlockedModules),
       accessExpiresAt: parsed.accessExpiresAt ?? null,
@@ -387,6 +390,17 @@ export function savePdfPage(kind: 'practical' | 'theory', page: number): StoredP
     ...cur,
     pdfPages: { ...cur.pdfPages, [kind]: Math.max(1, page) },
     lastPdfTab: kind,
+  };
+  writeProgress(next);
+  return next;
+}
+
+export function saveLastTheorySubtopic(subtopicId: string | null): StoredProgress {
+  const cur = readProgress();
+  if (cur.lastTheorySubtopicId === subtopicId) return cur;
+  const next: StoredProgress = {
+    ...cur,
+    lastTheorySubtopicId: subtopicId,
   };
   writeProgress(next);
   return next;

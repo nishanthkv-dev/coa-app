@@ -114,6 +114,8 @@ const LazyPdfPage: React.FC<LazyPageProps> = ({
     void render();
     return () => {
       cancelled = true;
+      renderTaskRef.current?.cancel();
+      renderTaskRef.current = null;
     };
   }, [isNear, pdfDoc, pageNumber, displayWidth, renderedKey]);
 
@@ -302,7 +304,7 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
             <List className="h-4 w-4" />
           </button>
           <div className="min-w-0">
-            <div className="truncate text-[11px] font-extrabold leading-tight">{title}</div>
+            <div className="text-xs font-extrabold leading-tight">{title}</div>
             <div className="text-[11.5px] text-blue-200">
               {numPages > 0 ? `p. ${currentPage} / ${numPages}` : 'Reader'}
             </div>
@@ -471,8 +473,9 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
               </div>
               <button
                 type="button"
+                aria-label="Close quick jump drawer"
                 onClick={() => setDrawerOpen(false)}
-                className="rounded-lg p-1 text-slate-500 hover:bg-slate-100"
+                className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -489,7 +492,7 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
                       : 'border-slate-200 hover:bg-slate-50'
                   }`}
                 >
-                  <span className="min-w-0 truncate">{u.label}</span>
+                  <span className="min-w-0 leading-snug">{u.label}</span>
                   <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[11.5px] text-slate-600">
                     p. {u.page}
                   </span>

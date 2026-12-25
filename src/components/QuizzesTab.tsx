@@ -307,12 +307,12 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
             {progress.unlockedModules.complete_pass
               ? 'All-in-One COA Mastery Pass active — full Theory, Quizzes & Practicals unlocked.'
               : progress.unlockedModules.quiz && progress.unlockedModules.theory
-                ? 'Full Theory + Quizzes + FREE Theory PDF unlocked — study & test seamlessly.'
+                ? '31 Visual Theory Notes + Quizzes unlocked (Theory PDF coming soon).'
                 : PLAY_STORE_READER_MODE
                   ? 'Unit 1 Subtopic 1 is available as a Free Preview. Sign in with your enrolled account for full access.'
                   : progress.unlockedModules.quiz
-                    ? 'Quiz Pack unlocked. Upgrade for ₹50 (Notes + PDF) or ₹100 (Complete Pass)!'
-                    : 'U1-ST1 Theory + Quiz is FREE. Unlock Complete Pass (₹149), Combo (₹99) or Quizzes (₹49).'}
+                    ? 'Quiz Pack unlocked. Upgrade for ₹50 (31 Notes) or ₹100 (Complete Pass)!'
+                    : 'U1-ST1 is FREE. Complete Pass ₹149, Practical ₹99, Combo ₹99, or Quizzes ₹49.'}
           </p>
         </div>
 

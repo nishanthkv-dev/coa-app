@@ -124,7 +124,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                   <BookOpenCheck className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
-                  <div className="truncate text-xs font-extrabold text-emerald-950">
+                  <div className="text-xs font-extrabold leading-snug text-emerald-950">
                     Complete Quiz Pack
                   </div>
                   <div className="text-[11.5px] font-bold text-emerald-700">✓ All Quizzes, PYQs &amp; Mocks</div>
@@ -147,11 +147,11 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                   <BookMarked className="h-5 w-5" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-xs font-extrabold text-emerald-950">
-                    Theory Notes + FREE Theory Book PDF
+                  <div className="text-xs font-extrabold leading-snug text-emerald-950">
+                    31 Visual Theory Notes &amp; Diagrams
                   </div>
                   <div className="text-[11.5px] font-bold text-emerald-700">
-                    ✓ All 31 Subtopic Notes &amp; Full PDF Unlocked
+                    ✓ All 31 Study Notes Unlocked (Theory Book PDF — Coming Soon)
                   </div>
                 </div>
               </div>
@@ -181,7 +181,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                   <FileText className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
-                  <div className="truncate text-xs font-extrabold text-emerald-950">
+                  <div className="text-xs font-extrabold leading-snug text-emerald-950">
                     COA Practical Book PDF
                   </div>
                   <div className="text-[11.5px] font-bold text-emerald-700">✓ 38 Practical Exercises</div>
@@ -289,7 +289,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                 ? 'Opening PhonePe...'
                 : completeInfo.isUpgrade
                   ? `Upgrade to Complete Pass — ₹${completeInfo.price}`
-                  : 'Unlock Complete COA Pass — ₹149'}
+                  : 'Unlock Complete Pass — ₹149'}
             </button>
 
             <p className="mt-2.5 text-center text-[11.5px] font-semibold text-blue-200/90">
@@ -304,7 +304,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
             </h2>
           </div>
 
-          {/* 2. ₹99 Theory + Quiz Combo (+ FREE Theory PDF) */}
+          {/* 2. ₹99 Theory + Quiz Combo (31 Visual Theory Notes + Quizzes) */}
           {!hasCombo && (
             <div className="card-bento border-indigo-200 p-4">
               <div className="flex items-start justify-between gap-2.5">
@@ -313,8 +313,8 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11.5px] font-extrabold text-amber-900">
                       {COA_MODULE_CATALOG.theory_quiz_combo.valuePill}
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11.5px] font-extrabold text-emerald-800">
-                      <Sparkles className="h-2.5 w-2.5" /> FREE Theory PDF
+                    <span className="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2 py-0.5 text-[11.5px] font-extrabold text-indigo-800">
+                      <Sparkles className="h-2.5 w-2.5" /> Theory Book PDF — Coming Soon
                     </span>
                   </div>
                   <h3 className="text-sm font-extrabold text-slate-900">
@@ -322,7 +322,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                   </h3>
                   <p className="mt-0.5 text-[11px] leading-snug text-slate-600">
                     {comboInfo.isUpgrade
-                      ? 'Pay only ₹50 more to add 31 Study Notes + FREE Theory Book PDF.'
+                      ? 'Pay only ₹50 more to add 31 Visual Theory Notes (Theory Book PDF — Coming Soon).'
                       : COA_MODULE_CATALOG.theory_quiz_combo.valueLine}
                   </p>
                 </div>
@@ -354,8 +354,8 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                 {paymentBusyKey === 'theory_quiz_combo'
                   ? 'Opening PhonePe...'
                   : comboInfo.isUpgrade
-                    ? 'Upgrade: Add Notes + Free PDF — ₹50'
-                    : 'Buy Combo + Free Theory PDF — ₹99'}
+                    ? 'Upgrade: Add 31 Theory Notes — ₹50'
+                    : 'Buy Theory + Quiz Combo — ₹99'}
               </button>
               <p className="mt-2 text-center text-[11.5px] font-medium text-slate-400">
                 {COA_TRUST_LINE}
@@ -363,7 +363,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
             </div>
           )}
 
-          {/* 3. ₹99 COA Practical Book */}
+          {/* 3. ₹99 COA Practical Workbook */}
           {!mods.practical && (
             <div className="card-bento p-4">
               <div className="flex items-start justify-between gap-2.5">
@@ -371,7 +371,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                   <span className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11.5px] font-extrabold text-amber-900">
                     {COA_MODULE_CATALOG.practical.valuePill}
                   </span>
-                  <h3 className="text-sm font-extrabold text-slate-900">COA Practical Book</h3>
+                  <h3 className="text-sm font-extrabold text-slate-900">COA Practical Workbook</h3>
                   <p className="mt-0.5 text-[11px] leading-snug text-slate-600">
                     {COA_MODULE_CATALOG.practical.valueLine}
                   </p>
@@ -394,7 +394,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                 )}
                 {paymentBusyKey === 'practical'
                   ? 'Opening PhonePe...'
-                  : 'Buy Practical Book — ₹99'}
+                  : 'Buy Practical Workbook — ₹99'}
               </button>
               <p className="mt-2 text-center text-[11.5px] font-medium text-slate-400">
                 {COA_TRUST_LINE}
@@ -433,7 +433,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                 </li>
                 <li className="flex items-center gap-1.5 text-slate-400">
                   <XCircle className="h-3.5 w-3.5 shrink-0" />
-                  No Free Theory Book PDF
+                  No Theory Study Notes or PDFs
                 </li>
               </ul>
 

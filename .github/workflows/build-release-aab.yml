@@ -60,14 +60,29 @@ jobs:
           fi
           if [ -n "$SDKMANAGER" ]; then
             yes | "$SDKMANAGER" --licenses > /dev/null || true
-            "$SDKMANAGER" "platforms;android-37" "build-tools;36.0.0" || "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" || true
+            "$SDKMANAGER" "platforms;android-37" "build-tools;36.0.0" || "$SDKMANAGER" "platforms;android-37" || true
           fi
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Build web app (TypeScript + Vite)
-        run: npm run build
+      - name: Run automated QA & security tests
+        run: npm test
+
+      - name: Build web app (Play Store Reader Mode — FAIL CLOSED)
+        env:
+          VITE_PLAY_STORE_READER_MODE: "true"
+        run: |
+          if [ "$VITE_PLAY_STORE_READER_MODE" != "true" ]; then
+            echo "::error::Play release workflow refuses non-Reader-Mode builds."
+            exit 1
+          fi
+          npm run build
+          if grep -rnE 'coa-buy-course|coa-refund-policy|initiateCoaPhonePe|openCoaWebCheckout|₹149|₹199|₹397|₹99|₹49|Special Offer|Chicken Biryani|Verified PhonePe UPI' dist/index.html dist/assets/*.js; then
+            echo "::error::Reader Mode violation: purchase/price artifact leaked into dist/"
+            exit 1
+          fi
+          echo "Verified: 0 checkout URLs/initiators/prices in dist/"
 
       - name: Sync Capacitor Android project
         run: npx cap sync android
@@ -82,12 +97,44 @@ jobs:
           chmod +x gradlew
           ./gradlew bundleRelease --no-daemon
 
+      - name: Verify extracted AAB contents (fail closed on purchase leaks)
+        run: |
+          AAB="android/app/build/outputs/bundle/release/app-release.aab"
+          TMP_AAB="$RUNNER_TEMP/aab_audit"
+          rm -rf "$TMP_AAB" && mkdir -p "$TMP_AAB"
+          unzip -q "$AAB" -d "$TMP_AAB"
+          if grep -rnE 'coa-buy-course|coa-refund-policy|initiateCoaPhonePe|openCoaWebCheckout|₹149|₹199|₹397|₹99|₹49|Special Offer|Chicken Biryani|Verified PhonePe UPI' "$TMP_AAB/base/assets/public/index.html" "$TMP_AAB/base/assets/public/assets/"*.js; then
+            echo "::error::Reader Mode violation inside extracted AAB web assets"
+            exit 1
+          fi
+          if ls "$TMP_AAB/base/assets/public/pdfs/"*.pdf >/dev/null 2>&1; then
+            python3 - "$TMP_AAB/base/assets/public/pdfs" <<'PYEOF'
+          import glob, os, sys
+          for path in sorted(glob.glob(os.path.join(sys.argv[1], '*.pdf'))):
+              raw = open(path, 'rb').read().lower()
+              for pat in (b'buy-course', b'sri-kalaimagal-institute-gummidipoondi.in/buy-course'):
+                  if pat in raw:
+                      print(f"::error::PDF promo link ({pat.decode()}) found inside AAB asset: {os.path.basename(path)}")
+                      sys.exit(1)
+          print("Verified: 0 buy-course strings inside bundled AAB PDFs")
+          PYEOF
+          fi
+          rm -rf "$TMP_AAB"
+
       - name: Upload app-release.aab artifact
         uses: actions/upload-artifact@v4
         with:
           name: coa-prep-app-release-aab
           path: android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 30
+
+      - name: Upload R8 mapping.txt (for Play Console crash deobfuscation)
+        uses: actions/upload-artifact@v4
+        with:
+          name: coa-prep-r8-mapping
+          path: android/app/build/outputs/mapping/release/mapping.txt
+          retention-days: 30
+          if-no-files-found: warn
 
       - name: Clean up temporary release keystore
         if: always()

@@ -1,7 +1,7 @@
 /**
  * PhonePe Payment Gateway integration for COA Exam DoTE Prep.
  * Calls the isolated COA backend endpoints (`/api/coa/payments/*`), which enforce
- * exact server-side pricing (theory_quiz_combo: ₹99 / ₹50 upgrade, quiz: ₹49, practical: ₹99)
+ * exact server-side pricing (complete_pass: ₹149, practical: ₹99, theory_quiz_combo: ₹99, quiz: ₹49; upgrades: ₹50 / ₹100)
  * and route through the whitelisted Sri Kalaimagal bridge.
  */
 import type { CoaModuleKey, UnlockedModules } from '../types/coa';
@@ -11,12 +11,13 @@ export const COA_PAYMENTS_ENABLED = true;
 
 /**
  * Play Store Companion / Reader Mode (Option A).
+ * Default remains `false` until owner authorizes switching the Play build.
+ * Build a Play consumption-only bundle cleanly via `VITE_PLAY_STORE_READER_MODE=true npm run build`.
  * When true, hides in-app checkout buttons, prices, and external payment links
  * so the Android app complies strictly with Google Play's Payments Policy.
- * Students enrolled via Typing Thalaiva / website unlock everything automatically
- * upon signing in with Google.
  */
-export const PLAY_STORE_READER_MODE = false;
+export const PLAY_STORE_READER_MODE =
+  import.meta.env.VITE_PLAY_STORE_READER_MODE === 'true';
 
 export const FREE_QUIZ_IDS = new Set<string>(['U1-ST1']);
 export const FREE_THEORY_IDS = new Set<string>(['U1-ST1']);
@@ -36,7 +37,9 @@ export interface CoaModuleSpec {
   isHero?: boolean;
 }
 
-export const COA_TRUST_LINE = '⚡ Instant Unlock • 🔒 Verified PhonePe UPI • ∞ Lifetime Exam Access';
+export const COA_TRUST_LINE = PLAY_STORE_READER_MODE
+  ? 'Included with your enrolled student account'
+  : '⚡ Instant Unlock • 🔒 Verified PhonePe UPI • ∞ Lifetime Exam Access';
 
 export const COA_MODULE_ORDER: CoaModuleKey[] = [
   'complete_pass',
@@ -45,22 +48,40 @@ export const COA_MODULE_ORDER: CoaModuleKey[] = [
   'quiz',
 ];
 
-export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = {
+const EMPTY_READER_MODULE = (key: CoaModuleKey, title: string): CoaModuleSpec => ({
+  key,
+  title,
+  shortTitle: title,
+  priceInr: 0,
+  valuePill: '',
+  valueLine: '',
+  subtitle: 'Included with your enrolled student account.',
+  highlights: [],
+});
+
+export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = PLAY_STORE_READER_MODE
+  ? {
+      complete_pass: EMPTY_READER_MODULE('complete_pass', 'All-in-One COA Mastery'),
+      theory_quiz_combo: EMPTY_READER_MODULE('theory_quiz_combo', 'Theory & Quizzes'),
+      quiz: EMPTY_READER_MODULE('quiz', 'COA Quizzes'),
+      practical: EMPTY_READER_MODULE('practical', 'COA Practical Book'),
+    }
+  : {
   complete_pass: {
     key: 'complete_pass',
     title: 'All-in-One COA Mastery Pass',
     shortTitle: 'Complete COA Pass',
     priceInr: 149,
-    valuePill: '🍗 Less than 1 Chicken Biryani',
-    valueLine: 'Skip 1 biryani, pass your entire TN DoTE COA Exam (Theory Notes + FREE Theory PDF + All 2,000+ Quizzes + Practical Book)!',
-    bonusBadge: 'Less than ₹3/day • Lifetime Exam Access',
+    valuePill: '👑 Best Value • Save ₹49 vs Separate',
+    valueLine: 'Practical Workbook (₹99) + Theory & Quiz Combo (₹99) together for just ₹149! (Theory Book PDF — Coming Soon.)',
+    bonusBadge: 'Complete Pass • ₹149',
     isHero: true,
-    subtitle: 'Complete Paper I Theory + Paper II Practical + All 2,000+ Quizzes & PYQs in One Place.',
+    subtitle: 'Complete Paper I Theory Notes + Paper II Practical Workbook + All 2,000+ Quizzes & PYQs.',
     highlights: [
       'All 31 Subtopic Study & Revision Notes + Mark-as-Complete Tracker',
-      'Full COA Theory Book PDF — FREE Included',
+      'Theory Book PDF — Coming Soon (not yet downloadable)',
       'All 2,000+ Quizzes, 14 Unit Exams, 5 PYQs, 7 Govt Model Sets & 5 Full Mocks',
-      'Full COA Practical Book PDF (38 Exercises, NIC e-Office v7 & Model Forms)',
+      'Full COA Practical Workbook PDF (38 Exercises, NIC e-Office v7 & Model Forms)',
     ],
   },
   theory_quiz_combo: {
@@ -69,14 +90,14 @@ export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = {
     shortTitle: 'Theory + Quiz Combo',
     priceInr: 99,
     upgradePriceInr: 50,
-    valuePill: '🌯 Less than 1 Chicken Roll',
-    valueLine: 'Master all 31 Study Notes + FREE Theory Book PDF + Every Quiz & PYQ.',
-    bonusBadge: '+ FREE Full Theory Book PDF Included!',
+    valuePill: '✨ 31 Visual Notes + All Quizzes',
+    valueLine: 'Quizzes + 31 Visual Theory Notes & Diagrams (Theory Book PDF — Coming Soon).',
+    bonusBadge: 'Theory Book PDF — Coming Soon',
     isHero: true,
-    subtitle: 'Master every June 2025 concept, revise with the FREE Theory Book PDF & test yourself.',
+    subtitle: 'Master every June 2025 concept with 31 structured Visual Theory Notes & test yourself.',
     highlights: [
       'Study Theory → Mark Complete → Attend Quiz (31 Subtopics)',
-      'Full COA Theory Book PDF — FREE Included',
+      'Theory Book PDF — Coming Soon (not yet downloadable)',
       'All 2,000+ Quizzes, 14 Unit Exams, 5 PYQs & 5 Full Mocks',
     ],
   },
@@ -87,22 +108,22 @@ export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = {
     priceInr: 49,
     valuePill: '🫖 Less than 2 Teas & Snacks',
     valueLine: 'All 2,000+ Quizzes, 14 Unit Exams, 5 PYQs & 5 Full Mocks.',
-    subtitle: 'Practice questions, exams & mock tests without theory notes or the Theory Book PDF.',
+    subtitle: 'Practice questions, exams & mock tests without Theory Notes or Practical PDF.',
     highlights: [
       'All 2,000+ Quizzes, 14 Unit Exams, 5 PYQs & 5 Full Mocks',
     ],
     missing: [
       'No Theory Study Notes',
-      'No Free Theory Book PDF',
+      'No Practical Book PDF',
     ],
   },
   practical: {
     key: 'practical',
-    title: 'COA Practical Book',
-    shortTitle: 'Practical Book',
+    title: 'COA Practical Workbook',
+    shortTitle: 'Practical Workbook',
     priceInr: 99,
-    valuePill: '🌯 Less than 1 Chicken Roll',
-    valueLine: 'All 38 Practical Exercises, NIC e-Office v7 & DoTE Model Forms.',
+    valuePill: '📘 38 Practical Exercises',
+    valueLine: 'All 38 Practical Exercises & Model Forms. Upgrade to Complete Pass anytime for just ₹50 more!',
     subtitle: 'All 38 Practical Exercises & DoTE Model Forms inside the smooth PDF reader.',
     highlights: [
       'All 38 official TN DoTE practical exercises',
@@ -138,6 +159,7 @@ export interface CoaPaymentStatusResponse {
   code?: string;
   verified?: boolean;
   unlocked?: boolean;
+  isExpired?: boolean;
   status?: 'PENDING' | 'PAID' | 'FAILED';
   message?: string;
   payment?: {
@@ -156,6 +178,9 @@ export function getEffectiveCompletePassPrice(unlocked?: UnlockedModules): {
   isUpgrade: boolean;
   label: string;
 } {
+  if (PLAY_STORE_READER_MODE) {
+    return { price: 0, isUpgrade: false, label: '' };
+  }
   const hasCombo = Boolean(unlocked?.theory && unlocked?.quiz);
   if (unlocked?.practical || hasCombo) {
     return {
@@ -168,13 +193,13 @@ export function getEffectiveCompletePassPrice(unlocked?: UnlockedModules): {
     return {
       price: 100,
       isUpgrade: true,
-      label: 'Smart upgrade — pay only ₹100 more for Theory Notes, FREE PDF & Practical Book!',
+      label: 'Smart upgrade — pay only ₹100 more for 31 Theory Notes & Practical Workbook (Theory Book PDF — Coming Soon)!',
     };
   }
   return {
     price: 149,
     isUpgrade: false,
-    label: 'Instant Activation • Verified PhonePe UPI • Lifetime Exam Access',
+    label: 'Practical Workbook (₹99) + Theory & Quiz Combo (₹99) together for just ₹149!',
   };
 }
 
@@ -182,6 +207,9 @@ export function getEffectiveComboPrice(unlocked?: UnlockedModules): {
   price: number;
   isUpgrade: boolean;
 } {
+  if (PLAY_STORE_READER_MODE) {
+    return { price: 0, isUpgrade: false };
+  }
   const isUpgrade = Boolean(unlocked?.quiz && !unlocked?.theory);
   return { price: isUpgrade ? 50 : 99, isUpgrade };
 }

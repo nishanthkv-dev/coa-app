@@ -3,6 +3,7 @@ import { ArrowRight, Loader2, MapPin, User } from 'lucide-react';
 import type { StudentProfile } from '../types/coa';
 import { UserAvatar } from './UserAvatar';
 import { MobileDigitInput, isValidIndianMobile, normalizeIndianMobile } from './MobileDigitInput';
+import { PLAY_STORE_READER_MODE } from '../lib/phonepeService';
 
 interface CompleteProfileModalProps {
   profile: StudentProfile;
@@ -63,7 +64,9 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({
             Welcome, {firstName}! 👋
           </h2>
           <p className="mt-1 max-w-xs text-[11.5px] font-medium leading-snug text-blue-100">
-            Quick 10-second setup to personalize your DoTE COA prep &amp; payment receipts.
+            {PLAY_STORE_READER_MODE
+              ? 'Quick 10-second setup to personalize your DoTE COA prep & student profile.'
+              : 'Quick 10-second setup to personalize your DoTE COA prep & payment receipts.'}
           </p>
         </div>
 

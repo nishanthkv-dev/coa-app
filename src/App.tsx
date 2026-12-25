@@ -1,8 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
-import { Loader2, AlertCircle, CheckCircle2, X } from 'lucide-react';
+import { Loader2, AlertCircle, CheckCircle2, Clock, X } from 'lucide-react';
 import type {
   AppTab,
   BankManifest,
@@ -24,6 +24,7 @@ import {
   readProgress,
   recordAttempt,
   saveDailyGoalTarget,
+  saveLastTheorySubtopic,
   saveNotificationPref,
   savePdfPage,
   savePendingPayment,
@@ -45,6 +46,7 @@ import {
 } from './lib/notificationService';
 import { NotificationPrimerModal } from './components/NotificationPrimerModal';
 import {
+  PLAY_STORE_READER_MODE,
   checkCoaPaymentStatus,
   initiateCoaPhonePeCheckout,
   isPdfUnlocked,
@@ -53,15 +55,34 @@ import {
 import { BottomNav } from './components/BottomNav';
 import { HomeDashboard } from './components/HomeDashboard';
 import { QuizzesTab, type QuizSection } from './components/QuizzesTab';
-import { TheoryNotesTab } from './components/TheoryNotesTab';
-import { MyCoursesTab } from './components/MyCoursesTab';
-import { PerformanceTab } from './components/PerformanceTab';
-import { PdfReaderTab } from './components/PdfReaderTab';
-import { ProfileTab } from './components/ProfileTab';
 import { QuizEngine } from './components/QuizEngine';
 import { PaywallCard } from './components/PaywallCard';
 import { UserAvatar } from './components/UserAvatar';
 import { THEORY_NOTES } from './data/theoryNotes';
+
+// Offline-safe local code splitting (isolates pdfjs-dist & secondary tabs out of the main bundle)
+const TheoryNotesTab = lazy(() =>
+  import('./components/TheoryNotesTab').then((m) => ({ default: m.TheoryNotesTab })),
+);
+const MyCoursesTab = lazy(() =>
+  import('./components/MyCoursesTab').then((m) => ({ default: m.MyCoursesTab })),
+);
+const PerformanceTab = lazy(() =>
+  import('./components/PerformanceTab').then((m) => ({ default: m.PerformanceTab })),
+);
+const PdfReaderTab = lazy(() =>
+  import('./components/PdfReaderTab').then((m) => ({ default: m.PdfReaderTab })),
+);
+const ProfileTab = lazy(() =>
+  import('./components/ProfileTab').then((m) => ({ default: m.ProfileTab })),
+);
+
+const TabLoadingFallback: React.FC = () => (
+  <div className="flex min-h-[240px] flex-col items-center justify-center gap-2 p-6 text-slate-500">
+    <Loader2 className="h-5 w-5 animate-spin text-[#05166E]" />
+    <span className="text-xs font-semibold">Loading…</span>
+  </div>
+);
 
 export const App: React.FC = () => {
   const [manifest, setManifest] = useState<BankManifest | null>(null);
@@ -79,6 +100,7 @@ export const App: React.FC = () => {
   const paymentInFlightRef = useRef(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [paymentMessage, setPaymentMessage] = useState<string | null>(null);
+  const [paymentMessageKind, setPaymentMessageKind] = useState<'success' | 'info'>('info');
 
   const [activeQuiz, setActiveQuiz] = useState<{
     entry: QuizEntry;
@@ -202,6 +224,7 @@ export const App: React.FC = () => {
         return;
       }
       if (activeTab === 'theory' && selectedTheoryId) {
+        if (childBackHandlerRef.current && childBackHandlerRef.current()) return;
         setSelectedTheoryId(null);
         return;
       }
@@ -232,6 +255,7 @@ export const App: React.FC = () => {
     overrideModuleKey?: CoaModuleKey,
     fromDeepLink = false,
   ) => {
+    if (PLAY_STORE_READER_MODE) return;
     const latest = readProgress();
     const txnId = (overrideTxnId || latest.pendingPayment?.txnId || '').trim();
     const modKey = overrideModuleKey || latest.pendingPayment?.moduleKey;
@@ -245,17 +269,28 @@ export const App: React.FC = () => {
     }
     try {
       const res = await checkCoaPaymentStatus(txnId);
+      const isPaidAndVerified = res.payment?.status === 'PAID' && res.verified === true;
+      const isVerifiedPaid = isPaidAndVerified && res.unlocked !== false && !res.isExpired;
       if (res.unlockedModules) {
-        const updated = saveUnlockedModules(res.unlockedModules, true);
+        const updated = saveUnlockedModules(
+          res.unlockedModules,
+          true,
+          isVerifiedPaid
+            ? { isExpired: false }
+            : res.isExpired
+              ? { isExpired: true }
+              : undefined,
+        );
         setProgress(updated);
         // Instant auto-switch: paying students immediately switch off Buy Course reminders
         void syncDailyStudyNotification(updated);
       }
-      // Security: strictly require BOTH server verified === true AND status === 'PAID'
-      if (res.payment?.status === 'PAID' && res.verified === true) {
+      // Security: strictly require server verified === true, status === 'PAID', AND not expired/un-unlocked
+      if (isVerifiedPaid) {
         setProgress(savePendingPayment(null));
         setQuizPaywallOpen(false);
         setPaymentError(null);
+        setPaymentMessageKind('success');
         setPaymentMessage('Payment verified! Your course module is now unlocked.');
         if (fromDeepLink) {
           setActiveQuiz(null);
@@ -265,6 +300,17 @@ export const App: React.FC = () => {
         else if (modKey === 'practical') setActiveTab('practical');
         else if (modKey === 'theory_quiz_combo') setActiveTab('theory');
         else if (modKey === 'quiz') setActiveTab('quizzes');
+      } else if (isPaidAndVerified && (res.unlocked === false || res.isExpired)) {
+        setProgress(savePendingPayment(null));
+        setPaymentMessage(null);
+        if (!quiet || fromDeepLink) {
+          setPaymentError(
+            res.message ||
+              (res.isExpired
+                ? 'This previous order has expired. Your study history is preserved — renew anytime from Courses.'
+                : 'This previous payment does not unlock your current access. Please check Courses.'),
+          );
+        }
       } else if (res.payment?.status === 'FAILED') {
         setProgress(savePendingPayment(null));
         setPaymentMessage(null);
@@ -276,6 +322,7 @@ export const App: React.FC = () => {
         }
       } else if (!quiet) {
         setPaymentError(null);
+        setPaymentMessageKind('info');
         setPaymentMessage(
           res.message ||
             'Payment verification is in progress. Please tap Recheck Status in a moment — do not pay twice.',
@@ -308,6 +355,7 @@ export const App: React.FC = () => {
       });
       urlSubPromise = CapApp.addListener('appUrlOpen', ({ url }) => {
         try {
+          if (PLAY_STORE_READER_MODE) return;
           if (!url || !url.startsWith('coaprep://payment-return')) return;
           const parsed = new URL(url);
           const txnId = (parsed.searchParams.get('txnId') || '').trim();
@@ -354,6 +402,7 @@ export const App: React.FC = () => {
   }, [progress.profile?.uid]);
 
   const handleBuyModule = async (moduleKey: CoaModuleKey) => {
+    if (PLAY_STORE_READER_MODE) return;
     if (paymentInFlightRef.current) return;
     setPaymentError(null);
     setPaymentMessage(null);
@@ -362,6 +411,7 @@ export const App: React.FC = () => {
       setQuizPaywallOpen(false);
       setActiveTab('profile');
       setPaymentError(null);
+      setPaymentMessageKind('info');
       setPaymentMessage('Sign in with Google to continue unlocking your selected course.');
       return;
     }
@@ -379,6 +429,7 @@ export const App: React.FC = () => {
         setProgress(updated);
         void syncDailyStudyNotification(updated);
         setQuizPaywallOpen(false);
+        setPaymentMessageKind('success');
         setPaymentMessage('This module is already unlocked on your account!');
         return;
       }
@@ -394,6 +445,7 @@ export const App: React.FC = () => {
         }),
       );
       if (res.gateway?.redirectUrl) {
+        setPaymentMessageKind('info');
         setPaymentMessage('PhonePe checkout opened. Complete payment and return to unlock automatically.');
         if (Capacitor.isNativePlatform()) {
           window.open(res.gateway.redirectUrl, '_system');
@@ -459,7 +511,7 @@ export const App: React.FC = () => {
 
   const handleRetryMistakes = async () => {
     if (!manifest) return;
-    if (!progress.unlockedModules.quiz) {
+    if (!isQuizUnlocked('MISTAKE-DRILL', progress.unlockedModules)) {
       setPaymentError(null);
       setQuizPaywallOpen(true);
       return;
@@ -558,6 +610,7 @@ export const App: React.FC = () => {
     } else if (pendingBuyModuleRef.current) {
       const targetModule = pendingBuyModuleRef.current;
       pendingBuyModuleRef.current = null;
+      setPaymentMessageKind('info');
       setPaymentMessage(
         `Signed in! Tap to continue unlocking ${
           targetModule === 'complete_pass'
@@ -580,7 +633,8 @@ export const App: React.FC = () => {
     setProgress(mergeCloudScores(scores));
   };
 
-  const showBrandHeader = !activePdf && activeTab !== 'practical';
+  const showBrandHeader =
+    !activePdf && !(activeTab === 'practical' && isPdfUnlocked('practical', progress.unlockedModules));
 
   const handleOpenPdf = (kind: PdfViewerKind) => {
     setPaymentError(null);
@@ -651,6 +705,7 @@ export const App: React.FC = () => {
                         childBackHandlerRef.current = null;
                         setActiveQuiz(null);
                         setSelectedTheoryId(nextNote.id);
+                        setProgress(saveLastTheorySubtopic(nextNote.id));
                         setActiveTab('theory');
                       },
                     }
@@ -682,7 +737,7 @@ export const App: React.FC = () => {
                       COA Exam DoTE Prep
                     </div>
                     <div className="truncate text-[10.5px] font-medium text-blue-100/95 min-[360px]:text-[11.5px]">
-                      Typing Thalaiva • Powered by KVN Techno Labs
+                      Typing Thalaiva
                     </div>
                   </div>
                 </div>
@@ -704,20 +759,24 @@ export const App: React.FC = () => {
               </header>
             )}
 
-            {/* Global Payment Status Banner (hidden while Paywall modal is open so errors never duplicate) */}
+            {/* Global Payment Status Banner (uses Clock/Info for pending, CheckCircle2 ONLY for verified success) */}
             {(paymentError || paymentMessage) && !quizPaywallOpen && !(activeTab === 'theory' && selectedTheoryId && !progress.unlockedModules.theory && paymentError) && (
               <div
                 className={`flex shrink-0 items-start justify-between gap-2 border-b px-4 py-2 text-xs font-semibold ${
                   paymentError
                     ? 'border-rose-200 bg-rose-50 text-rose-900'
-                    : 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                    : paymentMessageKind === 'success'
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                      : 'border-amber-200 bg-amber-50 text-amber-950'
                 }`}
               >
                 <div className="flex items-start gap-2">
                   {paymentError ? (
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
-                  ) : (
+                  ) : paymentMessageKind === 'success' ? (
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  ) : (
+                    <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
                   )}
                   <span>{paymentError || paymentMessage}</span>
                 </div>
@@ -747,7 +806,7 @@ export const App: React.FC = () => {
                       {activePdf === 'theory' ? '← Notes' : '← Back'}
                     </button>
                     <span className="flex items-center gap-1.5 text-xs font-extrabold">
-                      {activePdf === 'practical' ? 'COA Practical Book' : 'COA Theory Book PDF'}
+                      {activePdf === 'practical' ? 'COA Practical Book' : 'Theory PDF (Coming Soon)'}
                       {activePdf === 'theory' && (
                         <span className="rounded bg-emerald-400/25 px-1.5 py-0.5 text-[11.5px] font-black text-emerald-200">
                           FREE
@@ -758,15 +817,17 @@ export const App: React.FC = () => {
                   </div>
                   <div className="min-h-0 flex-1">
                     {isPdfUnlocked(activePdf, progress.unlockedModules) ? (
-                      <PdfReaderTab
-                        kind={activePdf}
-                        title={activePdf === 'practical' ? 'COA Practical Book' : 'COA Theory Book'}
-                        pdfUrl={activePdf === 'practical' ? './pdfs/coa_practical.pdf' : './pdfs/coa_theory.pdf'}
-                        dropPathHint={activePdf === 'practical' ? 'public/pdfs/coa_practical.pdf' : 'public/pdfs/coa_theory.pdf'}
-                        initialPage={progress.pdfPages[activePdf]}
-                        onPageChange={(p) => setProgress(savePdfPage(activePdf, p))}
-                        registerBackHandler={registerBackHandler}
-                      />
+                      <Suspense fallback={<TabLoadingFallback />}>
+                        <PdfReaderTab
+                          kind={activePdf}
+                          title={activePdf === 'practical' ? 'COA Practical Book' : 'COA Theory Book'}
+                          pdfUrl={activePdf === 'practical' ? './pdfs/coa_practical.pdf' : './pdfs/coa_theory.pdf'}
+                          dropPathHint={activePdf === 'practical' ? 'public/pdfs/coa_practical.pdf' : 'public/pdfs/coa_theory.pdf'}
+                          initialPage={progress.pdfPages[activePdf]}
+                          onPageChange={(p) => setProgress(savePdfPage(activePdf, p))}
+                          registerBackHandler={registerBackHandler}
+                        />
+                      </Suspense>
                     ) : (
                       <div className="flex min-h-full items-center justify-center p-4">
                         <PaywallCard
@@ -789,6 +850,7 @@ export const App: React.FC = () => {
                       onStartQuiz={(e) => handleStartQuiz(e, false)}
                       onOpenTheorySubtopic={(subtopicId) => {
                         setSelectedTheoryId(subtopicId);
+                        setProgress(saveLastTheorySubtopic(subtopicId));
                         setActiveTab('theory');
                       }}
                       onStartWeakestUnit={handleStartWeakestUnit}
@@ -808,6 +870,7 @@ export const App: React.FC = () => {
                       onStartQuiz={handleStartQuiz}
                       onOpenTheorySubtopic={(subtopicId) => {
                         setSelectedTheoryId(subtopicId);
+                        setProgress(saveLastTheorySubtopic(subtopicId));
                         setActiveTab('theory');
                       }}
                       onRequestUnlockQuiz={() => {
@@ -820,15 +883,17 @@ export const App: React.FC = () => {
 
                   {activeTab === 'practical' &&
                     (isPdfUnlocked('practical', progress.unlockedModules) ? (
-                      <PdfReaderTab
-                        kind="practical"
-                        title="COA Practical Book"
-                        pdfUrl="./pdfs/coa_practical.pdf"
-                        dropPathHint="public/pdfs/coa_practical.pdf"
-                        initialPage={progress.pdfPages.practical}
-                        onPageChange={(p) => setProgress(savePdfPage('practical', p))}
-                        registerBackHandler={registerBackHandler}
-                      />
+                      <Suspense fallback={<TabLoadingFallback />}>
+                        <PdfReaderTab
+                          kind="practical"
+                          title="COA Practical Book"
+                          pdfUrl="./pdfs/coa_practical.pdf"
+                          dropPathHint="public/pdfs/coa_practical.pdf"
+                          initialPage={progress.pdfPages.practical}
+                          onPageChange={(p) => setProgress(savePdfPage('practical', p))}
+                          registerBackHandler={registerBackHandler}
+                        />
+                      </Suspense>
                     ) : (
                       <div className="flex min-h-full items-center justify-center p-4">
                         <PaywallCard
@@ -842,66 +907,78 @@ export const App: React.FC = () => {
                     ))}
 
                   {activeTab === 'theory' && (
-                    <TheoryNotesTab
-                      manifest={manifest}
-                      progress={progress}
-                      selectedSubtopicId={selectedTheoryId}
-                      onSelectSubtopic={setSelectedTheoryId}
-                      onToggleComplete={handleToggleTheoryComplete}
-                      onOpenQuiz={(entry) => void handleStartQuiz(entry, false)}
-                      onOpenFullPdf={() => setActivePdf('theory')}
-                      paymentBusyKey={paymentBusyKey}
-                      paymentError={paymentError}
-                      onBuyModule={(k) => void handleBuyModule(k)}
-                    />
+                    <Suspense fallback={<TabLoadingFallback />}>
+                      <TheoryNotesTab
+                        manifest={manifest}
+                        progress={progress}
+                        selectedSubtopicId={selectedTheoryId}
+                        onSelectSubtopic={(id) => {
+                          setSelectedTheoryId(id);
+                          if (id) setProgress(saveLastTheorySubtopic(id));
+                        }}
+                        onToggleComplete={handleToggleTheoryComplete}
+                        onOpenQuiz={(entry) => void handleStartQuiz(entry, false)}
+                        onOpenFullPdf={() => setActivePdf('theory')}
+                        paymentBusyKey={paymentBusyKey}
+                        paymentError={paymentError}
+                        onBuyModule={(k) => void handleBuyModule(k)}
+                        registerBackHandler={registerBackHandler}
+                      />
+                    </Suspense>
                   )}
 
                   {activeTab === 'courses' && (
-                    <MyCoursesTab
-                      progress={progress}
-                      paymentBusyKey={paymentBusyKey}
-                      paymentError={paymentError}
-                      paymentMessage={paymentMessage}
-                      onBuyModule={(k) => void handleBuyModule(k)}
-                      onVerifyPendingPayment={() => void verifyPendingPayment(false)}
-                      onOpenPdf={handleOpenPdf}
-                      onOpenTheoryNotes={() => {
-                        setSelectedTheoryId(null);
-                        setActivePdf(null);
-                        setActiveTab('theory');
-                      }}
-                      onOpenQuizzes={() => setActiveTab('quizzes')}
-                    />
+                    <Suspense fallback={<TabLoadingFallback />}>
+                      <MyCoursesTab
+                        progress={progress}
+                        paymentBusyKey={paymentBusyKey}
+                        paymentError={paymentError}
+                        paymentMessage={paymentMessage}
+                        onBuyModule={(k) => void handleBuyModule(k)}
+                        onVerifyPendingPayment={() => void verifyPendingPayment(false)}
+                        onOpenPdf={handleOpenPdf}
+                        onOpenTheoryNotes={() => {
+                          setSelectedTheoryId(null);
+                          setActivePdf(null);
+                          setActiveTab('theory');
+                        }}
+                        onOpenQuizzes={() => setActiveTab('quizzes')}
+                      />
+                    </Suspense>
                   )}
 
                   {activeTab === 'performance' && (
-                    <PerformanceTab
-                      manifest={manifest}
-                      progress={progress}
-                      onStartWeakestUnit={handleStartWeakestUnit}
-                      onRetryMistakes={handleRetryMistakes}
-                      onOpenTheoryTab={() => {
-                        setSelectedTheoryId(null);
-                        setActiveTab('theory');
-                      }}
-                    />
+                    <Suspense fallback={<TabLoadingFallback />}>
+                      <PerformanceTab
+                        manifest={manifest}
+                        progress={progress}
+                        onStartWeakestUnit={handleStartWeakestUnit}
+                        onRetryMistakes={handleRetryMistakes}
+                        onOpenTheoryTab={() => {
+                          setSelectedTheoryId(null);
+                          setActiveTab('theory');
+                        }}
+                      />
+                    </Suspense>
                   )}
 
                   {activeTab === 'profile' && (
-                    <ProfileTab
-                      progress={progress}
-                      onSaveProfile={handleSaveProfile}
-                      onMergeCloudScores={handleMergeCloudScores}
-                      onUpdateUnlockedModules={handleUpdateUnlockedModules}
-                      onUpdateNotificationPref={handleUpdateNotificationPref}
-                      onUpdateDailyGoal={(target) => {
-                        const updated = saveDailyGoalTarget(target);
-                        setProgress(updated);
-                        void syncDailyStudyNotification(updated);
-                      }}
-                      onSignedIn={() => setPaymentError(null)}
-                      registerBackHandler={registerBackHandler}
-                    />
+                    <Suspense fallback={<TabLoadingFallback />}>
+                      <ProfileTab
+                        progress={progress}
+                        onSaveProfile={handleSaveProfile}
+                        onMergeCloudScores={handleMergeCloudScores}
+                        onUpdateUnlockedModules={handleUpdateUnlockedModules}
+                        onUpdateNotificationPref={handleUpdateNotificationPref}
+                        onUpdateDailyGoal={(target) => {
+                          const updated = saveDailyGoalTarget(target);
+                          setProgress(updated);
+                          void syncDailyStudyNotification(updated);
+                        }}
+                        onSignedIn={() => setPaymentError(null)}
+                        registerBackHandler={registerBackHandler}
+                      />
+                    </Suspense>
                   )}
                 </>
               )}
@@ -944,7 +1021,7 @@ export const App: React.FC = () => {
           <div
             role="status"
             aria-live="polite"
-            className="pointer-events-none absolute left-1/2 top-16 z-40 w-[90%] max-w-xs -translate-x-1/2 rounded-2xl border border-amber-300 bg-[#05166E] px-4 py-2.5 text-center text-xs font-extrabold text-amber-200 shadow-xl"
+            className="pointer-events-none absolute bottom-24 left-1/2 z-40 w-[90%] max-w-xs -translate-x-1/2 rounded-2xl border border-amber-300 bg-[#05166E] px-4 py-2.5 text-center text-xs font-extrabold text-amber-200 shadow-xl"
           >
             {milestoneToast}
           </div>

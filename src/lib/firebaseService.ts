@@ -580,3 +580,57 @@ export async function pullCoaCloudData(uid: string): Promise<{
     return null;
   }
 }
+
+export interface CoaAccountDeletionResult {
+  ok: boolean;
+  error?: string;
+  paymentsAnonymized?: number;
+  retentionYears?: number;
+  status?: number;
+}
+
+/**
+ * Self-service complete COA account deletion (authenticated caller UID only).
+ * Backend deletes Firebase Auth user + coa_students/{uid}, evicts handoff codes,
+ * anonymizes coa_payments PII (7y ledger retention), and writes a PII-free audit entry.
+ */
+export async function deleteCoaAccountSelf(): Promise<CoaAccountDeletionResult> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 25_000);
+  try {
+    const resp = await fetchWithAuthRefresh(
+      `${COA_API_BASE}/api/coa/student/account`,
+      {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirm: 'DELETE_MY_ACCOUNT' }),
+        signal: controller.signal,
+      },
+      true,
+    );
+    const data = (await resp.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!resp.ok || data.ok === false) {
+      return {
+        ok: false,
+        status: resp.status,
+        error:
+          typeof data.error === 'string' && data.error
+            ? data.error
+            : `Deletion request failed (HTTP ${resp.status}). Please use the email or web form below.`,
+      };
+    }
+    return {
+      ok: true,
+      status: resp.status,
+      paymentsAnonymized: Number(data.paymentsAnonymized) || 0,
+      retentionYears: Number(data.retentionYears) || 7,
+    };
+  } catch {
+    return {
+      ok: false,
+      error: 'Could not reach the server. Please check your internet or use the email/web form below.',
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}

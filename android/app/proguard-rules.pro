@@ -2,6 +2,9 @@
 -keepattributes *Annotation*,Signature,SourceFile,LineNumberTable
 -keepattributes EnclosingMethod,InnerClasses
 
+# App classes (Boot quiet-hours receiver & MainActivity)
+-keep class com.typingthalaiva.coaprep.** { *; }
+
 # Capacitor Core & Plugins
 -keep class com.getcapacitor.** { *; }
 -keep @com.getcapacitor.annotation.CapacitorPlugin class * { *; }

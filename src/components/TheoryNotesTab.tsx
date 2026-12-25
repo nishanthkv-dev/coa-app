@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
   BookMarked,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   Circle,
   Clock,
@@ -13,8 +14,11 @@ import {
   Keyboard,
   Lightbulb,
   Lock,
+  RotateCcw,
   Sparkles,
+  SunMedium,
   Terminal,
+  X,
   Zap,
 } from 'lucide-react';
 import {
@@ -46,9 +50,11 @@ interface TheoryNotesTabProps {
   paymentBusyKey: CoaModuleKey | null;
   paymentError: string | null;
   onBuyModule: (moduleKey: CoaModuleKey) => void;
+  registerBackHandler?: (fn: () => boolean) => void;
 }
 
 const FONT_SCALE_KEY = 'coa_theory_font_scale_v1';
+const COMFORT_MODE_KEY = 'coa_theory_comfort_v1';
 type FontScale = 'sm' | 'md' | 'lg';
 
 function readInitialFontScale(): FontScale {
@@ -59,6 +65,14 @@ function readInitialFontScale(): FontScale {
     // Ignore storage errors
   }
   return 'md';
+}
+
+function readInitialComfortMode(): boolean {
+  try {
+    return localStorage.getItem(COMFORT_MODE_KEY) === '1';
+  } catch {
+    return false;
+  }
 }
 
 export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
@@ -72,10 +86,30 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
   paymentBusyKey,
   paymentError,
   onBuyModule,
+  registerBackHandler,
 }) => {
   const [expandedUnit, setExpandedUnit] = useState<number>(1);
   const [filterMode, setFilterMode] = useState<'all' | 'unread' | 'revised'>('all');
   const [fontScale, setFontScale] = useState<FontScale>(() => readInitialFontScale());
+  const [comfortMode, setComfortMode] = useState<boolean>(() => readInitialComfortMode());
+  const [diagramZoomOpen, setDiagramZoomOpen] = useState(false);
+  const [exampleExpanded, setExampleExpanded] = useState(true);
+
+  useEffect(() => {
+    setDiagramZoomOpen(false);
+    setExampleExpanded(true);
+  }, [selectedSubtopicId]);
+
+  useEffect(() => {
+    if (!registerBackHandler) return;
+    registerBackHandler(() => {
+      if (diagramZoomOpen) {
+        setDiagramZoomOpen(false);
+        return true;
+      }
+      return false;
+    });
+  }, [registerBackHandler, diagramZoomOpen]);
 
   const updateFontScale = (next: FontScale) => {
     setFontScale(next);
@@ -86,12 +120,30 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
     }
   };
 
+  const toggleComfortMode = () => {
+    setComfortMode((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(COMFORT_MODE_KEY, next ? '1' : '0');
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+
   const bodySizeClass =
     fontScale === 'sm'
-      ? 'text-[13.5px] leading-relaxed'
+      ? 'text-[0.875rem] leading-[1.62]'
       : fontScale === 'lg'
-        ? 'text-[16.5px] leading-relaxed'
-        : 'text-[15px] leading-relaxed';
+        ? 'text-[1.125rem] leading-[1.68]'
+        : 'text-[1rem] leading-[1.65]';
+  const headingScaleClass =
+    fontScale === 'sm'
+      ? 'text-[1.125rem]'
+      : fontScale === 'lg'
+        ? 'text-[1.375rem]'
+        : 'text-[1.25rem]';
 
   const completedSet = useMemo(
     () => new Set(progress.completedTheorySubtopics || []),
@@ -117,8 +169,20 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
   if (selectedSubtopicId) {
     const note = THEORY_NOTES_BY_ID[selectedSubtopicId];
     if (!note) {
-      onSelectSubtopic(null);
-      return null;
+      return (
+        <div className="space-y-3 px-4 pb-6 pt-3">
+          <button
+            type="button"
+            onClick={() => onSelectSubtopic(null)}
+            className="tap-press inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-slate-200/80 px-3 py-1.5 text-xs font-bold text-slate-800"
+          >
+            <ArrowLeft className="h-4 w-4" /> Back to Theory
+          </button>
+          <div className="card-bento p-5 text-center text-xs font-semibold text-slate-600">
+            Selected topic could not be found. Return to the topics list to continue.
+          </div>
+        </div>
+      );
     }
 
     const unlocked = isTheoryUnlocked(note.id, progress.unlockedModules);
@@ -155,35 +219,54 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
     const positionPct = Math.round(((noteIdx + 1) / THEORY_NOTES.length) * 100);
 
     return (
-      <div className="flex min-h-full flex-col bg-[#F8FAFC]">
-        {/* Sticky Compact Top Reading Bar with A- / A+ Font Size Toggle */}
-        <div className="sticky top-0 z-10 border-b border-slate-200/90 bg-white/95 px-4 py-2.5 backdrop-blur-md">
-          <div className="flex items-center justify-between gap-2">
+      <div className={`flex min-h-full flex-col transition-colors ${comfortMode ? 'reading-comfort' : 'bg-[#F8FAFC]'}`}>
+        {/* Sticky Compact Top Reading Bar with >=48dp A- / Reset / A+ / Comfort Controls */}
+        <div
+          className={`sticky top-0 z-10 border-b px-3 py-1.5 backdrop-blur-md ${
+            comfortMode
+              ? 'border-[#e7dfd0] bg-[#fbf8f1]/95'
+              : 'border-slate-200/90 bg-white/95'
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
             <button
               type="button"
               onClick={() => onSelectSubtopic(null)}
-              className="tap-press inline-flex items-center gap-1 rounded-xl bg-slate-100 px-2.5 py-1.5 text-xs font-extrabold text-slate-800"
+              className="tap-press inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-slate-100 px-2.5 text-xs font-extrabold text-slate-800"
             >
               <ArrowLeft className="h-3.5 w-3.5" /> Topics
             </button>
 
-            <div className="flex items-center gap-1.5">
-              <div className="inline-flex items-center rounded-xl bg-slate-100 p-0.5 ring-1 ring-slate-200">
+            <div className="flex items-center gap-1">
+              <div
+                className="inline-flex items-center rounded-xl bg-slate-100/90 ring-1 ring-slate-200"
+                role="group"
+                aria-label="Text size controls"
+              >
                 <button
                   type="button"
                   aria-label="Decrease text size"
                   disabled={fontScale === 'sm'}
                   onClick={() => updateFontScale(fontScale === 'lg' ? 'md' : 'sm')}
-                  className="rounded-lg px-2 py-1 text-[11px] font-black text-slate-700 disabled:opacity-35"
+                  className="flex min-h-[48px] min-w-[44px] items-center justify-center rounded-l-xl text-xs font-black text-slate-700 disabled:opacity-35"
                 >
                   A-
+                </button>
+                <button
+                  type="button"
+                  aria-label="Reset text size to default"
+                  disabled={fontScale === 'md'}
+                  onClick={() => updateFontScale('md')}
+                  className="flex min-h-[48px] min-w-[44px] items-center justify-center text-[11px] font-bold text-slate-600 disabled:opacity-40"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
                 </button>
                 <button
                   type="button"
                   aria-label="Increase text size"
                   disabled={fontScale === 'lg'}
                   onClick={() => updateFontScale(fontScale === 'sm' ? 'md' : 'lg')}
-                  className="rounded-lg px-2 py-1 text-[11px] font-black text-[#05166E] disabled:opacity-35"
+                  className="flex min-h-[48px] min-w-[44px] items-center justify-center rounded-r-xl text-xs font-black text-[#05166E] disabled:opacity-35"
                 >
                   A+
                 </button>
@@ -191,18 +274,29 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
 
               <button
                 type="button"
+                aria-pressed={comfortMode}
+                aria-label="Toggle warm reading comfort mode"
+                onClick={toggleComfortMode}
+                className={`tap-press flex min-h-[48px] min-w-[44px] items-center justify-center rounded-xl ring-1 transition-colors ${
+                  comfortMode
+                    ? 'bg-amber-100 text-amber-900 ring-amber-300'
+                    : 'bg-slate-100 text-slate-600 ring-slate-200'
+                }`}
+              >
+                <SunMedium className="h-4 w-4" />
+              </button>
+
+              <button
+                type="button"
                 onClick={onOpenFullPdf}
-                className="tap-press inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11.5px] font-extrabold text-emerald-800 ring-1 ring-emerald-200"
+                className="tap-press inline-flex min-h-[44px] items-center gap-1 rounded-full bg-emerald-50 px-2.5 text-[11.5px] font-extrabold text-emerald-800 ring-1 ring-emerald-200"
               >
                 <FileText className="h-3 w-3 text-emerald-600" />
                 PDF
-                <span className="rounded bg-emerald-600 px-1 py-px text-[11.5px] font-black text-white">
-                  FREE
-                </span>
               </button>
             </div>
           </div>
-          <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-slate-100">
+          <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-slate-200/70">
             <div
               className="h-full rounded-full bg-gradient-to-r from-[#05166E] to-emerald-500 transition-all duration-300"
               style={{ width: `${positionPct}%` }}
@@ -234,7 +328,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
               </span>
             </div>
 
-            <h1 className="mt-2.5 text-[17px] font-black leading-snug tracking-tight">
+            <h1 className={`mt-2.5 font-black leading-snug tracking-tight ${headingScaleClass}`}>
               {note.title}
             </h1>
 
@@ -270,8 +364,45 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
             </p>
           </div>
 
-          {/* 1c. Illustrated Visual Diagram / Concept Map (100% Offline SVG) */}
-          <TheoryVisualDiagrams subtopicId={note.id} />
+          {/* 1c. Illustrated Visual Diagram / Concept Map (100% Offline, Tap to Enlarge) */}
+          <TheoryVisualDiagrams
+            subtopicId={note.id}
+            caption={visual.visualCaption}
+            onZoom={() => setDiagramZoomOpen(true)}
+          />
+
+          {/* 1d. Expandable Worked Exam Example (when present for this subtopic) */}
+          {visual.example && (
+            <div className="card-bento overflow-hidden border-emerald-200">
+              <button
+                type="button"
+                aria-expanded={exampleExpanded}
+                onClick={() => setExampleExpanded((v) => !v)}
+                className="flex min-h-[48px] w-full items-center justify-between gap-2 bg-emerald-50/75 px-3.5 py-2.5 text-left"
+              >
+                <span className="text-xs font-black uppercase tracking-wider text-emerald-900">
+                  Worked Example • {visual.example.title}
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 shrink-0 text-emerald-700 transition-transform ${
+                    exampleExpanded ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+              {exampleExpanded && (
+                <div className="space-y-2 p-3.5">
+                  <ol className={`list-decimal space-y-1.5 pl-5 font-medium text-slate-800 ${bodySizeClass}`}>
+                    {visual.example.steps.map((st, idx) => (
+                      <li key={idx}>{st}</li>
+                    ))}
+                  </ol>
+                  <div className={`rounded-xl bg-emerald-50 px-3 py-2 font-bold text-emerald-950 ring-1 ring-emerald-200 ${bodySizeClass}`}>
+                    {visual.example.answer}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* 2. Key Concept Cards (One-by-One Stacked Flashcards — Zero "•" Paragraphs) */}
           <div className="space-y-2.5">
@@ -474,14 +605,14 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                   <CheckCircle2 className="h-3 w-3" /> First Topic Mastered!
                 </span>
                 <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11.5px] font-extrabold text-amber-200">
-                  🍗 Less than 1 Biryani
+                  Save ₹49 vs Separate
                 </span>
               </div>
               <h3 className="mt-2 text-base font-black leading-snug">
                 Great start! Ready to unlock all 31 topics?
               </h3>
               <p className="mt-1 text-xs leading-relaxed text-blue-100">
-                Get every Theory Note, FREE Full Theory Book PDF, 2,000+ Quizzes, PYQs &amp; the Complete Practical Book for just <strong className="text-amber-300">₹149</strong>.
+                Get all 31 Visual Theory Notes, 2,000+ Quizzes, PYQs &amp; the Practical Workbook PDF for just <strong className="text-amber-300">₹149</strong> (Theory Book PDF — Coming Soon).
               </p>
               <button
                 type="button"
@@ -490,7 +621,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                 className="tap-press mt-3.5 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-300 py-3 text-xs font-black text-[#05166E] shadow-md disabled:opacity-60"
               >
                 <Crown className="h-4 w-4" />
-                Unlock Complete COA Pass — ₹149
+                Unlock Complete Pass — ₹149
               </button>
               <p className="mt-2 text-center text-[11.5px] font-semibold text-blue-200/90">
                 {COA_TRUST_LINE}
@@ -526,12 +657,18 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
         </div>
 
         {/* 10. Sticky Thumb-Zone Bottom Action Bar */}
-        <div className="safe-pb sticky bottom-0 z-10 border-t border-slate-200/90 bg-white/95 px-4 pt-2.5 backdrop-blur-md">
+        <div
+          className={`safe-pb sticky bottom-0 z-10 border-t px-4 pt-2.5 backdrop-blur-md ${
+            comfortMode
+              ? 'border-[#e7dfd0] bg-[#fbf8f1]/95'
+              : 'border-slate-200/90 bg-white/95'
+          }`}
+        >
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => onToggleComplete(note.id)}
-              className={`tap-press flex shrink-0 items-center justify-center gap-1.5 rounded-2xl px-3.5 py-3 text-xs font-extrabold transition-all ${
+              className={`tap-press flex min-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-2xl px-3.5 py-3 text-xs font-extrabold transition-all ${
                 isDone
                   ? 'border-2 border-emerald-500 bg-emerald-50 text-emerald-800'
                   : 'border border-emerald-200 bg-emerald-600 text-white shadow-xs'
@@ -545,14 +682,47 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenQuiz(matchingQuiz)}
-                className="tap-press flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[#05166E] py-3 text-xs font-black text-white shadow-md shadow-blue-950/20"
+                className="tap-press flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[#05166E] py-3 text-xs font-black text-white shadow-md shadow-blue-950/20"
               >
-                Take Quiz Now ({matchingQuiz.question_count} Qs)
+                Take Quiz ({matchingQuiz.question_count} Qs)
                 <ArrowRight className="h-4 w-4 text-amber-300" />
               </button>
             )}
           </div>
         </div>
+
+        {/* Diagram Enlarge / Zoom Modal (dismisses cleanly with Android Back!) */}
+        {diagramZoomOpen && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Enlarged visual diagram"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
+          >
+            <div className="shell-scroll max-h-[90dvh] w-full max-w-lg overflow-auto rounded-3xl bg-white p-4 shadow-2xl">
+              <div className="mb-3 flex items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                <span className="text-sm font-extrabold text-[#05166E]">
+                  {note.id} Visual Guide
+                </span>
+                <button
+                  type="button"
+                  aria-label="Close enlarged visual"
+                  onClick={() => setDiagramZoomOpen(false)}
+                  className="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-700"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <div className="origin-top scale-[1.03] pb-2">
+                <TheoryVisualDiagrams
+                  subtopicId={note.id}
+                  caption={visual.visualCaption}
+                  zoomed
+                />
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -588,7 +758,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
           />
         </div>
 
-        {/* Seamless Mode Switch: Subtopic Notes vs FREE Full Theory Book PDF */}
+        {/* Seamless Mode Switch: Subtopic Notes vs Theory PDF (Coming Soon) */}
         <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-2xl bg-white/10 p-1">
           <div className="flex items-center justify-center gap-1.5 rounded-xl bg-white py-2 text-[11px] font-extrabold text-[#05166E] shadow-xs">
             <BookMarked className="h-3.5 w-3.5" /> Study Notes (31)
@@ -599,13 +769,13 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
             className="tap-press flex items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-extrabold text-white transition-colors hover:bg-white/10"
           >
             {hasFullTheory ? (
-              <FileText className="h-3.5 w-3.5 text-emerald-300" />
+              <FileText className="h-3.5 w-3.5 text-amber-200" />
             ) : (
               <Lock className="h-3.5 w-3.5 text-amber-300" />
             )}
             <span>Theory PDF</span>
-            <span className="rounded bg-emerald-400/25 px-1 py-0.5 text-[11.5px] font-black text-emerald-200">
-              FREE
+            <span className="rounded bg-amber-300/25 px-1 py-0.5 text-[10.5px] font-black text-amber-100">
+              SOON
             </span>
           </button>
         </div>
@@ -620,10 +790,10 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
         >
           <div className="min-w-0">
             <div className="text-xs font-extrabold text-slate-900">
-              Upgrade for ₹50 — Unlock All 31 Notes + FREE Theory PDF
+              Upgrade for ₹50 — Unlock All 31 Visual Theory Notes
             </div>
             <div className="text-[11.5px] font-semibold text-emerald-800">
-              You already own Quizzes! Only ₹50 difference applies.
+              You already own Quizzes! Only ₹50 difference applies (Theory Book PDF — Coming Soon).
             </div>
           </div>
           <span className="shrink-0 rounded-xl bg-[#05166E] px-3 py-1.5 text-[11px] font-extrabold text-amber-300">
@@ -631,6 +801,33 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
           </span>
         </button>
       )}
+
+      {/* Resume Reading Card (Persists last opened topic across restarts) */}
+      {progress.lastTheorySubtopicId &&
+        THEORY_NOTES_BY_ID[progress.lastTheorySubtopicId] &&
+        isTheoryUnlocked(progress.lastTheorySubtopicId, progress.unlockedModules) && (
+          <button
+            type="button"
+            onClick={() => onSelectSubtopic(progress.lastTheorySubtopicId!)}
+            className="card-bento tap-press flex w-full items-center justify-between gap-3 border-indigo-200 bg-indigo-50/70 p-3.5 text-left"
+          >
+            <div className="min-w-0 flex-1">
+              <div className="text-[11px] font-black uppercase tracking-wider text-indigo-700">
+                Resume Reading
+              </div>
+              <div className="mt-0.5 text-sm font-extrabold leading-snug text-slate-900">
+                {progress.lastTheorySubtopicId}:{' '}
+                {getSubtopicShortTitle(
+                  progress.lastTheorySubtopicId,
+                  THEORY_NOTES_BY_ID[progress.lastTheorySubtopicId].title,
+                )}
+              </div>
+            </div>
+            <span className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-xl bg-[#05166E] px-3 text-xs font-extrabold text-white">
+              Open <ArrowRight className="h-3.5 w-3.5 text-amber-300" />
+            </span>
+          </button>
+        )}
 
       {/* Filter Pills: All | To Read | Revised ✓ */}
       <div className="flex items-center gap-1.5">
@@ -772,7 +969,9 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                             </div>
                             {!unlocked && (
                               <div className="mt-0.5 text-[11.5px] font-semibold text-amber-700">
-                                Includes flashcards + exam traps + quiz
+                                {PLAY_STORE_READER_MODE
+                                  ? 'Included with your enrolled student account'
+                                  : 'Includes flashcards + exam traps + quiz'}
                               </div>
                             )}
                           </div>
@@ -784,7 +983,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                               : 'bg-amber-100 text-amber-900'
                           }`}
                         >
-                          {unlocked ? (isDone ? 'Revise' : 'Read') : 'Unlock'}
+                          {unlocked ? (isDone ? 'Revise' : 'Read') : PLAY_STORE_READER_MODE ? 'Locked' : 'Unlock'}
                           <ChevronRight className="h-3 w-3" />
                         </span>
                       </button>

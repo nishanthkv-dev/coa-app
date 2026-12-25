@@ -359,14 +359,14 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 <Crown className="h-3 w-3" /> Complete Pass
               </span>
               <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11.5px] font-extrabold text-amber-200">
-                🍗 Less than 1 Biryani
+                Save ₹49 vs Separate
               </span>
             </div>
             <div className="mt-1.5 text-sm font-extrabold leading-snug">
-              All-in-One COA Pass — <span className="tabular-nums text-amber-300">₹149</span>
+              Complete Pass — <span className="tabular-nums text-amber-300">₹149</span>
             </div>
             <div className="mt-0.5 text-[11px] text-blue-100">
-              31 Notes + FREE Theory PDF + 2,000+ Quizzes + Practical Book
+              Practical Workbook (₹99) + 31 Theory Notes &amp; Quizzes (₹99) — Theory Book PDF — Coming Soon!
             </div>
           </div>
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-400 text-[#05166E] shadow-sm">
@@ -383,10 +383,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         >
           <div className="min-w-0">
             <div className="text-xs font-extrabold text-slate-900">
-              Upgrade for ₹50 — Add 31 Notes + FREE Theory PDF
+              Upgrade for ₹50 — Add 31 Visual Theory Notes
             </div>
             <div className="text-[11px] font-medium text-slate-600">
-              Or ₹100 for Complete COA Pass (incl. Practical Book)
+              Or ₹100 for Complete Pass (incl. ₹99 Practical Workbook)
             </div>
           </div>
           <ChevronRight className="h-4 w-4 shrink-0 text-amber-700" />
@@ -427,31 +427,61 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <Trophy className="h-4 w-4 text-amber-500" />
           </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-2.5">
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-              <div className="flex items-center gap-1 text-[11.5px] font-bold uppercase text-emerald-700">
-                <TrendingUp className="h-3.5 w-3.5" /> Strongest
+          {insights.list.length >= 2 ? (
+            <div className="mt-3 grid grid-cols-2 gap-2.5">
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+                <div className="flex items-center gap-1 text-[11.5px] font-bold uppercase text-emerald-700">
+                  <TrendingUp className="h-3.5 w-3.5" /> Strongest
+                </div>
+                <div className="mt-1 text-xs font-extrabold leading-snug text-emerald-950">
+                  {insights.strongest.unit}: {UNIT_SHORT_NAMES[parseInt(insights.strongest.unit.slice(1), 10)]}
+                </div>
+                <div className="text-sm font-extrabold text-emerald-700">
+                  {insights.strongest.pct}%
+                </div>
               </div>
-              <div className="mt-1 truncate text-xs font-extrabold text-emerald-950">
-                {insights.strongest.unit}: {UNIT_SHORT_NAMES[parseInt(insights.strongest.unit.slice(1), 10)]}
-              </div>
-              <div className="text-sm font-extrabold text-emerald-700">
-                {insights.strongest.pct}%
-              </div>
-            </div>
 
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
-              <div className="flex items-center gap-1 text-[11.5px] font-bold uppercase text-amber-700">
-                <TrendingDown className="h-3.5 w-3.5" /> Focus Area
-              </div>
-              <div className="mt-1 truncate text-xs font-extrabold text-amber-950">
-                {insights.weakest.unit}: {UNIT_SHORT_NAMES[parseInt(insights.weakest.unit.slice(1), 10)]}
-              </div>
-              <div className="text-sm font-extrabold text-amber-700">
-                {insights.weakest.pct}%
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
+                <div className="flex items-center gap-1 text-[11.5px] font-bold uppercase text-amber-700">
+                  <TrendingDown className="h-3.5 w-3.5" /> Focus Area
+                </div>
+                <div className="mt-1 text-xs font-extrabold leading-snug text-amber-950">
+                  {insights.weakest.unit}: {UNIT_SHORT_NAMES[parseInt(insights.weakest.unit.slice(1), 10)]}
+                </div>
+                <div className="text-sm font-extrabold text-amber-700">
+                  {insights.weakest.pct}%
+                </div>
               </div>
             </div>
-          </div>
+          ) : (
+            <div className="mt-3 grid grid-cols-2 gap-2.5">
+              <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-3">
+                <div className="flex items-center gap-1 text-[11.5px] font-bold uppercase text-[#05166E]">
+                  <TrendingUp className="h-3.5 w-3.5" /> Current Progress
+                </div>
+                <div className="mt-1 text-xs font-extrabold leading-snug text-slate-900">
+                  {insights.weakest.unit}: {UNIT_SHORT_NAMES[parseInt(insights.weakest.unit.slice(1), 10)]}
+                </div>
+                <div className="tabular-nums text-sm font-extrabold text-[#05166E]">
+                  {insights.weakest.pct}%
+                </div>
+              </div>
+
+              <div className="flex flex-col justify-center rounded-xl border border-amber-200 bg-amber-50/75 p-3">
+                <div className="flex items-center gap-1 text-[11.5px] font-bold uppercase text-amber-800">
+                  <Sparkles className="h-3.5 w-3.5 text-amber-600" /> Next Milestone
+                </div>
+                <div className="mt-1 text-xs font-extrabold leading-snug text-slate-900">
+                  {insights.weakest.pct < 70
+                    ? 'Reach 70%+ accuracy'
+                    : `Start Unit ${Math.min(7, (parseInt(insights.weakest.unit.slice(1), 10) || 1) + 1)}`}
+                </div>
+                <div className="mt-0.5 text-[11px] font-semibold text-amber-800">
+                  Try another unit next
+                </div>
+              </div>
+            </div>
+          )}
 
           <button
             type="button"
@@ -480,7 +510,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   <Play className="h-4 w-4 fill-current" />
                 </div>
                 <div className="min-w-0">
-                  <div className="truncate text-sm font-bold text-slate-900">
+                  <div className="text-sm font-bold leading-snug text-slate-900">
                     {recentQuiz.title}
                   </div>
                   <div className="text-xs font-medium text-slate-500">
@@ -621,7 +651,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-sm font-bold text-slate-900">
+                    <span className="text-sm font-bold leading-snug text-slate-900">
                       {UNIT_SHORT_NAMES[unitNum]}
                     </span>
                     <span className="flex shrink-0 items-center gap-1 text-[11px] font-semibold text-slate-600">
@@ -658,8 +688,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           className="h-6 w-auto object-contain opacity-60"
         />
         <span>
-          By <strong className="text-slate-600">Typing Thalaiva</strong> • Powered by{' '}
-          <strong className="text-slate-600">KVN Techno Labs</strong>
+          By <strong className="text-slate-600">Typing Thalaiva</strong>
         </span>
       </footer>
     </div>
