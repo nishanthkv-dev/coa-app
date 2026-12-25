@@ -150,12 +150,46 @@ export interface StudentProfile {
 
 export type NotificationSlot = 'morning' | 'evening';
 
-export interface NotificationPreference {
-  enabled: boolean;
-  slot: NotificationSlot; // morning = 8:00 AM, evening = 7:00 PM
+export interface NotificationCategories {
+  dailyGoal: boolean;
+  weakTopics: boolean;
+  streakMilestones: boolean;
+  weeklySummary: boolean;
 }
 
+export interface NotificationPreference {
+  enabled: boolean;
+  slot: NotificationSlot; // legacy quick slot ('morning' = 8:00 AM, 'evening' = 7:00 PM)
+  reminderHour?: number; // 0-23 local hour (default 19)
+  reminderMinute?: number; // 0-59 local minute (default 0)
+  quietStartHour?: number; // 0-23 local hour (default 21 = 9 PM)
+  quietEndHour?: number; // 0-23 local hour (default 7 = 7 AM)
+  maxPerDay?: 1 | 2; // default 1 (Play-friendly, anti-spam)
+  pausedUntil?: string | null; // ISO date YYYY-MM-DD
+  categories?: NotificationCategories;
+}
+
+export interface DailyActivityEntry {
+  lessons: number;
+  quizzes: number;
+  correct: number;
+  wrong: number;
+  xp: number;
+  seconds: number;
+}
+
+export type AchievementId =
+  | 'first_lesson'
+  | 'first_quiz'
+  | 'streak_7'
+  | 'accuracy_climber'
+  | 'unit_master'
+  | 'smart_reviser'
+  | 'personal_best'
+  | 'mock_ready';
+
 export interface StoredProgress {
+  profileUid?: string | null;
   bestScores: Record<string, QuizScoreRecord>;
   unitStats: Record<string, UnitAccuracyRecord>; // keyed by U1..U7
   mistakes: Record<string, MistakeRecord>; // keyed by question.id
@@ -169,12 +203,21 @@ export interface StoredProgress {
   lastPdfTab: 'practical' | 'theory' | null;
   profile: StudentProfile | null;
   unlockedModules: UnlockedModules;
+  accessExpiresAt?: string | null;
+  isExpired?: boolean;
   pendingPayment: PendingPaymentRef | null;
   studySeconds: number;
   totalCorrectCount: number;
   totalWrongCount: number;
   completedTheorySubtopics: string[];
+  rewardedTheorySubtopics?: string[];
   notificationPref: NotificationPreference;
+  dailyGoalTarget: 1 | 2 | 3;
+  dailyActivity: Record<string, DailyActivityEntry>; // YYYY-MM-DD -> activity
+  xp: number;
+  unlockedBadges: AchievementId[];
+  masteredMistakesCount: number;
+  personalBestCount: number;
 }
 
 export const UNIT_NAMES: Record<number, string> = {

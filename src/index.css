@@ -1,22 +1,40 @@
 @import "tailwindcss";
 
+:root {
+  --coa-navy: #05166e;
+  --coa-navy-light: #1e3a8a;
+  --coa-gold: #f59e0b;
+  --coa-emerald: #059669;
+  --coa-amber: #b45309;
+  --coa-canvas: #f6f8fc;
+  --coa-surface: #ffffff;
+  --coa-border: #e2e8f0;
+  --coa-text: #0f172a;
+  --coa-muted: #475569;
+}
+
 @layer base {
   html, body, #root {
     height: 100%;
     overflow: hidden;
     -webkit-tap-highlight-color: transparent;
-    background-color: #f6f8fc;
-    color: #0f172a;
+    background-color: var(--coa-canvas);
+    color: var(--coa-text);
     font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
   }
 
-  input, textarea {
+  input, textarea, select {
     user-select: text;
     -webkit-user-select: text;
     -webkit-touch-callout: default;
+  }
+
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px solid var(--coa-gold);
+    outline-offset: 2px;
   }
 }
 
@@ -25,8 +43,8 @@
 }
 
 .card-bento {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--coa-surface);
+  border: 1px solid var(--coa-border);
   border-radius: 1rem;
   box-shadow: 0 2px 12px rgba(5, 22, 110, 0.06), 0 1px 2px rgba(15, 23, 42, 0.03);
 }
@@ -36,6 +54,16 @@
 }
 .tap-press:active {
   transform: scale(0.98);
+}
+
+/* Respect user reduced-motion accessibility setting */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Legacy Android WebView fallback: 100vh first, then 100dvh where supported */

@@ -34,6 +34,7 @@ import {
 import { UserAvatar } from './UserAvatar';
 import { CompleteProfileModal } from './CompleteProfileModal';
 import { MobileDigitInput, isValidIndianMobile, normalizeIndianMobile } from './MobileDigitInput';
+import { getNotificationPermissionState } from '../lib/notificationService';
 
 interface ProfileTabProps {
   progress: StoredProgress;
@@ -41,6 +42,7 @@ interface ProfileTabProps {
   onMergeCloudScores: (scores: StoredProgress['bestScores']) => void;
   onUpdateUnlockedModules: (mods: Partial<UnlockedModules>) => void;
   onUpdateNotificationPref: (pref: NotificationPreference) => void;
+  onUpdateDailyGoal?: (target: 1 | 2 | 3) => void;
   onSignedIn?: () => void;
   registerBackHandler?: (fn: () => boolean) => void;
 }
@@ -51,6 +53,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
   onMergeCloudScores,
   onUpdateUnlockedModules,
   onUpdateNotificationPref,
+  onUpdateDailyGoal,
   onSignedIn,
   registerBackHandler,
 }) => {
@@ -60,6 +63,11 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [notifPerm, setNotifPerm] = useState<'granted' | 'denied' | 'prompt' | 'unsupported'>('prompt');
+
+  useEffect(() => {
+    void getNotificationPermissionState().then(setNotifPerm);
+  }, [progress.notificationPref.enabled]);
 
   // Popup modal state for onboarding / editing profile / account deletion (Email ID is ALWAYS read-only!)
   const [modalMode, setModalMode] = useState<'complete' | 'edit' | 'delete' | null>(null);
@@ -353,14 +361,65 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
           </div>
         )}
 
-        {/* Automatic Twice-Daily Study Reminder (Morning 8 AM & Evening 7 PM) */}
+        {/* Intelligent Study Goals & Notification Preferences */}
         {(() => {
           const pref: NotificationPreference = progress.notificationPref ?? {
             enabled: true,
             slot: 'evening',
+            reminderHour: 19,
+            quietStartHour: 21,
+            quietEndHour: 7,
+            maxPerDay: 1,
+            categories: {
+              dailyGoal: true,
+              weakTopics: true,
+              streakMilestones: true,
+              weeklySummary: true,
+            },
           };
+          const cats = pref.categories ?? {
+            dailyGoal: true,
+            weakTopics: true,
+            streakMilestones: true,
+            weeklySummary: true,
+          };
+          const rHour = pref.reminderHour ?? (pref.slot === 'morning' ? 8 : 19);
+          const qStart = pref.quietStartHour ?? 21;
+          const qEnd = pref.quietEndHour ?? 7;
+          const formatHr = (h: number) => {
+            const hh = h % 12 === 0 ? 12 : h % 12;
+            return `${hh}:00 ${h < 12 ? 'AM' : 'PM'}`;
+          };
+
           return (
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div className="space-y-3.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              {/* Daily Study Goal Target */}
+              {onUpdateDailyGoal && (
+                <div className="space-y-2 border-b border-slate-100 pb-3.5">
+                  <div className="text-xs font-extrabold text-slate-900">Daily Study Goal</div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {([1, 2, 3] as const).map((t) => {
+                      const active = (progress.dailyGoalTarget || 1) === t;
+                      return (
+                        <button
+                          key={t}
+                          type="button"
+                          onClick={() => onUpdateDailyGoal(t)}
+                          className={`tap-press min-h-[44px] rounded-xl border text-xs font-extrabold ${
+                            active
+                              ? 'border-[#05166E] bg-[#05166E] text-white'
+                              : 'border-slate-200 bg-slate-50 text-slate-700'
+                          }`}
+                        >
+                          {t} {t === 1 ? 'task' : 'tasks'}/day
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Master Notification Toggle */}
               <div className="flex items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <div
@@ -374,11 +433,11 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                   </div>
                   <div className="min-w-0">
                     <div className="text-xs font-extrabold text-slate-900">
-                      Daily Study Reminders
+                      Study Reminders
                     </div>
                     <div className="text-[11.5px] font-medium text-slate-500">
                       {pref.enabled
-                        ? 'Morning 8:00 AM & Evening 7:00 PM daily'
+                        ? `Max ${pref.maxPerDay === 2 ? '2' : '1'}/day · ${formatHr(rHour)} · Quiet ${formatHr(qStart)}–${formatHr(qEnd)}`
                         : 'Reminders paused'}
                     </div>
                   </div>
@@ -391,17 +450,114 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                   onClick={() =>
                     onUpdateNotificationPref({ ...pref, enabled: !pref.enabled })
                   }
-                  className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
-                    pref.enabled ? 'bg-[#05166E]' : 'bg-slate-300'
-                  }`}
+                  className="flex min-h-[44px] min-w-[52px] items-center justify-end"
                 >
                   <span
-                    className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-xs transition-all ${
-                      pref.enabled ? 'left-[22px]' : 'left-0.5'
+                    className={`relative block h-6 w-11 shrink-0 rounded-full transition-colors ${
+                      pref.enabled ? 'bg-[#05166E]' : 'bg-slate-300'
                     }`}
-                  />
+                  >
+                    <span
+                      className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-xs transition-all ${
+                        pref.enabled ? 'left-[22px]' : 'left-0.5'
+                      }`}
+                    />
+                  </span>
                 </button>
               </div>
+
+              {pref.enabled && notifPerm === 'denied' && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11.5px] font-medium text-amber-900">
+                  Notifications are turned off in Android Settings. Enable them under App Info → Notifications to receive study reminders.
+                </div>
+              )}
+
+              {pref.enabled && (
+                <div className="space-y-3 border-t border-slate-100 pt-3">
+                  {/* Preferred Reminder Time */}
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor="pref-reminder-hour" className="text-xs font-semibold text-slate-700">
+                      Reminder Time
+                    </label>
+                    <select
+                      id="pref-reminder-hour"
+                      value={rHour}
+                      onChange={(e) => {
+                        const hr = Number(e.target.value);
+                        onUpdateNotificationPref({
+                          ...pref,
+                          reminderHour: hr,
+                          slot: hr < 12 ? 'morning' : 'evening',
+                        });
+                      }}
+                      className="min-h-[40px] rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-bold text-slate-900"
+                    >
+                      <option value={7}>7:00 AM</option>
+                      <option value={8}>8:00 AM</option>
+                      <option value={10}>10:00 AM</option>
+                      <option value={17}>5:00 PM</option>
+                      <option value={18}>6:00 PM</option>
+                      <option value={19}>7:00 PM</option>
+                      <option value={20}>8:00 PM</option>
+                    </select>
+                  </div>
+
+                  {/* Quiet Hours */}
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor="pref-quiet-hours" className="text-xs font-semibold text-slate-700">
+                      Quiet Hours
+                    </label>
+                    <select
+                      id="pref-quiet-hours"
+                      value={`${qStart}-${qEnd}`}
+                      onChange={(e) => {
+                        const [s, en] = e.target.value.split('-').map(Number);
+                        onUpdateNotificationPref({ ...pref, quietStartHour: s, quietEndHour: en });
+                      }}
+                      className="min-h-[40px] rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-bold text-slate-900"
+                    >
+                      <option value="21-7">9:00 PM – 7:00 AM</option>
+                      <option value="22-7">10:00 PM – 7:00 AM</option>
+                      <option value="20-8">8:00 PM – 8:00 AM</option>
+                      <option value="22-8">10:00 PM – 8:00 AM</option>
+                    </select>
+                  </div>
+
+                  {/* Reminder Categories */}
+                  <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                    {(
+                      [
+                        { key: 'dailyGoal', label: 'Daily Goal' },
+                        { key: 'weakTopics', label: 'Weak Topics' },
+                        { key: 'streakMilestones', label: 'Milestones' },
+                        { key: 'weeklySummary', label: 'Weekly Summary' },
+                      ] as const
+                    ).map(({ key, label }) => {
+                      const on = Boolean(cats[key]);
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() =>
+                            onUpdateNotificationPref({
+                              ...pref,
+                              categories: { ...cats, [key]: !on },
+                            })
+                          }
+                          className={`tap-press min-h-[40px] rounded-xl border px-2 text-[11px] font-bold ${
+                            on
+                              ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                              : 'border-slate-200 bg-slate-50 text-slate-500'
+                          }`}
+                        >
+                          {on ? '✓ ' : ''}{label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           );
         })()}

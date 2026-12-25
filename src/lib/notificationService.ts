@@ -1,32 +1,53 @@
 /**
- * Duolingo-Style Twice-Daily Local Notification Engine for COA Exam DoTE Prep.
+ * Intelligent, Respectful, Play-Store-Compliant Local Notification Engine
+ * for COA Exam DoTE Prep.
  *
- * Strict Play-Store-friendly behavior:
- * - Automatically schedules 2 reminders per calendar day for the next 7 days (14 slots):
- *   1 Morning (8:00 AM) + 1 Evening (7:00 PM). Zero manual time chooser.
- * - Fixed ID range (91001..91014): cancels 91000..91099 before rescheduling so duplicates NEVER fire.
- * - High-importance Android channel (`coa_daily_coach`, importance: 4) for crisp heads-up banners.
- * - Smart "Already Studied Today" adaptation: switches tonight's 7 PM nudge to a celebratory bonus message.
- * - Respects PLAY_STORE_READER_MODE (0 payment nudges when true; max 2 gentle nudges/week when false & unpaid).
- * - Deep tap routing via `extra: { targetTab, subtopicId? }`.
+ * Key guarantees:
+ * - Default MAX 1 supportive study reminder per day (optional 2/day if user chooses).
+ * - Zero guilt, zero shame, zero fake urgency, zero spammy countdowns.
+ * - Quiet hours enforced (default 21:00–07:00 local time, user-customizable).
+ * - Skips today's reminder automatically once the student's daily goal is met.
+ * - Category preferences respected: dailyGoal, weakTopics, streakMilestones, weeklySummary.
+ * - Pause-until date supported; logout cancels all pending reminders immediately.
+ * - Fixed ID range 91001..91020 (cleans 91000..91099 before rescheduling → zero duplicates).
+ * - Uses inexact scheduling (`isExactNotification: false`) → zero exact-alarm permission
+ *   and zero Android 16 "Alarms & reminders" Settings redirect.
+ * - Zero payment/course-promo notifications when PLAY_STORE_READER_MODE = true.
  */
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
-import type { AppTab, NotificationPreference, StoredProgress, UnlockedModules } from '../types/coa';
+import type {
+  AppTab,
+  NotificationCategories,
+  NotificationPreference,
+  StoredProgress,
+  UnlockedModules,
+} from '../types/coa';
 import { THEORY_NOTES } from '../data/theoryNotes';
-import { getUnitInsights } from './storage';
+import { getUnitInsights, localDateKey } from './storage';
+import { computeDailyGoalStatus } from './engagementEngine';
 import { PLAY_STORE_READER_MODE } from './phonepeService';
 import { getSubtopicShortTitle } from './theoryVisuals';
 
 export const COA_NOTIFICATION_CHANNEL_ID = 'coa_daily_coach';
+export const COA_MILESTONE_CHANNEL_ID = 'coa_milestones';
 const DAILY_NOTIFICATION_IDS = Array.from({ length: 14 }, (_, i) => 91001 + i);
+const WEEKLY_SUMMARY_ID = 91020;
 const PERM_REQUESTED_KEY = 'coa_notif_perm_prompted_v1';
 
 export interface NotificationTemplate {
   title: string;
   body: string;
   targetTab: AppTab;
+  category: keyof NotificationCategories;
   subtopicId?: string;
+}
+
+export interface PlannedNotification {
+  id: number;
+  at: Date;
+  template: NotificationTemplate;
+  channelId: string;
 }
 
 export function hasAnyPurchasedCourse(mods?: UnlockedModules): boolean {
@@ -36,171 +57,306 @@ export function hasAnyPurchasedCourse(mods?: UnlockedModules): boolean {
   );
 }
 
+export function isHourInQuietHours(
+  hour: number,
+  quietStartHour: number,
+  quietEndHour: number,
+): boolean {
+  const h = ((Math.floor(hour) % 24) + 24) % 24;
+  const start = ((Math.floor(quietStartHour) % 24) + 24) % 24;
+  const end = ((Math.floor(quietEndHour) % 24) + 24) % 24;
+  if (start === end) return false;
+  if (start < end) return h >= start && h < end;
+  // Overnight quiet window (e.g., 21 -> 07)
+  return h >= start || h < end;
+}
+
+export function clampHourOutsideQuietHours(
+  desiredHour: number,
+  quietStartHour: number,
+  quietEndHour: number,
+): number {
+  const h = ((Math.floor(desiredHour) % 24) + 24) % 24;
+  if (!isHourInQuietHours(h, quietStartHour, quietEndHour)) return h;
+  const candidate = ((Math.floor(quietEndHour) % 24) + 24) % 24;
+  return isHourInQuietHours(candidate, quietStartHour, quietEndHour) ? 10 : candidate;
+}
+
+export function isPaused(pref: NotificationPreference, now: Date = new Date()): boolean {
+  if (!pref.enabled) return true;
+  if (!pref.pausedUntil) return false;
+  return localDateKey(now) <= pref.pausedUntil;
+}
+
 function getFirstName(progress: StoredProgress): string {
   const raw = progress.profile?.name?.trim() || '';
-  if (!raw) return 'Champ';
+  if (!raw) return 'Student';
   const first = raw.split(/\s+/)[0];
-  return first.length >= 2 ? first.slice(0, 20) : 'Champ';
+  return first.length >= 2 ? first.slice(0, 20) : 'Student';
 }
 
-function todayKey(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-function getPersonalContext(progress: StoredProgress) {
+function getPersonalContext(progress: StoredProgress, now: Date = new Date()) {
   const firstName = getFirstName(progress);
   const streak = progress.streak?.current || 0;
   const revisedSet = new Set(progress.completedTheorySubtopics || []);
   const revised = THEORY_NOTES.filter((n) => revisedSet.has(n.id)).length;
-  const nextNote = THEORY_NOTES.find((n) => !revisedSet.has(n.id) || !progress.bestScores[n.id]) ?? THEORY_NOTES[0];
+  const nextNote =
+    THEORY_NOTES.find((n) => !revisedSet.has(n.id) || !progress.bestScores[n.id]) ??
+    THEORY_NOTES[0];
   const nextTopic = getSubtopicShortTitle(nextNote.id, nextNote.title);
   const mistakeCount = Object.keys(progress.mistakes || {}).length;
   const insights = getUnitInsights(progress);
   const weakUnit = insights.weakest?.unit || `Unit ${nextNote.unit}`;
-  const studiedToday = progress.streak?.lastStudyDate === todayKey();
-  return { firstName, streak, revised, nextNote, nextTopic, mistakeCount, weakUnit, studiedToday };
+  const dailyGoal = computeDailyGoalStatus(progress, now);
+  return {
+    firstName,
+    streak,
+    revised,
+    nextNote,
+    nextTopic,
+    mistakeCount,
+    weakUnit,
+    dailyGoal,
+  };
 }
 
-export function buildMorningMessages(progress: StoredProgress): NotificationTemplate[] {
-  const { firstName, revised, nextNote, nextTopic, mistakeCount } = getPersonalContext(progress);
-  return [
-    {
-      title: `Morning ${firstName}! ☕`,
-      body: `3 mins on ${nextTopic} = easy DoTE marks locked in before college starts.`,
-      targetTab: 'theory',
-      subtopicId: nextNote.id,
-    },
-    {
-      title: `Quick Check, ${firstName}! 🧠`,
-      body: `Can you beat your last score today? One fast quiz warms up your brain.`,
-      targetTab: 'quizzes',
-    },
-    {
-      title: `${revised}/31 Topics Done 🚀`,
-      body: `Knock out ${nextTopic} in 3 mins and stay ahead of the COA syllabus.`,
-      targetTab: 'theory',
-      subtopicId: nextNote.id,
-    },
-    {
-      title: mistakeCount > 0 ? `${mistakeCount} Cards Ready 👀` : `Fresh Morning Drill 🎯`,
-      body:
-        mistakeCount > 0
-          ? `${mistakeCount} missed questions in your Revision Bank are waiting — crush them in 3 mins!`
-          : `Top DoTE scorers start with 1 quick quiz every morning. Let's go, ${firstName}!`,
-      targetTab: mistakeCount > 0 ? 'performance' : 'quizzes',
-    },
-    {
-      title: `Beat the Paper I Traps ⚡`,
-      body: `40% of marks are Two-Statement MCQs! Read ${nextTopic} with visual diagrams now.`,
-      targetTab: 'theory',
-      subtopicId: nextNote.id,
-    },
-    {
-      title: `Hey ${firstName}, 10-Min Win! 🏆`,
-      body: `Small daily wins beat last-minute cramming. Ready for a quick warm-up quiz?`,
-      targetTab: 'quizzes',
-    },
-    {
-      title: `Exam-Day Confidence 💪`,
-      body: `Revised ${revised}/31 so far! Tap to read your next bite-sized visual note.`,
-      targetTab: 'theory',
-      subtopicId: nextNote.id,
-    },
-  ];
-}
-
-export function buildEveningMessages(
+/**
+ * Pure, testable pool of supportive, non-guilt coaching messages.
+ * Zero shame language, zero fake urgency, zero spammy promo pressure.
+ */
+export function buildSupportiveMessages(
   progress: StoredProgress,
-  includeGentleValueNudge: boolean,
+  categories: NotificationCategories,
+  now: Date = new Date(),
 ): NotificationTemplate[] {
-  const { firstName, streak, revised, nextNote, nextTopic, mistakeCount, weakUnit } =
-    getPersonalContext(progress);
+  const ctx = getPersonalContext(progress, now);
+  const pool: NotificationTemplate[] = [];
 
-  const list: NotificationTemplate[] = [
-    {
-      title: streak > 0 ? `${streak}-Day Streak in Danger! 🔥` : `Start Your Streak Tonight 🔥`,
-      body:
-        streak > 0
-          ? `${firstName}, your ${streak}-day streak is in danger! 2 mins keeps it alive tonight.`
-          : `${firstName}, just 2 mins on ${nextTopic} starts your winning COA streak!`,
-      targetTab: 'theory',
-      subtopicId: nextNote.id,
-    },
-    {
-      title: mistakeCount > 0 ? `Revision Bank Waiting 👀` : `Evening Quiz Challenge ⚡`,
-      body:
-        mistakeCount > 0
-          ? `${mistakeCount} missed questions in your Revision Bank are waiting — crush them in 3 mins!`
-          : `Quick challenge: sharpen ${weakUnit} before dinner and push past 40/50!`,
-      targetTab: mistakeCount > 0 ? 'performance' : 'quizzes',
-    },
-    {
-      title: `Don't Let Today Slip 🥺`,
-      body: `Top DoTE scorers revise 1 topic before dinner, ${firstName}. ${nextTopic} takes ~3 mins!`,
-      targetTab: 'theory',
-      subtopicId: nextNote.id,
-    },
-    {
-      title: `Two-Statement Check 🎯`,
-      body: `Those Two-Statement MCQs won't solve themselves! Try 1 fast quiz tonight.`,
-      targetTab: 'quizzes',
-    },
-    {
-      title: `${revised}/31 Revised — Keep Going!`,
-      body: `10 mins tonight = stress-free Distinction on exam day. Open your next note!`,
-      targetTab: 'theory',
-      subtopicId: nextNote.id,
-    },
-    {
-      title: `Quick 50-Mark Check? 📝`,
-      body: `Hey ${firstName}, test your speed on ${weakUnit} tonight and track your improvement.`,
-      targetTab: 'quizzes',
-    },
-    {
-      title: `Night Owl Revision 🦉`,
-      body: `One last quick win before sleep locks facts into memory. Tap to open ${nextTopic}!`,
-      targetTab: 'theory',
-      subtopicId: nextNote.id,
-    },
-  ];
-
-  // At most 2 gentle value nudges per week (only when PLAY_STORE_READER_MODE = false & unpaid)
-  if (includeGentleValueNudge) {
-    list[2] = {
-      title: `Unlock All 31 Visual Notes 🍗`,
-      body: `Hey ${firstName}, less than 1 Chicken Biryani (₹149) unlocks your entire COA Exam + Practical Book!`,
-      targetTab: 'courses',
-    };
-    list[5] = {
-      title: `Ready Beyond Unit 1? 🌯`,
-      body: `Theory Notes + FREE Theory PDF + 2,000+ Quizzes for just ₹99 — instant PhonePe unlock.`,
-      targetTab: 'courses',
-    };
+  if (categories.dailyGoal) {
+    pool.push(
+      {
+        title: `Your next COA milestone is ready`,
+        body: `Hi ${ctx.firstName}, five minutes on ${ctx.nextTopic} keeps your momentum steady.`,
+        targetTab: 'theory',
+        subtopicId: ctx.nextNote.id,
+        category: 'dailyGoal',
+      },
+      {
+        title: `Daily learning goal within reach`,
+        body: `One quick practice quiz today builds lasting confidence for Paper I.`,
+        targetTab: 'quizzes',
+        category: 'dailyGoal',
+      },
+      {
+        title: `${ctx.revised} of 31 topics revised`,
+        body: `Ready for your next visual note? Continue with ${ctx.nextTopic}.`,
+        targetTab: 'theory',
+        subtopicId: ctx.nextNote.id,
+        category: 'dailyGoal',
+      },
+    );
   }
 
-  return list;
+  if (categories.weakTopics) {
+    pool.push(
+      ctx.mistakeCount > 0
+        ? {
+            title: `Quick revision suggestion`,
+            body: `Review ${Math.min(5, ctx.mistakeCount)} flashcards in your Revision Bank to lock in accuracy.`,
+            targetTab: 'performance',
+            category: 'weakTopics',
+          }
+        : {
+            title: `Strengthen ${ctx.weakUnit} calmly`,
+            body: `One topic at a time. A short quiz in ${ctx.weakUnit} sharpens exam recall.`,
+            targetTab: 'quizzes',
+            category: 'weakTopics',
+          },
+      {
+        title: `Five minutes of focused review`,
+        body: `Continue where you left off and turn tricky concepts into easy marks.`,
+        targetTab: 'theory',
+        subtopicId: ctx.nextNote.id,
+        category: 'weakTopics',
+      },
+    );
+  }
+
+  if (categories.streakMilestones) {
+    pool.push({
+      title: ctx.streak > 0 ? `Keep building your ${ctx.streak}-day habit` : `Start a calm study habit`,
+      body: `Steady daily progress beats last-minute cramming. Ready for a short session?`,
+      targetTab: 'theory',
+      subtopicId: ctx.nextNote.id,
+      category: 'streakMilestones',
+    });
+  }
+
+  // Fallback safe message if every optional category was toggled off
+  if (pool.length === 0) {
+    pool.push({
+      title: `Ready when you are`,
+      body: `Your COA study notes and quizzes are saved and ready whenever you want to practice.`,
+      targetTab: 'home',
+      category: 'dailyGoal',
+    });
+  }
+
+  return pool;
 }
 
-// Backwards-compatible exports for any tests/imports
+/**
+ * Pure planner (unit-testable without Capacitor native layer!).
+ * Enforces maxPerDay (default 1), quiet hours, dailyGoal.met skipping, and weekly summary.
+ */
+export function planUpcomingNotifications(
+  progress: StoredProgress,
+  now: Date = new Date(),
+): PlannedNotification[] {
+  const pref: NotificationPreference = progress.notificationPref;
+  if (isPaused(pref, now)) return [];
+
+  const categories: NotificationCategories = pref.categories ?? {
+    dailyGoal: true,
+    weakTopics: true,
+    streakMilestones: true,
+    weeklySummary: true,
+  };
+  const quietStart = pref.quietStartHour ?? 21;
+  const quietEnd = pref.quietEndHour ?? 7;
+  const maxPerDay: 1 | 2 = pref.maxPerDay === 2 ? 2 : 1;
+  const primaryHour = clampHourOutsideQuietHours(pref.reminderHour ?? 19, quietStart, quietEnd);
+  const primaryMinute = Math.max(0, Math.min(59, Math.floor(pref.reminderMinute ?? 0)));
+  const morningHour = clampHourOutsideQuietHours(8, quietStart, quietEnd);
+
+  const ctx = getPersonalContext(progress, now);
+  const todayStr = localDateKey(now);
+  const minTime = now.getTime() + 120_000;
+  const pool = buildSupportiveMessages(progress, categories, now);
+  const planned: PlannedNotification[] = [];
+
+  let idCursor = 0;
+  for (let dayOffset = 0; dayOffset < 7 && idCursor < DAILY_NOTIFICATION_IDS.length; dayOffset += 1) {
+    const candidateDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset);
+    const dayStr = localDateKey(candidateDay);
+
+    // Stop reminding today if today's daily goal is already completed!
+    if (dayStr === todayStr && ctx.dailyGoal.met) {
+      continue;
+    }
+
+    const hoursForDay =
+      maxPerDay === 2 && morningHour !== primaryHour ? [morningHour, primaryHour] : [primaryHour];
+
+    for (const hr of hoursForDay) {
+      if (idCursor >= DAILY_NOTIFICATION_IDS.length) break;
+      const safeHr = clampHourOutsideQuietHours(hr, quietStart, quietEnd);
+      if (isHourInQuietHours(safeHr, quietStart, quietEnd)) continue;
+
+      const at = new Date(
+        candidateDay.getFullYear(),
+        candidateDay.getMonth(),
+        candidateDay.getDate(),
+        safeHr,
+        safeHr === primaryHour ? primaryMinute : 0,
+        0,
+        0,
+      );
+      if (at.getTime() <= minTime) continue;
+
+      // Never spam more than 1 notification per day unless explicitly set to 2
+      const template = pool[(dayOffset + (hr === morningHour ? 1 : 0)) % pool.length];
+      planned.push({
+        id: DAILY_NOTIFICATION_IDS[idCursor],
+        at,
+        template,
+        channelId: COA_NOTIFICATION_CHANNEL_ID,
+      });
+      idCursor += 1;
+    }
+  }
+
+  // Optional Weekly Performance Summary (next Sunday at 10:00 AM, outside quiet hours)
+  if (categories.weeklySummary && !isHourInQuietHours(10, quietStart, quietEnd)) {
+    const daysUntilSunday = (7 - now.getDay()) % 7 || 7;
+    const summaryAt = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + daysUntilSunday,
+      10,
+      0,
+      0,
+      0,
+    );
+    if (summaryAt.getTime() > minTime) {
+      planned.push({
+        id: WEEKLY_SUMMARY_ID,
+        at: summaryAt,
+        channelId: COA_MILESTONE_CHANNEL_ID,
+        template: {
+          title: `Your weekly COA summary`,
+          body: `${ctx.revised}/31 topics revised and ${Object.keys(progress.bestScores).length} quizzes completed. Check your progress chart!`,
+          targetTab: 'performance',
+          category: 'weeklySummary',
+        },
+      });
+    }
+  }
+
+  return planned;
+}
+
+// Backwards-compatible exports (zero shame language, respects PLAY_STORE_READER_MODE)
+export const buildMorningMessages = (progress: StoredProgress) =>
+  buildSupportiveMessages(progress, {
+    dailyGoal: true,
+    weakTopics: true,
+    streakMilestones: false,
+    weeklySummary: false,
+  });
+export const buildEveningMessages = (
+  progress: StoredProgress,
+  _includeGentleValueNudge = false,
+) =>
+  buildSupportiveMessages(progress, {
+    dailyGoal: true,
+    weakTopics: true,
+    streakMilestones: true,
+    weeklySummary: false,
+  });
 export const buildBuyCourseMessages = (progress: StoredProgress) =>
-  buildEveningMessages(progress, true);
+  PLAY_STORE_READER_MODE
+    ? buildSupportiveMessages(progress, {
+        dailyGoal: true,
+        weakTopics: true,
+        streakMilestones: true,
+        weeklySummary: false,
+      })
+    : buildEveningMessages(progress, false);
 export const buildDailyStudyMessages = (progress: StoredProgress) =>
   buildEveningMessages(progress, false);
 
-async function ensureChannel(): Promise<void> {
+async function ensureChannels(): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   try {
     await LocalNotifications.createChannel({
       id: COA_NOTIFICATION_CHANNEL_ID,
-      name: 'Daily Study Coach',
-      description: 'Playful Duolingo-style twice-daily reminders for TN DoTE COA prep.',
+      name: 'Study Reminders',
+      description: 'Supportive daily study goals and weak-topic revision reminders.',
       importance: 4,
       sound: 'default',
-      visibility: 1,
+      visibility: 0, // Privacy-safe lock-screen content (PRIVATE)
       lights: true,
       lightColor: '#05166E',
       vibration: true,
+    });
+    await LocalNotifications.createChannel({
+      id: COA_MILESTONE_CHANNEL_ID,
+      name: 'Progress & Weekly Summaries',
+      description: 'Weekly learning summaries and achievement milestones.',
+      importance: 3,
+      sound: 'default',
+      visibility: 0,
     });
   } catch {
     // Channel API is Android-only
@@ -210,7 +366,7 @@ async function ensureChannel(): Promise<void> {
 export async function cancelAllDailyStudyNotifications(): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   try {
-    const cancelIds = new Set<number>(DAILY_NOTIFICATION_IDS);
+    const cancelIds = new Set<number>([...DAILY_NOTIFICATION_IDS, WEEKLY_SUMMARY_ID]);
     const pending = await LocalNotifications.getPending().catch(() => ({ notifications: [] }));
     for (const n of pending.notifications) {
       if (typeof n.id === 'number' && n.id >= 91000 && n.id <= 91099) {
@@ -225,7 +381,9 @@ export async function cancelAllDailyStudyNotifications(): Promise<void> {
   }
 }
 
-export async function getNotificationPermissionState(): Promise<'granted' | 'denied' | 'prompt' | 'unsupported'> {
+export async function getNotificationPermissionState(): Promise<
+  'granted' | 'denied' | 'prompt' | 'unsupported'
+> {
   if (!Capacitor.isNativePlatform()) return 'unsupported';
   try {
     const status = await LocalNotifications.checkPermissions();
@@ -239,21 +397,32 @@ export async function getNotificationPermissionState(): Promise<'granted' | 'den
   }
 }
 
-export async function requestNotificationPermissionIfNeeded(forcePrompt = false): Promise<boolean> {
+export function hasPromptedNotificationPermission(): boolean {
+  try {
+    return localStorage.getItem(PERM_REQUESTED_KEY) === '1';
+  } catch {
+    return true;
+  }
+}
+
+export function markNotificationPermissionPrompted(): void {
+  try {
+    localStorage.setItem(PERM_REQUESTED_KEY, '1');
+  } catch {
+    // Ignore storage error
+  }
+}
+
+export async function requestNotificationPermissionIfNeeded(
+  forcePrompt = false,
+): Promise<boolean> {
   if (!Capacitor.isNativePlatform()) return false;
   try {
     const current = await LocalNotifications.checkPermissions();
     if (current.display === 'granted') return true;
     if (current.display === 'denied' && !forcePrompt) return false;
-
-    if (!forcePrompt) {
-      try {
-        if (localStorage.getItem(PERM_REQUESTED_KEY) === '1') return false;
-        localStorage.setItem(PERM_REQUESTED_KEY, '1');
-      } catch {
-        // Ignore storage error
-      }
-    }
+    if (!forcePrompt && hasPromptedNotificationPermission()) return false;
+    markNotificationPermissionPrompted();
     const res = await LocalNotifications.requestPermissions();
     return res.display === 'granted';
   } catch {
@@ -262,28 +431,22 @@ export async function requestNotificationPermissionIfNeeded(forcePrompt = false)
 }
 
 /**
- * Schedules EXACTLY 2 notifications per calendar day (8:00 AM & 7:00 PM) for the next 7 days (14 slots).
- * Adapts tonight's 7 PM slot into a celebratory message if the student already studied today.
+ * Cancels stale IDs and schedules only relevant, quiet-hours-compliant reminders.
+ * Never requests system permission unless caller explicitly opts in after explaining value.
  */
 export async function syncDailyStudyNotification(
   progress: StoredProgress,
   opts?: { requestPermission?: boolean; forcePrompt?: boolean },
-): Promise<{ scheduled: boolean; mode: 'buy_course' | 'study_reminder' | 'off'; count: number }> {
-  const pref: NotificationPreference = progress.notificationPref ?? {
-    enabled: true,
-    slot: 'evening',
-  };
-  const isPaid = hasAnyPurchasedCourse(progress.unlockedModules);
-  const includeGentleValueNudge = !PLAY_STORE_READER_MODE && !isPaid;
-  const mode: 'buy_course' | 'study_reminder' = includeGentleValueNudge ? 'buy_course' : 'study_reminder';
-
+): Promise<{ scheduled: boolean; mode: 'study_reminder' | 'off'; count: number }> {
+  const pref = progress.notificationPref;
   if (!Capacitor.isNativePlatform()) {
-    return { scheduled: false, mode: pref.enabled ? mode : 'off', count: 0 };
+    return { scheduled: false, mode: isPaused(pref) ? 'off' : 'study_reminder', count: 0 };
   }
 
+  // Always cancel prior slots first for strict deduplication / idempotency
   await cancelAllDailyStudyNotifications();
 
-  if (!pref.enabled) {
+  if (isPaused(pref)) {
     return { scheduled: false, mode: 'off', count: 0 };
   }
 
@@ -292,77 +455,41 @@ export async function syncDailyStudyNotification(
     : (await getNotificationPermissionState()) === 'granted';
 
   if (!granted) {
-    return { scheduled: false, mode, count: 0 };
+    return { scheduled: false, mode: 'study_reminder', count: 0 };
   }
 
-  await ensureChannel();
+  await ensureChannels();
 
-  const ctx = getPersonalContext(progress);
-  const morningPool = buildMorningMessages(progress);
-  const eveningPool = buildEveningMessages(progress, includeGentleValueNudge);
-
-  const now = new Date();
-  const todayStr = todayKey();
-  const minTime = now.getTime() + 120_000;
-  const slots: Array<{ at: Date; kind: 'morning' | 'evening'; dayIdx: number }> = [];
-
-  for (let day = 0; slots.length < DAILY_NOTIFICATION_IDS.length && day < 10; day++) {
-    const morning = new Date(now);
-    morning.setDate(now.getDate() + day);
-    morning.setHours(8, 0, 0, 0);
-    if (morning.getTime() > minTime && slots.length < DAILY_NOTIFICATION_IDS.length) {
-      slots.push({ at: morning, kind: 'morning', dayIdx: day });
-    }
-
-    const evening = new Date(now);
-    evening.setDate(now.getDate() + day);
-    evening.setHours(19, 0, 0, 0);
-    if (evening.getTime() > minTime && slots.length < DAILY_NOTIFICATION_IDS.length) {
-      slots.push({ at: evening, kind: 'evening', dayIdx: day });
-    }
+  const planned = planUpcomingNotifications(progress, new Date());
+  if (planned.length === 0) {
+    return { scheduled: true, mode: 'study_reminder', count: 0 };
   }
 
-  const notifications = slots.map((slot, idx) => {
-    const id = DAILY_NOTIFICATION_IDS[idx];
-    const slotDayStr = `${slot.at.getFullYear()}-${String(slot.at.getMonth() + 1).padStart(2, '0')}-${String(slot.at.getDate()).padStart(2, '0')}`;
-    let tpl: NotificationTemplate;
-    if (slot.kind === 'evening' && slotDayStr === todayStr && ctx.studiedToday) {
-      tpl = {
-        title: `Awesome Work Today, ${ctx.firstName}! 🎉`,
-        body: `You already kept your ${ctx.streak || 1}-day streak alive! Optional 2-min bonus revision tonight?`,
-        targetTab: ctx.mistakeCount > 0 ? 'performance' : 'home',
-      };
-    } else if (slot.kind === 'morning') {
-      tpl = morningPool[slot.dayIdx % morningPool.length];
-    } else {
-      tpl = eveningPool[slot.dayIdx % eveningPool.length];
-    }
-
-    return {
-      id,
-      title: tpl.title,
-      body: tpl.body,
-      channelId: COA_NOTIFICATION_CHANNEL_ID,
-      smallIcon: 'ic_stat_coa',
-      iconColor: '#05166E',
-      isExactNotification: false,
-      schedule: {
-        at: slot.at,
-        allowWhileIdle: true,
-      },
-      extra: {
-        targetTab: tpl.targetTab,
-        ...(tpl.subtopicId ? { subtopicId: tpl.subtopicId } : {}),
-        category: mode,
-      },
-    };
-  });
+  const notifications = planned.map((item) => ({
+    id: item.id,
+    title: item.template.title,
+    body: item.template.body,
+    channelId: item.channelId,
+    smallIcon: 'ic_stat_coa',
+    iconColor: '#05166E',
+    // Always inexact so Android 12-16 never forces "Alarms & reminders" Settings redirect
+    isExactNotification: false,
+    schedule: {
+      at: item.at,
+      allowWhileIdle: true,
+    },
+    extra: {
+      targetTab: item.template.targetTab,
+      ...(item.template.subtopicId ? { subtopicId: item.template.subtopicId } : {}),
+      category: item.template.category,
+    },
+  }));
 
   try {
     await LocalNotifications.schedule({ notifications });
-    return { scheduled: true, mode, count: notifications.length };
+    return { scheduled: true, mode: 'study_reminder', count: notifications.length };
   } catch {
-    return { scheduled: false, mode, count: 0 };
+    return { scheduled: false, mode: 'study_reminder', count: 0 };
   }
 }
 
@@ -380,17 +507,14 @@ export function registerNotificationTapListener(
         const extra = (event.notification?.extra ?? {}) as {
           targetTab?: string;
           subtopicId?: string;
-          category?: string;
         };
-        if (extra.targetTab === 'courses') {
-          onNavigate('courses');
-        } else if (extra.targetTab === 'quizzes') {
+        if (extra.targetTab === 'quizzes') {
           onNavigate('quizzes');
         } else if (extra.targetTab === 'performance' || extra.targetTab === 'stats') {
           onNavigate('performance');
         } else if (extra.targetTab === 'theory') {
           onNavigate('theory', extra.subtopicId);
-        } else if (extra.category === 'buy_course') {
+        } else if (extra.targetTab === 'courses' && !PLAY_STORE_READER_MODE) {
           onNavigate('courses');
         } else {
           onNavigate('home');

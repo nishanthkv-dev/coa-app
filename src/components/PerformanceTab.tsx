@@ -21,6 +21,7 @@ import {
   type StoredProgress,
 } from '../types/coa';
 import { formatStudyTime, getUnitInsights } from '../lib/storage';
+import { computeWeeklySummary, evaluateAchievements, getXpLevel } from '../lib/engagementEngine';
 import { resolveQuestionsMap } from '../lib/bankLoader';
 import { THEORY_NOTES } from '../data/theoryNotes';
 
@@ -59,6 +60,14 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
     totalMaxAttempted > 0 ? Math.round((totalBestMarks / totalMaxAttempted) * 100) : 0;
 
   const insights = getUnitInsights(progress);
+  const weekly = useMemo(() => computeWeeklySummary(progress), [progress]);
+  const achievements = useMemo(
+    () => evaluateAchievements(manifest, progress),
+    [manifest, progress],
+  );
+  const xpInfo = getXpLevel(progress.xp || 0);
+  const maxDayTasks = Math.max(1, ...weekly.days.map((d) => d.tasks));
+  const unlockedBadgeCount = achievements.filter((a) => a.unlocked).length;
   const mistakeList = useMemo(
     () => Object.values(progress.mistakes).sort((a, b) => b.wrongCount - a.wrongCount),
     [progress.mistakes],
@@ -204,11 +213,95 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
           <button
             type="button"
             onClick={onOpenTheoryTab}
-            className="mt-3 flex w-full items-center justify-center gap-1 rounded-xl bg-indigo-50 py-2 text-xs font-extrabold text-[#05166E] active:bg-indigo-100"
+            className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-1 rounded-xl bg-indigo-50 py-2 text-xs font-extrabold text-[#05166E] active:bg-indigo-100"
           >
             Continue Theory Notes <ChevronRight className="h-3.5 w-3.5" />
           </button>
         )}
+      </div>
+
+      {/* Weekly Learning Summary (Last 7 Days — Real Activity Only) */}
+      <div className="card-bento p-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            Weekly Summary (7 Days)
+          </h2>
+          <span className="tabular-nums rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-extrabold text-[#05166E]">
+            L{xpInfo.level} · {progress.xp || 0} XP
+          </span>
+        </div>
+        <div className="mt-3 grid grid-cols-7 gap-1.5 text-center">
+          {weekly.days.map((d) => {
+            const barH = d.tasks > 0 ? Math.max(20, Math.round((d.tasks / maxDayTasks) * 56)) : 6;
+            return (
+              <div key={d.dateKey} className="flex flex-col items-center gap-1">
+                <div className="flex h-16 w-full items-end justify-center rounded-lg bg-slate-50 p-1">
+                  <div
+                    className={`w-full rounded-md transition-all ${
+                      d.tasks === 0
+                        ? 'bg-slate-200'
+                        : d.isToday
+                          ? 'bg-amber-400'
+                          : 'bg-[#05166E]'
+                    }`}
+                    style={{ height: `${barH}px` }}
+                    title={`${d.label}: ${d.tasks} completed`}
+                  />
+                </div>
+                <span
+                  className={`text-[10.5px] font-bold ${
+                    d.isToday ? 'text-[#05166E]' : 'text-slate-500'
+                  }`}
+                >
+                  {d.label}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="mt-3 flex flex-wrap justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11.5px] font-semibold text-slate-600">
+          <span className="tabular-nums">{weekly.activeDays}/7 active days</span>
+          <span className="tabular-nums">{weekly.totalLessons} lessons · {weekly.totalQuizzes} quizzes</span>
+          <span className="tabular-nums text-emerald-700">
+            {weekly.weeklyAccuracyPct !== null ? `${weekly.weeklyAccuracyPct}% acc` : `${weekly.totalXp} XP`}
+          </span>
+        </div>
+      </div>
+
+      {/* Academic Achievement Milestones */}
+      <div className="card-bento p-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            Milestones
+          </h2>
+          <span className="tabular-nums text-xs font-extrabold text-[#05166E]">
+            {unlockedBadgeCount} / {achievements.length} Earned
+          </span>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {achievements.map((a) => (
+            <div
+              key={a.id}
+              className={`flex items-start gap-2 rounded-2xl border p-2.5 ${
+                a.unlocked
+                  ? 'border-amber-200 bg-amber-50/75'
+                  : 'border-slate-100 bg-slate-50/60 opacity-65'
+              }`}
+            >
+              <span className="text-lg leading-none" aria-hidden="true">
+                {a.unlocked ? a.icon : '🔒'}
+              </span>
+              <div className="min-w-0">
+                <div className="text-[11.5px] font-extrabold leading-tight text-slate-900">
+                  {a.title}
+                </div>
+                <div className="mt-0.5 text-[10.5px] leading-snug text-slate-600">
+                  {a.description}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Strongest & Weakest Units */}

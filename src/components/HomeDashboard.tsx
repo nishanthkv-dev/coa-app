@@ -19,7 +19,11 @@ import type { AppTab, BankManifest, PdfViewerKind, QuizEntry, StoredProgress } f
 import { UNIT_SHORT_NAMES } from '../types/coa';
 import { getUnitInsights } from '../lib/storage';
 import { PLAY_STORE_READER_MODE } from '../lib/phonepeService';
-import { THEORY_NOTES } from '../data/theoryNotes';
+import {
+  computeDailyGoalStatus,
+  computeExplainableRecommendation,
+  getXpLevel,
+} from '../lib/engagementEngine';
 
 interface HomeDashboardProps {
   manifest: BankManifest;
@@ -72,7 +76,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     : undefined;
 
   const revisedSet = new Set(progress.completedTheorySubtopics || []);
-  const revisedCount = THEORY_NOTES.filter((n) => revisedSet.has(n.id)).length;
+  const revisedCount = revisedSet.size;
+  const dailyGoal = computeDailyGoalStatus(progress);
+  const xpInfo = getXpLevel(progress.xp || 0);
+  const recommendation = computeExplainableRecommendation(manifest, progress);
   const hasAnyPaid = Boolean(
     progress.unlockedModules.complete_pass ||
       progress.unlockedModules.quiz ||
@@ -83,25 +90,25 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     progress.unlockedModules.quiz && !progress.unlockedModules.theory,
   );
 
-  // Compute Guided "Next Step" across U1-ST1 → U7-ST4 (then Unit Exams / Full Mocks)
-  const nextSubtopicNote = THEORY_NOTES.find(
-    (n) => !revisedSet.has(n.id) || !progress.bestScores[n.id],
-  );
-  const nextSubtopicQuiz = nextSubtopicNote
-    ? manifest.modules.units.find((q) => q.quiz_id === nextSubtopicNote.id)
-    : undefined;
-  const nextExamQuiz = !nextSubtopicNote
-    ? [...manifest.modules.units.filter((q) => q.quiz_type === 'unit_exam'), ...manifest.modules.model_tests].find(
-        (q) => !progress.bestScores[q.quiz_id],
-      )
-    : undefined;
-
   const greetingName = progress.profile?.name?.trim()
     ? progress.profile.name.trim().split(' ')[0]
     : 'Student';
 
   return (
     <div className="space-y-4 px-4 pb-6 pt-4">
+      {/* Course Expired Notice — reassures students 100% of learning history is preserved */}
+      {progress.isExpired && (
+        <div className="flex items-start gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-amber-950 shadow-xs">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+          <div className="min-w-0 flex-1">
+            <div className="text-xs font-extrabold">Course access expired</div>
+            <p className="mt-0.5 text-[11.5px] leading-snug text-amber-900">
+              Your quiz history, scores, streaks, and completed lessons are safely preserved.
+              {PLAY_STORE_READER_MODE ? ' Renew your account to continue.' : ' Tap Courses anytime to renew.'}
+            </p>
+          </div>
+        </div>
+      )}
       {/* Hero Readiness Card */}
       <div className="rounded-3xl bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-800 p-5 text-white shadow-lg shadow-blue-950/20">
         <div className="flex items-start justify-between gap-2">
@@ -158,88 +165,107 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <div className="text-[11.5px] font-medium text-blue-100">Marks</div>
           </div>
           <div className="rounded-2xl bg-white/12 px-1.5 py-2.5 ring-1 ring-white/10">
-            <div className="tabular-nums text-sm font-extrabold">{revisedCount}/{THEORY_NOTES.length}</div>
+            <div className="tabular-nums text-sm font-extrabold">{revisedCount}/31</div>
             <div className="text-[11.5px] font-medium text-blue-100">Revised</div>
           </div>
           <div className="rounded-2xl bg-amber-400/20 px-1.5 py-2.5 ring-1 ring-amber-300/30">
-            <div className="tabular-nums text-sm font-extrabold text-amber-200">{progress.streak.current}d</div>
-            <div className="text-[11.5px] font-medium text-amber-100">Streak</div>
+            <div className="tabular-nums text-sm font-extrabold text-amber-200">{progress.xp || 0}</div>
+            <div className="text-[11.5px] font-medium text-amber-100">XP · L{xpInfo.level}</div>
           </div>
+        </div>
+
+        {/* Daily Learning Goal Strip */}
+        <div className="mt-3.5 flex items-center justify-between gap-2 rounded-2xl bg-white/12 px-3 py-2 ring-1 ring-white/15">
+          <div className="min-w-0">
+            <div className="text-[11.5px] font-extrabold text-white">
+              {dailyGoal.met
+                ? `Daily goal complete! 🎉`
+                : `Today's Goal: ${dailyGoal.completed}/${dailyGoal.target} lesson or quiz`}
+            </div>
+            <div className="mt-1 h-1.5 w-full max-w-[200px] overflow-hidden rounded-full bg-white/20">
+              <div
+                className="h-full rounded-full bg-emerald-300 transition-all duration-300"
+                style={{ width: `${Math.max(dailyGoal.pct, dailyGoal.completed > 0 ? 12 : 0)}%` }}
+              />
+            </div>
+          </div>
+          <span className="tabular-nums shrink-0 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-extrabold text-emerald-200">
+            {dailyGoal.pct}%
+          </span>
         </div>
       </div>
 
-      {/* Guided "Your Next Step" Study Path */}
-      {(nextSubtopicNote || nextExamQuiz) && (
+      {/* Explainable Personalized Next-Step Recommendation */}
+      {recommendation && (
         <div className="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-blue-50 p-4 shadow-xs">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1 rounded-full bg-[#05166E] px-2.5 py-0.5 text-[11.5px] font-extrabold uppercase tracking-wider text-white">
               <Sparkles className="h-3 w-3 text-amber-300" /> Your Next Step
             </span>
             <span className="text-[11.5px] font-bold text-indigo-700">
-              {nextSubtopicNote ? `Unit ${nextSubtopicNote.unit} • ${nextSubtopicNote.readMinutes}m read` : '50-Mark Exam'}
+              {recommendation.badge}
             </span>
           </div>
 
-          {nextSubtopicNote ? (
-            <>
-              <div className="mt-2 text-sm font-extrabold leading-snug text-slate-900">
-                {!revisedSet.has(nextSubtopicNote.id)
-                  ? `Read ${nextSubtopicNote.id} Theory → Take Quiz`
-                  : `Take ${nextSubtopicNote.id} Quiz (Theory ✓)`}
-              </div>
-              <div className="mt-0.5 text-[13px] font-medium leading-snug text-slate-600">
-                {nextSubtopicNote.title}
-              </div>
-              <div className="mt-3 flex gap-2">
-                {!revisedSet.has(nextSubtopicNote.id) ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => onOpenTheorySubtopic(nextSubtopicNote.id)}
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#05166E] py-2.5 text-xs font-extrabold text-white shadow-xs active:opacity-90"
-                    >
-                      <BookMarked className="h-3.5 w-3.5 text-amber-300" /> Read Theory
-                    </button>
-                    {nextSubtopicQuiz && (
-                      <button
-                        type="button"
-                        onClick={() => onStartQuiz(nextSubtopicQuiz)}
-                        className="inline-flex items-center justify-center gap-1 rounded-xl border border-indigo-200 bg-white px-3.5 py-2.5 text-xs font-bold text-[#05166E] active:bg-indigo-50"
-                      >
-                        Quiz
-                      </button>
-                    )}
-                  </>
-                ) : (
-                  nextSubtopicQuiz && (
-                    <button
-                      type="button"
-                      onClick={() => onStartQuiz(nextSubtopicQuiz)}
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 text-xs font-extrabold text-white shadow-xs active:bg-emerald-700"
-                    >
-                      <Play className="h-3.5 w-3.5 fill-current" /> Attend {nextSubtopicNote.id} Quiz
-                    </button>
-                  )
+          <div className="mt-2 text-sm font-extrabold leading-snug text-slate-900">
+            {recommendation.title}
+          </div>
+          <div className="mt-0.5 text-[13px] font-medium leading-snug text-slate-600">
+            {recommendation.subtitle}
+          </div>
+          <div className="mt-1.5 text-[11.5px] font-semibold text-indigo-700">
+            Why: {recommendation.reason}
+          </div>
+
+          <div className="mt-3 flex gap-2">
+            {recommendation.kind === 'read_theory' && recommendation.subtopicId ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onOpenTheorySubtopic(recommendation.subtopicId!)}
+                  className="tap-press inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#05166E] text-xs font-extrabold text-white shadow-xs"
+                >
+                  <BookMarked className="h-3.5 w-3.5 text-amber-300" /> {recommendation.ctaLabel}
+                </button>
+                {recommendation.quizEntry && (
+                  <button
+                    type="button"
+                    onClick={() => onStartQuiz(recommendation.quizEntry!)}
+                    className="tap-press inline-flex min-h-[44px] items-center justify-center rounded-xl border border-indigo-200 bg-white px-4 text-xs font-bold text-[#05166E]"
+                  >
+                    Quiz
+                  </button>
                 )}
-              </div>
-            </>
-          ) : nextExamQuiz ? (
-            <>
-              <div className="mt-2 text-sm font-extrabold text-slate-900">
-                Next: {nextExamQuiz.title}
-              </div>
-              <div className="mt-0.5 text-xs text-slate-600">
-                All 31 subtopic notes &amp; quizzes done! Test yourself in Exam Mode.
-              </div>
+              </>
+            ) : recommendation.kind === 'weak_topic' && recommendation.unitNum ? (
+              <>
+                <button
+                  type="button"
+                  onClick={onRetryMistakes}
+                  className="tap-press inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#05166E] text-xs font-extrabold text-white shadow-xs"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-amber-300" /> Revision Drill
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onStartWeakestUnit(recommendation.unitNum!)}
+                  className="tap-press inline-flex min-h-[44px] items-center justify-center rounded-xl border border-indigo-200 bg-white px-3.5 text-xs font-bold text-[#05166E]"
+                >
+                  Unit {recommendation.unitNum}
+                </button>
+              </>
+            ) : recommendation.quizEntry ? (
               <button
                 type="button"
-                onClick={() => onStartQuiz(nextExamQuiz)}
-                className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#05166E] py-2.5 text-xs font-extrabold text-white shadow-xs active:opacity-90"
+                onClick={() => onStartQuiz(recommendation.quizEntry!)}
+                className={`tap-press inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold text-white shadow-xs ${
+                  recommendation.kind === 'resume_quiz' ? 'bg-amber-600' : 'bg-emerald-600'
+                }`}
               >
-                <Play className="h-3.5 w-3.5 fill-current" /> Start 50-Mark Exam
+                <Play className="h-3.5 w-3.5 fill-current" /> {recommendation.ctaLabel}
               </button>
-            </>
-          ) : null}
+            ) : null}
+          </div>
         </div>
       )}
 
@@ -255,7 +281,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               <BookMarked className="h-4.5 w-4.5" />
             </div>
             <span className="tabular-nums rounded-full bg-indigo-50 px-2 py-0.5 text-[11.5px] font-extrabold text-[#05166E]">
-              {revisedCount}/{THEORY_NOTES.length}
+              {revisedCount}/31
             </span>
           </div>
           <div className="mt-2.5 text-xs font-extrabold text-slate-900">Read Theory</div>

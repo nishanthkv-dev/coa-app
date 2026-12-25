@@ -388,6 +388,7 @@ export async function syncCoaProfileToCloud(
           topMistakes,
           currentStreak: extra?.streak?.current ?? 0,
           bestStreak: extra?.streak?.best ?? 0,
+          lastStudyDate: extra?.streak?.lastStudyDate ?? null,
           ...(extra?.completedTheorySubtopics
             ? { completedTheorySubtopics: extra.completedTheorySubtopics }
             : {}),
@@ -396,7 +397,7 @@ export async function syncCoaProfileToCloud(
       if (resp.ok) return true;
     }
 
-    // Fallback: direct Firestore write if backend API is unreachable
+    // Fallback: direct Firestore write if backend API is unreachable (safe learning fields only)
     const { db: firestore } = ensureFirebase();
     const ref = doc(firestore, 'coa_students', profile.uid);
     await setDoc(
@@ -414,6 +415,7 @@ export async function syncCoaProfileToCloud(
         topMistakes,
         currentStreak: extra?.streak?.current ?? 0,
         bestStreak: extra?.streak?.best ?? 0,
+        lastStudyDate: extra?.streak?.lastStudyDate ?? null,
         lastActiveAt: new Date().toISOString(),
         updatedAt: serverTimestamp(),
       },
@@ -428,7 +430,14 @@ export async function syncCoaProfileToCloud(
 export async function pullCoaCloudData(uid: string): Promise<{
   profile?: Partial<StudentProfile>;
   bestScores?: Record<string, QuizScoreRecord>;
+  unitStats?: Record<string, UnitAccuracyRecord>;
+  topMistakes?: MistakeRecord[];
+  currentStreak?: number;
+  bestStreak?: number;
+  lastStudyDate?: string | null;
   unlockedModules?: UnlockedModules;
+  accessExpiresAt?: string | null;
+  isExpired?: boolean;
   completedTheorySubtopics?: string[];
 } | null> {
   if (!uid) return null;
@@ -451,6 +460,34 @@ export async function pullCoaCloudData(uid: string): Promise<{
     return out;
   };
 
+  const mapUnitStats = (raw: unknown): Record<string, UnitAccuracyRecord> => {
+    const out: Record<string, UnitAccuracyRecord> = {};
+    if (!raw || typeof raw !== 'object') return out;
+    for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+      if (!v || typeof v !== 'object') continue;
+      const r = v as Record<string, unknown>;
+      out[k] = {
+        earned: Math.max(0, Number(r.earned) || 0),
+        total: Math.max(0, Number(r.total) || 0),
+        attempts: Math.max(0, Number(r.attempts) || 0),
+      };
+    }
+    return out;
+  };
+
+  const mapMistakes = (raw: unknown): MistakeRecord[] => {
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+      .map((item) => ({
+        questionId: String(item.questionId ?? '').trim(),
+        unit: String(item.unit ?? 'U1').trim() || 'U1',
+        wrongCount: Math.max(1, Number(item.wrongCount) || 1),
+        lastWrongAt: String(item.lastWrongAt ?? new Date().toISOString()),
+      }))
+      .filter((m) => Boolean(m.questionId));
+  };
+
   try {
     const idToken = await getCurrentFirebaseIdToken();
     if (idToken) {
@@ -464,6 +501,8 @@ export async function pullCoaCloudData(uid: string): Promise<{
           const um = (st.unlockedModules && typeof st.unlockedModules === 'object'
             ? st.unlockedModules
             : {}) as Record<string, unknown>;
+          const effExpiry = (st.accessExpiresAt ?? st.expiresAt ?? null) as string | null;
+          const isExpired = Boolean(st.isExpired);
           return {
             profile: {
               name: typeof st.fullName === 'string' ? st.fullName : '',
@@ -473,7 +512,23 @@ export async function pullCoaCloudData(uid: string): Promise<{
             bestScores: mapBackendScores(
               ((st.quizScores ?? st.bestScores) as Record<string, unknown>) ?? {},
             ),
+            unitStats: mapUnitStats(st.unitStats),
+            topMistakes: mapMistakes(st.topMistakes),
+            currentStreak: Math.max(0, Number(st.currentStreak) || 0),
+            bestStreak: Math.max(0, Number(st.bestStreak) || 0),
+            lastStudyDate: typeof st.lastStudyDate === 'string' ? st.lastStudyDate : null,
+            accessExpiresAt: effExpiry,
+            isExpired,
             unlockedModules: (() => {
+              if (isExpired) {
+                return {
+                  practical: false,
+                  theory: false,
+                  quiz: false,
+                  theory_quiz_combo: false,
+                  complete_pass: false,
+                };
+              }
               const isAll = Boolean(um.complete_pass);
               const prac = Boolean(um.practical || isAll);
               const theo = Boolean(um.theory || um.theory_quiz_combo || isAll);
@@ -512,6 +567,14 @@ export async function pullCoaCloudData(uid: string): Promise<{
       bestScores: mapBackendScores(
         ((data.quizScores ?? data.bestScores) as Record<string, unknown>) ?? {},
       ),
+      unitStats: mapUnitStats(data.unitStats),
+      topMistakes: mapMistakes(data.topMistakes),
+      currentStreak: Math.max(0, Number(data.currentStreak) || 0),
+      bestStreak: Math.max(0, Number(data.bestStreak) || 0),
+      lastStudyDate: typeof data.lastStudyDate === 'string' ? data.lastStudyDate : null,
+      completedTheorySubtopics: Array.isArray(data.completedTheorySubtopics)
+        ? (data.completedTheorySubtopics as string[])
+        : [],
     };
   } catch {
     return null;

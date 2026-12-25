@@ -288,6 +288,13 @@ export async function initiateCoaPhonePeCheckout(params: {
   name: string;
   mobile: string;
 }): Promise<CoaInitiatePaymentResponse> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return {
+      ok: false,
+      error: 'You appear to be offline. Connect to the internet and try again.',
+      code: 'OFFLINE',
+    };
+  }
   const idToken = await getCurrentFirebaseIdToken();
   if (!idToken) {
     return {

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { QuestionItem, QuizAttempt, QuizEntry } from '../types/coa';
 import { getSubtopicShortTitle } from '../lib/theoryVisuals';
+import { clearQuizDraft, readQuizDraft, saveQuizDraft } from '../lib/storage';
 import { MatchBlockCard } from './MatchBlockCard';
 
 interface QuizEngineProps {
@@ -63,20 +64,45 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
     entry.quiz_type === 'pyq' ||
     entry.quiz_type === 'model_test';
 
-  const [stepIndex, setStepIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, string>>(
-    initialReview && savedAnswers ? savedAnswers : {},
+  const initialDraft = useMemo(
+    () => (initialReview || entry.quiz_id === 'MISTAKE-DRILL' ? null : readQuizDraft(entry.quiz_id)),
+    [entry.quiz_id, initialReview],
   );
-  const [flagged, setFlagged] = useState<Record<number, boolean>>({});
+  const [stepIndex, setStepIndex] = useState(initialDraft?.stepIndex ?? 0);
+  const [answers, setAnswers] = useState<Record<string, string>>(
+    initialReview && savedAnswers ? savedAnswers : initialDraft?.answers ?? {},
+  );
+  const [flagged, setFlagged] = useState<Record<number, boolean>>(initialDraft?.flagged ?? {});
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [leaveModalOpen, setLeaveModalOpen] = useState(false);
   const [submitted, setSubmitted] = useState(initialReview);
   const [showReview, setShowReview] = useState(initialReview);
   const [reviewFilter, setReviewFilter] = useState<'all' | 'wrong'>('all');
-  const [secondsLeft, setSecondsLeft] = useState(entry.duration_minutes * 60);
+  const [secondsLeft, setSecondsLeft] = useState(
+    initialDraft && initialDraft.secondsLeft > 5 ? initialDraft.secondsLeft : entry.duration_minutes * 60,
+  );
   const startedAtRef = useRef<number>(Date.now());
+  const answersRef = useRef<Record<string, string>>(answers);
+  useEffect(() => {
+    answersRef.current = answers;
+  }, [answers]);
+
+  // Auto-save in-progress quiz draft so backgrounding / process recreation never loses work
+  useEffect(() => {
+    if (submitted || entry.quiz_id === 'MISTAKE-DRILL') return;
+    if (Object.keys(answers).length === 0) return;
+    saveQuizDraft({
+      quizId: entry.quiz_id,
+      answers,
+      flagged,
+      stepIndex,
+      secondsLeft,
+      savedAt: new Date().toISOString(),
+    });
+  }, [answers, flagged, stepIndex, secondsLeft, submitted, entry.quiz_id]);
 
   const handleRetake = () => {
+    clearQuizDraft(entry.quiz_id);
     setAnswers({});
     setFlagged({});
     setStepIndex(0);
@@ -135,7 +161,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
     return out;
   }, [questions]);
 
-  const computeResult = (): QuizAttempt => {
+  const computeResult = (ansMap: Record<string, string> = answersRef.current): QuizAttempt => {
     let score = 0;
     const sectionScores: Record<string, { earned: number; total: number }> = {};
     const unitBreakdown: Record<string, { earned: number; total: number }> = {};
@@ -150,14 +176,14 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
       if (!unitBreakdown[q.unit]) unitBreakdown[q.unit] = { earned: 0, total: 0 };
       unitBreakdown[q.unit].total += q.marks;
 
-      if (answers[q.id] === q.correct_answer) {
+      const chosen = ansMap[q.id];
+      if (chosen === q.correct_answer) {
         score += q.marks;
         sectionScores[sec].earned += q.marks;
         unitBreakdown[q.unit].earned += q.marks;
         correctIds.push(q.id);
-      } else if (answers[q.id]) {
-        wrongIds.push(q.id);
-      } else {
+      } else if (chosen) {
+        // Only genuinely answered-wrong questions enter the Smart Revision Bank (not skipped items)
         wrongIds.push(q.id);
       }
     }
@@ -173,7 +199,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
       attempted_at: new Date().toISOString(),
       duration_seconds: Math.max(1, Math.round((Date.now() - startedAtRef.current) / 1000)),
       section_scores: sectionScores,
-      answers: { ...answers },
+      answers: { ...ansMap },
       unit_breakdown: unitBreakdown,
       wrong_question_ids: wrongIds,
       correct_question_ids: correctIds,
@@ -182,10 +208,11 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
 
   const handleSubmit = () => {
     if (submitted) return;
+    clearQuizDraft(entry.quiz_id);
     setSubmitted(true);
     setPaletteOpen(false);
     setLeaveModalOpen(false);
-    onComplete(computeResult());
+    onComplete(computeResult(answersRef.current));
   };
 
   // Countdown timer for timed exams
@@ -243,8 +270,14 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   };
 
   // 1. Score Summary (ONLY after Submit Quiz!)
-  if (submitted && !showReview) {
-    const attempt = computeResult();
+  const summaryAttempt = useMemo(
+    () => (submitted ? computeResult(answers) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [submitted, answers],
+  );
+  if (submitted && !showReview && summaryAttempt) {
+    const attempt = summaryAttempt;
+    const skippedCount = Math.max(0, questions.length - answeredCount);
     const passThreshold = entry.max_marks === 50 ? 20 : Math.ceil(entry.max_marks * 0.4);
     const distinctionThreshold = entry.max_marks === 50 ? 40 : Math.ceil(entry.max_marks * 0.8);
     const isDistinction = attempt.score >= distinctionThreshold;
@@ -288,7 +321,8 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
               <span className="text-xl font-semibold text-white/80"> / {attempt.max_marks}</span>
             </div>
             <p className="mt-1 text-xs text-white/90">
-              {pct}% accuracy • {answeredCount}/{questions.length} answered • {formatTime(attempt.duration_seconds)}
+              {pct}% accuracy • {answeredCount}/{questions.length} answered
+              {skippedCount > 0 ? ` • ${skippedCount} skipped` : ''} • {formatTime(attempt.duration_seconds)}
             </p>
             <p className="mt-2 rounded-xl bg-white/15 px-3 py-1.5 text-[11.5px] font-semibold text-white">
               {isDistinction
@@ -579,16 +613,6 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
                 <Bookmark className="h-4 w-4" />
               </button>
             )}
-            {isTimedExam && (
-              <button
-                type="button"
-                onClick={() => setPaletteOpen(true)}
-                aria-label="Open palette"
-                className="rounded-xl border border-slate-200 bg-white p-2 text-slate-600 active:bg-slate-50"
-              >
-                <Grid2x2 className="h-4 w-4" />
-              </button>
-            )}
           </div>
         </div>
 
@@ -741,7 +765,10 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
               </button>
               <button
                 type="button"
-                onClick={onExit}
+                onClick={() => {
+                  clearQuizDraft(entry.quiz_id);
+                  onExit();
+                }}
                 className="rounded-xl bg-rose-600 py-2.5 text-xs font-bold text-white"
               >
                 Leave

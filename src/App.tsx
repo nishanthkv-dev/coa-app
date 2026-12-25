@@ -19,23 +19,31 @@ import type {
 import { loadManifest, loadQuestionsByIds, loadQuizQuestions } from './lib/bankLoader';
 import {
   addStudySeconds,
+  mergeCloudProgress,
   mergeCloudScores,
-  mergeCompletedTheory,
   readProgress,
   recordAttempt,
+  saveDailyGoalTarget,
   saveNotificationPref,
   savePdfPage,
   savePendingPayment,
   saveProfile,
+  saveUnlockedBadges,
   saveUnlockedModules,
   toggleBookmark,
   toggleTheoryCompleted,
 } from './lib/storage';
+import { evaluateAchievements } from './lib/engagementEngine';
 import { pullCoaCloudData, syncCoaProfileToCloud } from './lib/firebaseService';
 import {
+  cancelAllDailyStudyNotifications,
+  getNotificationPermissionState,
+  hasPromptedNotificationPermission,
+  markNotificationPermissionPrompted,
   registerNotificationTapListener,
   syncDailyStudyNotification,
 } from './lib/notificationService';
+import { NotificationPrimerModal } from './components/NotificationPrimerModal';
 import {
   checkCoaPaymentStatus,
   initiateCoaPhonePeCheckout,
@@ -65,7 +73,10 @@ export const App: React.FC = () => {
   const [progress, setProgress] = useState<StoredProgress>(() => readProgress());
   const [exitModalOpen, setExitModalOpen] = useState(false);
   const [quizPaywallOpen, setQuizPaywallOpen] = useState(false);
+  const [notifPrimerOpen, setNotifPrimerOpen] = useState(false);
+  const [milestoneToast, setMilestoneToast] = useState<string | null>(null);
   const [paymentBusyKey, setPaymentBusyKey] = useState<CoaModuleKey | null>(null);
+  const paymentInFlightRef = useRef(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [paymentMessage, setPaymentMessage] = useState<string | null>(null);
 
@@ -112,7 +123,8 @@ export const App: React.FC = () => {
     }
   }, []);
 
-  // Smart twice-daily Duolingo-style local notifications: deep tap routing + delayed permission request
+  // Intelligent local notifications: register tap deep links & reschedule silently ONLY if already granted.
+  // NEVER ambush students with the OS permission popup on cold launch — show NotificationPrimerModal after first learning win!
   useEffect(() => {
     const cleanupTap = registerNotificationTapListener((tab, subtopicId) => {
       setActiveQuiz(null);
@@ -123,13 +135,34 @@ export const App: React.FC = () => {
       setActiveTab(tab);
     });
     const timer = window.setTimeout(() => {
-      void syncDailyStudyNotification(readProgress(), { requestPermission: true });
-    }, 2500);
+      void syncDailyStudyNotification(readProgress(), { requestPermission: false });
+    }, 1500);
     return () => {
       window.clearTimeout(timer);
       cleanupTap();
     };
   }, []);
+
+  const maybePromptNotificationPrimer = () => {
+    if (!Capacitor.isNativePlatform()) return;
+    if (hasPromptedNotificationPermission()) return;
+    if (!progress.notificationPref.enabled) return;
+    void getNotificationPermissionState().then((st) => {
+      if (st === 'prompt') setNotifPrimerOpen(true);
+    });
+  };
+
+  const checkNewMilestones = (updated: StoredProgress) => {
+    if (!manifest) return;
+    const prevSet = new Set(updated.unlockedBadges || []);
+    const earned = evaluateAchievements(manifest, updated).filter((a) => a.unlocked);
+    const fresh = earned.filter((a) => !prevSet.has(a.id));
+    if (fresh.length > 0) {
+      setProgress(saveUnlockedBadges(earned.map((a) => a.id)));
+      setMilestoneToast(`${fresh[0].icon} Milestone unlocked: ${fresh[0].title}`);
+      window.setTimeout(() => setMilestoneToast(null), 3600);
+    }
+  };
 
   // Track study time while reading PDFs (every 15s)
   useEffect(() => {
@@ -148,6 +181,11 @@ export const App: React.FC = () => {
     const subPromise = CapApp.addListener('backButton', () => {
       if (exitModalOpen) {
         setExitModalOpen(false);
+        return;
+      }
+      if (notifPrimerOpen) {
+        markNotificationPermissionPrompted();
+        setNotifPrimerOpen(false);
         return;
       }
       if (quizPaywallOpen) {
@@ -180,7 +218,7 @@ export const App: React.FC = () => {
     return () => {
       void subPromise.then((h) => h.remove()).catch(() => undefined);
     };
-  }, [activeTab, activeQuiz, activePdf, selectedTheoryId, exitModalOpen, quizPaywallOpen]);
+  }, [activeTab, activeQuiz, activePdf, selectedTheoryId, exitModalOpen, notifPrimerOpen, quizPaywallOpen]);
 
   useEffect(() => {
     loadManifest()
@@ -286,13 +324,10 @@ export const App: React.FC = () => {
           const uid = uidRef.current;
           if (uid) {
             void pullCoaCloudData(uid).then((cloud) => {
-              if (cloud?.unlockedModules) {
-                const updated = saveUnlockedModules(cloud.unlockedModules, true);
+              if (cloud) {
+                const updated = mergeCloudProgress(cloud);
                 setProgress(updated);
                 void syncDailyStudyNotification(updated);
-              }
-              if (cloud?.completedTheorySubtopics?.length) {
-                setProgress(mergeCompletedTheory(cloud.completedTheorySubtopics));
               }
             });
           }
@@ -303,14 +338,11 @@ export const App: React.FC = () => {
     }
     if (progress.profile?.uid) {
       void pullCoaCloudData(progress.profile.uid).then((cloud) => {
-        if (cloud?.unlockedModules) {
-          // Server is authoritative — prevents tampered localStorage from self-unlocking
-          const updated = saveUnlockedModules(cloud.unlockedModules, true);
+        if (cloud) {
+          // Server is authoritative for entitlements & expiry, non-regressing merge for learning history
+          const updated = mergeCloudProgress(cloud);
           setProgress(updated);
           void syncDailyStudyNotification(updated);
-        }
-        if (cloud?.completedTheorySubtopics?.length) {
-          setProgress(mergeCompletedTheory(cloud.completedTheorySubtopics));
         }
       });
     }
@@ -322,6 +354,7 @@ export const App: React.FC = () => {
   }, [progress.profile?.uid]);
 
   const handleBuyModule = async (moduleKey: CoaModuleKey) => {
+    if (paymentInFlightRef.current) return;
     setPaymentError(null);
     setPaymentMessage(null);
     if (!progress.profile?.uid) {
@@ -332,6 +365,7 @@ export const App: React.FC = () => {
       setPaymentMessage('Sign in with Google to continue unlocking your selected course.');
       return;
     }
+    paymentInFlightRef.current = true;
     setPaymentBusyKey(moduleKey);
     try {
       const res = await initiateCoaPhonePeCheckout({
@@ -374,6 +408,7 @@ export const App: React.FC = () => {
     } catch (err) {
       setPaymentError(err instanceof Error ? err.message : 'Payment initiation failed.');
     } finally {
+      paymentInFlightRef.current = false;
       setPaymentBusyKey(null);
     }
   };
@@ -462,7 +497,9 @@ export const App: React.FC = () => {
   const handleCompleteQuiz = (attempt: QuizAttempt) => {
     const updated = recordAttempt(attempt);
     setProgress(updated);
+    checkNewMilestones(updated);
     void syncDailyStudyNotification(updated);
+    maybePromptNotificationPrimer();
     if (updated.profile?.uid) {
       void syncCoaProfileToCloud(updated.profile, updated.bestScores, {
         unitStats: updated.unitStats,
@@ -476,7 +513,11 @@ export const App: React.FC = () => {
   const handleToggleTheoryComplete = (subtopicId: string) => {
     const updated = toggleTheoryCompleted(subtopicId);
     setProgress(updated);
+    checkNewMilestones(updated);
     void syncDailyStudyNotification(updated);
+    if (updated.completedTheorySubtopics.includes(subtopicId)) {
+      maybePromptNotificationPrimer();
+    }
     if (updated.profile?.uid) {
       void syncCoaProfileToCloud(updated.profile, updated.bestScores, {
         unitStats: updated.unitStats,
@@ -499,7 +540,7 @@ export const App: React.FC = () => {
   const handleSaveProfile = (profile: StudentProfile | null) => {
     let updated = saveProfile(profile);
     if (!profile) {
-      // Clear cached entitlements & pending payment on sign-out so another student never sees them
+      // Clear cached entitlements, pending payment & cancel scheduled notifications on sign-out
       updated = saveUnlockedModules(
         {
           practical: false,
@@ -509,9 +550,11 @@ export const App: React.FC = () => {
           complete_pass: false,
         },
         true,
+        { accessExpiresAt: null, isExpired: false },
       );
       updated = savePendingPayment(null);
       pendingBuyModuleRef.current = null;
+      void cancelAllDailyStudyNotifications();
     } else if (pendingBuyModuleRef.current) {
       const targetModule = pendingBuyModuleRef.current;
       pendingBuyModuleRef.current = null;
@@ -851,6 +894,11 @@ export const App: React.FC = () => {
                       onMergeCloudScores={handleMergeCloudScores}
                       onUpdateUnlockedModules={handleUpdateUnlockedModules}
                       onUpdateNotificationPref={handleUpdateNotificationPref}
+                      onUpdateDailyGoal={(target) => {
+                        const updated = saveDailyGoalTarget(target);
+                        setProgress(updated);
+                        void syncDailyStudyNotification(updated);
+                      }}
                       onSignedIn={() => setPaymentError(null)}
                       registerBackHandler={registerBackHandler}
                     />
@@ -889,6 +937,34 @@ export const App: React.FC = () => {
               />
             </div>
           </div>
+        )}
+
+        {/* Subtle Academic Milestone Toast */}
+        {milestoneToast && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="pointer-events-none absolute left-1/2 top-16 z-40 w-[90%] max-w-xs -translate-x-1/2 rounded-2xl border border-amber-300 bg-[#05166E] px-4 py-2.5 text-center text-xs font-extrabold text-amber-200 shadow-xl"
+          >
+            {milestoneToast}
+          </div>
+        )}
+
+        {/* Friendly In-App Notification Permission Explainer */}
+        {notifPrimerOpen && (
+          <NotificationPrimerModal
+            onAllow={() => {
+              setNotifPrimerOpen(false);
+              void syncDailyStudyNotification(readProgress(), {
+                requestPermission: true,
+                forcePrompt: true,
+              });
+            }}
+            onDismiss={() => {
+              markNotificationPermissionPrompted();
+              setNotifPrimerOpen(false);
+            }}
+          />
         )}
 
         {/* Exit App Confirmation Modal (Android Hardware Back on Home) */}
