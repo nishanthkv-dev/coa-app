@@ -33,6 +33,7 @@ import {
   COA_TRUST_LINE,
   FREE_THEORY_IDS,
   PLAY_STORE_READER_MODE,
+  getEffectiveCompletePassPrice,
   isTheoryUnlocked,
 } from '../lib/phonepeService';
 import { buildVisualTheoryData, getSubtopicShortTitle } from '../lib/theoryVisuals';
@@ -157,7 +158,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
       progress.unlockedModules.theory ||
       progress.unlockedModules.theory_quiz_combo,
   );
-  const isQuizOnlyOwner = Boolean(progress.unlockedModules.quiz && !hasFullTheory);
+  const completeUpgradeInfo = getEffectiveCompletePassPrice(progress.unlockedModules);
   const hasAnyPaid = Boolean(
     progress.unlockedModules.complete_pass ||
       progress.unlockedModules.quiz ||
@@ -293,7 +294,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
               >
                 <FileText className="h-3 w-3 text-amber-600" />
                 <span>PDF</span>
-                <span className="rounded bg-amber-200/80 px-1 py-0.5 text-[10px] font-black leading-none text-amber-950">
+                <span className="rounded bg-amber-200/80 px-1 py-0.5 text-[11px] font-black leading-none text-amber-950">
                   SOON
                 </span>
               </button>
@@ -600,25 +601,34 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
             </div>
           )}
 
-          {/* 9. Free Preview Celebration + ₹149 Conversion Card (Hidden in Play Store Reader Mode) */}
+          {/* 9. Free Preview Celebration + ₹149 Hero Conversion Card (Hidden in Play Store Reader Mode) */}
           {!PLAY_STORE_READER_MODE && isFree && isDone && !hasAnyPaid && (
-            <div className="rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-950 p-4 text-white shadow-lg">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400 px-2.5 py-0.5 text-[11.5px] font-black uppercase text-slate-950">
-                  <CheckCircle2 className="h-3 w-3" /> First Topic Mastered!
-                </span>
-                <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-black text-slate-950">
-                  SAVE 50%
-                </span>
-                <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-extrabold text-amber-200">
-                  Save ₹49 vs Separate
-                </span>
+            <div className="rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-950 p-5 text-white shadow-xl shadow-blue-950/25 ring-2 ring-amber-400/20">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-black uppercase text-slate-950">
+                    <Crown className="h-3 w-3 shrink-0" /> BEST VALUE • ALL-IN-ONE
+                  </span>
+                  <span className="rounded-full bg-emerald-400 px-2 py-0.5 text-[11px] font-black text-slate-950">
+                    SAVE 50%
+                  </span>
+                </div>
+                <div className="ml-auto shrink-0 text-right">
+                  <div className="tabular-nums text-[11px] font-bold text-blue-200/85 line-through">₹299</div>
+                  <div className="tabular-nums text-xl font-black leading-tight text-amber-300">₹149</div>
+                </div>
+              </div>
+              <div className="mt-2 inline-flex flex-wrap items-center rounded-full bg-amber-300/15 px-2.5 py-1 text-[11px] font-extrabold text-amber-200 ring-1 ring-amber-300/35">
+                🍗 Less than 1 Chicken Biryani • One-time exam pass
               </div>
               <h3 className="mt-2 text-base font-black leading-snug">
-                Great start! Ready to unlock all 31 topics?
+                First Topic Mastered! Unlock All 31 Topics &amp; More
               </h3>
-              <p className="mt-1 text-xs leading-relaxed text-blue-100">
-                Get Practical Workbook (113 pp), 31 Visual Theory Notes &amp; 62 Quizzes for <span className="line-through opacity-80">₹299</span> <strong className="text-amber-300">₹149</strong>. Theory Book PDF — Coming Soon (Included free — auto-unlocks when released.)
+              <p className="mt-1 text-xs font-semibold leading-relaxed text-amber-100">
+                Worth ₹198 separately (Practical ₹99 + Theory &amp; Quiz ₹99) — Save ₹49 instantly!
+              </p>
+              <p className="mt-1 text-[11.5px] leading-relaxed text-blue-100">
+                113-Page Practical PDF + 31 Visual Theory Notes + 62 Quizzes (2,030 Exam Qs). Theory Book PDF — Coming Soon (Included Free — auto-unlocks on release).
               </p>
               <button
                 type="button"
@@ -626,10 +636,10 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                 onClick={() => onBuyModule('complete_pass')}
                 className="tap-press mt-3.5 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-300 py-3 text-xs font-black text-[#05166E] shadow-md disabled:opacity-60"
               >
-                <Crown className="h-4 w-4" />
-                Unlock Complete Pass — ₹149
+                <Crown className="h-4 w-4 shrink-0" />
+                Unlock All-in-One Complete Pass — ₹149
               </button>
-              <p className="mt-2 text-center text-[11.5px] font-semibold text-blue-200/90">
+              <p className="mt-2 text-center text-[11px] font-semibold text-blue-100/95">
                 {COA_TRUST_LINE}
               </p>
             </div>
@@ -747,12 +757,12 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
       <div className="rounded-3xl bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-800 p-4 text-white shadow-lg shadow-blue-950/15">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h1 className="text-base font-black tracking-tight">Study Theory &amp; Notes</h1>
-            <p className="text-[11px] font-medium text-blue-100">
+            <h1 className="text-[20px] font-black tracking-tight min-[360px]:text-[21px]">Study Theory &amp; Notes</h1>
+            <p className="mt-0.5 text-[12.5px] font-medium text-blue-100">
               Visual flashcards → Shortcuts → Quiz traps
             </p>
           </div>
-          <span className="tabular-nums shrink-0 rounded-full bg-white/15 px-2.5 py-1 text-xs font-extrabold text-amber-300 ring-1 ring-white/20">
+          <span className="tabular-nums shrink-0 rounded-full bg-white/15 px-2.5 py-1 text-[11.5px] font-extrabold text-amber-300 ring-1 ring-white/20">
             {revisedCount}/{THEORY_NOTES.length} Mastered
           </span>
         </div>
@@ -787,28 +797,49 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
         </div>
       </div>
 
-      {/* Smart Upgrade Banner for Quiz-Only Owners (Hidden in Play Store Reader Mode) */}
-      {!PLAY_STORE_READER_MODE && isQuizOnlyOwner && (
-        <button
-          type="button"
-          onClick={() => onBuyModule('theory_quiz_combo')}
-          className="tap-press flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-50 to-emerald-50 p-3.5 text-left shadow-xs"
-        >
-          <div className="min-w-0">
-            <div className="mb-1 inline-flex rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-black text-[#05166E]">
-              Upgrade Credit Applied (-₹49)
-            </div>
-            <div className="text-xs font-extrabold text-slate-900">
-              Pay only ₹50 — Unlock All 31 Visual Theory Notes
-            </div>
-            <div className="text-[11.5px] font-semibold text-emerald-800">
-              Theory Book PDF — Coming Soon (Included free — auto-unlocks when released.)
+      {/* Smart Upgrade Banner for Partial Owners Missing Theory (Hidden in Play Store Reader Mode) */}
+      {!PLAY_STORE_READER_MODE && !hasFullTheory && (progress.unlockedModules.quiz || progress.unlockedModules.practical) && (
+        <div className="rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-950 p-4 text-white shadow-lg">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-black text-slate-950">
+              <Crown className="h-3 w-3 shrink-0" /> {completeUpgradeInfo.creditLabel}
+            </span>
+            <div className="ml-auto shrink-0 text-right">
+              <span className="tabular-nums mr-1.5 text-[11px] font-bold text-blue-200/80 line-through">
+                ₹{completeUpgradeInfo.mrp}
+              </span>
+              <span className="tabular-nums text-base font-black text-amber-300">
+                Pay only ₹{completeUpgradeInfo.price}
+              </span>
             </div>
           </div>
-          <span className="shrink-0 rounded-xl bg-[#05166E] px-3 py-1.5 text-[11px] font-extrabold text-amber-300">
-            ₹50
-          </span>
-        </button>
+          <div className="mt-2 text-sm font-extrabold leading-snug">
+            Complete Your All-in-One Pass
+          </div>
+          <div className="mt-0.5 text-[11.5px] font-medium text-blue-100">
+            {completeUpgradeInfo.label}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={paymentBusyKey !== null}
+              onClick={() => onBuyModule('complete_pass')}
+              className="tap-press min-h-[44px] flex-1 rounded-xl bg-amber-400 px-3 py-2 text-xs font-black text-[#05166E] disabled:opacity-60"
+            >
+              Complete Pass — ₹{completeUpgradeInfo.price}
+            </button>
+            {progress.unlockedModules.quiz && !progress.unlockedModules.practical && (
+              <button
+                type="button"
+                disabled={paymentBusyKey !== null}
+                onClick={() => onBuyModule('theory_quiz_combo')}
+                className="tap-press min-h-[44px] rounded-xl border border-white/25 bg-white/10 px-3 py-2 text-xs font-extrabold text-white disabled:opacity-60"
+              >
+                Theory Only — ₹50
+              </button>
+            )}
+          </div>
+        </div>
       )}
 
       {/* Resume Reading Card (Persists last opened topic across restarts) */}
@@ -839,7 +870,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
         )}
 
       {/* Filter Pills: All | To Read | Revised ✓ */}
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         {(
           [
             { id: 'all', label: `All (${THEORY_NOTES.length})` },
@@ -853,7 +884,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
               key={chip.id}
               type="button"
               onClick={() => setFilterMode(chip.id)}
-              className={`tap-press rounded-full px-3 py-1.5 text-[11px] font-extrabold transition-all ${
+              className={`tap-press min-h-[36px] rounded-full px-3.5 py-1.5 text-[11.5px] font-extrabold transition-all ${
                 active
                   ? 'bg-[#05166E] text-white shadow-xs'
                   : 'border border-slate-200 bg-white text-slate-600'
@@ -886,11 +917,11 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                 className="flex w-full items-center justify-between gap-2.5 p-3.5 text-left active:bg-slate-50"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="tabular-nums flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-[11px] font-black text-[#05166E]">
+                  <div className="flex items-center gap-2.5">
+                    <span className="tabular-nums flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-[11.5px] font-black text-[#05166E] ring-1 ring-inset ring-indigo-200/80">
                       U{unitNum}
                     </span>
-                    <span className="text-[15.5px] font-bold leading-snug text-[#0F172A]">
+                    <span className="text-[15.5px] font-semibold leading-snug text-[#0F172A]">
                       {UNIT_NAMES[unitNum]}
                     </span>
                   </div>
@@ -934,12 +965,16 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
                           {isDone ? (
-                            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-200/80">
+                              <CheckCircle2 className="h-4.5 w-4.5" strokeWidth={2} />
+                            </span>
                           ) : unlocked ? (
-                            <Circle className="h-5 w-5 shrink-0 text-slate-300" />
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-400 ring-1 ring-inset ring-indigo-100">
+                              <Circle className="h-4 w-4" strokeWidth={1.9} />
+                            </span>
                           ) : (
-                            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
-                              <Lock className="h-3.5 w-3.5" />
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200/80">
+                              <Lock className="h-4 w-4" strokeWidth={1.9} />
                             </div>
                           )}
                           <div className="min-w-0">

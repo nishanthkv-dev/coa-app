@@ -153,7 +153,30 @@ function getPersonalContext(progress: StoredProgress, now: Date = new Date()) {
 }
 
 /**
- * Pure, testable pool of supportive, non-guilt coaching messages.
+ * Pure, testable celebration message for when today's daily goal is already met.
+ * Warm Duolingo-style positive reinforcement with optional light flashcard review — zero nagging.
+ */
+export function buildStudiedTodayMessage(
+  progress: StoredProgress,
+  now: Date = new Date(),
+): NotificationTemplate {
+  const ctx = getPersonalContext(progress, now);
+  return {
+    title:
+      ctx.streak > 1
+        ? `High five, ${ctx.firstName}! ${ctx.streak}-day streak kept 🎉`
+        : `Daily goal done, ${ctx.firstName}! 🎉`,
+    body:
+      ctx.mistakeCount > 0
+        ? `You hit today's goal! Optional bonus: flip ${Math.min(3, ctx.mistakeCount)} Smart Revision cards anytime, or rest happy.`
+        : `You hit today's goal! Rest happy — your next quick DoTE COA nudge is lined up for tomorrow.`,
+    targetTab: ctx.mistakeCount > 0 ? 'performance' : 'home',
+    category: 'streakMilestones',
+  };
+}
+
+/**
+ * Pure, testable pool of warm, motivating, Duolingo-grade coaching messages.
  * Zero shame language, zero fake urgency, zero spammy promo pressure.
  */
 export function buildSupportiveMessages(
@@ -167,21 +190,21 @@ export function buildSupportiveMessages(
   if (categories.dailyGoal) {
     pool.push(
       {
-        title: `Your next COA milestone is ready`,
-        body: `Hi ${ctx.firstName}, five minutes on ${ctx.nextTopic} keeps your momentum steady.`,
+        title: `Hi ${ctx.firstName}, ready for a 5-min win? ✨`,
+        body: `Jump into ${ctx.nextTopic} (~${ctx.nextNote.readMinutes} min) — one small step builds real TN DoTE Paper I confidence!`,
         targetTab: 'theory',
         subtopicId: ctx.nextNote.id,
         category: 'dailyGoal',
       },
       {
-        title: `Daily learning goal within reach`,
-        body: `One quick practice quiz today builds lasting confidence for Paper I.`,
+        title: `Quick 5-minute COA quiz?`,
+        body: `A short practice set today keeps exam recall super sharp, ${ctx.firstName}. You've got this!`,
         targetTab: 'quizzes',
         category: 'dailyGoal',
       },
       {
-        title: `${ctx.revised} of 31 topics revised`,
-        body: `Ready for your next visual note? Continue with ${ctx.nextTopic}.`,
+        title: `${ctx.revised} of 31 topics revised — nice!`,
+        body: `Keep that steady momentum rolling with ${ctx.nextTopic}'s visual notes & exam hooks.`,
         targetTab: 'theory',
         subtopicId: ctx.nextNote.id,
         category: 'dailyGoal',
@@ -193,20 +216,20 @@ export function buildSupportiveMessages(
     pool.push(
       ctx.mistakeCount > 0
         ? {
-            title: `Quick revision suggestion`,
-            body: `Review ${Math.min(5, ctx.mistakeCount)} flashcards in your Revision Bank to lock in accuracy.`,
+            title: `Smart Revision Bank is ready`,
+            body: `Flip ${Math.min(5, ctx.mistakeCount)} bite-sized flashcards and turn tricky COA questions into easy marks!`,
             targetTab: 'performance',
             category: 'weakTopics',
           }
         : {
-            title: `Strengthen ${ctx.weakUnit} calmly`,
-            body: `One topic at a time. A short quiz in ${ctx.weakUnit} sharpens exam recall.`,
+            title: `Level up ${ctx.weakUnit} in 5 mins`,
+            body: `Zero backlog right now! A calm mini-quiz in ${ctx.weakUnit} keeps your exam edge sharp.`,
             targetTab: 'quizzes',
             category: 'weakTopics',
           },
       {
-        title: `Five minutes of focused review`,
-        body: `Continue where you left off and turn tricky concepts into easy marks.`,
+        title: `One concept closer to Distinction`,
+        body: `Revisit ${ctx.nextTopic} with quick visual diagrams — steady daily wins beat cramming every time.`,
         targetTab: 'theory',
         subtopicId: ctx.nextNote.id,
         category: 'weakTopics',
@@ -215,20 +238,38 @@ export function buildSupportiveMessages(
   }
 
   if (categories.streakMilestones) {
-    pool.push({
-      title: ctx.streak > 0 ? `Keep building your ${ctx.streak}-day habit` : `Start a calm study habit`,
-      body: `Steady daily progress beats last-minute cramming. Ready for a short session?`,
-      targetTab: 'theory',
-      subtopicId: ctx.nextNote.id,
-      category: 'streakMilestones',
-    });
+    pool.push(
+      ctx.streak >= 7
+        ? {
+            title: `Whoa, ${ctx.streak}-day streak! 🔥`,
+            body: `Amazing consistency, ${ctx.firstName}! Just 5 minutes on ${ctx.nextTopic} keeps your streak happily glowing.`,
+            targetTab: 'theory',
+            subtopicId: ctx.nextNote.id,
+            category: 'streakMilestones',
+          }
+        : ctx.streak > 0
+          ? {
+              title: `Keep your ${ctx.streak}-day streak smiling ✨`,
+              body: `Every tiny session counts, ${ctx.firstName}. Ready for a cozy 5-minute check-in on ${ctx.nextTopic}?`,
+              targetTab: 'theory',
+              subtopicId: ctx.nextNote.id,
+              category: 'streakMilestones',
+            }
+          : {
+              title: `Fresh start, zero pressure 🌱`,
+              body: `Hi ${ctx.firstName}, kick off Day 1 of your COA streak with a quick visual note on ${ctx.nextTopic}.`,
+              targetTab: 'theory',
+              subtopicId: ctx.nextNote.id,
+              category: 'streakMilestones',
+            },
+    );
   }
 
   // Fallback safe message if every optional category was toggled off
   if (pool.length === 0) {
     pool.push({
-      title: `Ready when you are`,
-      body: `Your COA study notes and quizzes are saved and ready whenever you want to practice.`,
+      title: `Ready whenever you are ✨`,
+      body: `Your TN DoTE COA notes, quizzes, and streaks are saved and waiting for your next calm session.`,
       targetTab: 'home',
       category: 'dailyGoal',
     });
@@ -296,8 +337,21 @@ export function planUpcomingNotifications(
       );
       if (at.getTime() <= minTime) continue;
 
-      // Never spam more than 1 notification per day unless explicitly set to 2
-      const template = pool[(dayOffset + (hr === morningHour ? 1 : 0)) % pool.length];
+      // Never spam more than 1 notification per day unless explicitly set to 2.
+      // When today's goal was already met, open tomorrow with a warm kept-momentum celebration.
+      const template =
+        ctx.dailyGoal.met && dayOffset === 1 && hr === primaryHour && categories.streakMilestones
+          ? {
+              title:
+                ctx.streak > 0
+                  ? `Yesterday was awesome — keep that ${ctx.streak}-day glow! ✨`
+                  : `Welcome back for another 5-min win!`,
+              body: `Ready for ${ctx.nextTopic}? One bite-sized DoTE COA step today keeps you moving smoothly toward Distinction.`,
+              targetTab: 'theory' as const,
+              subtopicId: ctx.nextNote.id,
+              category: 'streakMilestones' as const,
+            }
+          : pool[(dayOffset + (hr === morningHour ? 1 : 0)) % pool.length];
       planned.push({
         id: DAILY_NOTIFICATION_IDS[idCursor],
         at,
@@ -321,13 +375,14 @@ export function planUpcomingNotifications(
       0,
     );
     if (summaryAt.getTime() > minTime) {
+      const quizCount = Object.keys(progress.bestScores).length;
       planned.push({
         id: WEEKLY_SUMMARY_ID,
         at: summaryAt,
         channelId: COA_MILESTONE_CHANNEL_ID,
         template: {
-          title: `Your weekly COA summary`,
-          body: `${ctx.revised}/31 topics revised and ${Object.keys(progress.bestScores).length} quizzes completed. Check your progress chart!`,
+          title: `Your weekly COA milestone 🎉`,
+          body: `${ctx.firstName}, you've revised ${ctx.revised}/31 topics and finished ${quizCount} ${quizCount === 1 ? 'quiz' : 'quizzes'}${ctx.streak > 0 ? ` (${ctx.streak}-day streak)` : ''}. Peek at your progress chart!`,
           targetTab: 'performance',
           category: 'weeklySummary',
         },

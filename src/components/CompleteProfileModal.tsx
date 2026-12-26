@@ -60,10 +60,10 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({
             size="lg"
             showVerifiedDot
           />
-          <h2 className="mt-3 text-lg font-black tracking-tight">
+          <h2 className="mt-3 text-[20px] font-black tracking-tight">
             Welcome, {firstName}! 👋
           </h2>
-          <p className="mt-1 max-w-xs text-[11.5px] font-medium leading-snug text-blue-100">
+          <p className="mt-1 max-w-xs text-[13px] font-medium leading-snug text-blue-100">
             {PLAY_STORE_READER_MODE
               ? 'Quick 10-second setup to personalize your DoTE COA prep & student profile.'
               : 'Quick 10-second setup to personalize your DoTE COA prep & payment receipts.'}
@@ -79,7 +79,7 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({
 
           <div>
             <label className="mb-1 flex items-center gap-1.5 text-[11.5px] font-bold uppercase tracking-wider text-slate-600">
-              <User className="h-3.5 w-3.5 text-slate-400" /> Full Name
+              <User className="h-3.5 w-3.5 text-indigo-500" strokeWidth={1.9} /> Full Name
             </label>
             <input
               type="text"
@@ -92,7 +92,7 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({
 
           <div>
             <label className="mb-1 flex items-center gap-1.5 text-[11.5px] font-bold uppercase tracking-wider text-slate-600">
-              <MapPin className="h-3.5 w-3.5 text-slate-400" /> City / Town
+              <MapPin className="h-3.5 w-3.5 text-indigo-500" strokeWidth={1.9} /> City / Town
             </label>
             <input
               type="text"
@@ -123,7 +123,7 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({
             type="button"
             disabled={busy}
             onClick={onSkip}
-            className="w-full py-1 text-center text-xs font-bold text-slate-500 active:text-slate-700"
+            className="tap-press min-h-[44px] w-full rounded-xl py-2 text-center text-xs font-bold text-slate-500 active:text-slate-700"
           >
             Skip for now
           </button>

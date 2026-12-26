@@ -301,13 +301,13 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-label="Quick jump chapters"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white"
+            className="tap-press flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white active:bg-white/25"
           >
-            <List className="h-4 w-4" />
+            <List className="h-4 w-4" strokeWidth={2} />
           </button>
           <div className="min-w-0">
-            <div className="text-xs font-extrabold leading-tight">{title}</div>
-            <div className="text-[11.5px] text-blue-200">
+            <div className="text-[13px] font-extrabold leading-tight">{title}</div>
+            <div className="text-[11px] font-medium text-blue-200">
               {numPages > 0 ? `p. ${currentPage} / ${numPages}` : 'Reader'}
             </div>
           </div>
@@ -318,15 +318,15 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
             type="button"
             onClick={() => setZoom((z) => clampZoom(z - 0.2))}
             aria-label="Zoom out"
-            className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/15 text-white active:bg-white/25"
+            className="tap-press flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 text-white active:bg-white/25"
           >
-            <ZoomOut className="h-3.5 w-3.5" />
+            <ZoomOut className="h-4 w-4" strokeWidth={1.9} />
           </button>
           <button
             type="button"
             onClick={() => setZoom(1.0)}
             title="Reset to Fit"
-            className="min-h-[36px] rounded-lg bg-white/15 px-2 py-1 text-[11.5px] font-extrabold text-white active:bg-white/25"
+            className="tap-press min-h-[36px] rounded-xl bg-white/15 px-2.5 py-1 text-[11px] font-extrabold text-white active:bg-white/25"
           >
             {zoom === 1 ? 'Fit' : `${Math.round(zoom * 100)}%`}
           </button>
@@ -334,17 +334,17 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
             type="button"
             onClick={() => setZoom((z) => clampZoom(z + 0.2))}
             aria-label="Zoom in"
-            className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/15 text-white active:bg-white/25"
+            className="tap-press flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 text-white active:bg-white/25"
           >
-            <ZoomIn className="h-3.5 w-3.5" />
+            <ZoomIn className="h-4 w-4" strokeWidth={1.9} />
           </button>
           <button
             type="button"
             onClick={() => setDarkBg((d) => !d)}
             aria-label="Toggle reading theme"
-            className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/15 text-amber-300"
+            className="tap-press flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 text-amber-300 active:bg-white/25"
           >
-            {darkBg ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+            {darkBg ? <Sun className="h-4 w-4" strokeWidth={1.9} /> : <Moon className="h-4 w-4" strokeWidth={1.9} />}
           </button>
         </div>
       </div>
@@ -395,7 +395,7 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
             <button
               type="button"
               onClick={() => setRetryNonce((n) => n + 1)}
-              className="tap-press mt-4 min-h-[44px] rounded-xl bg-[#05166E] px-5 text-xs font-extrabold text-white"
+              className="tap-press mt-4 min-h-[48px] rounded-2xl bg-[#05166E] px-6 text-xs font-extrabold text-white shadow-sm"
             >
               Retry Loading PDF
             </button>

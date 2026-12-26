@@ -20,6 +20,7 @@ import {
   Monitor,
   Presentation,
   RotateCcw,
+  type LucideIcon,
 } from 'lucide-react';
 import type { BankManifest, QuizEntry, StoredProgress } from '../types/coa';
 import { UNIT_NAMES } from '../types/coa';
@@ -27,15 +28,15 @@ import { FREE_QUIZ_IDS, PLAY_STORE_READER_MODE, isQuizUnlocked } from '../lib/ph
 
 const UNIT_STYLE: Record<
   number,
-  { Icon: React.ComponentType<{ className?: string }>; bg: string }
+  { Icon: LucideIcon; bg: string }
 > = {
-  1: { Icon: Cpu, bg: 'bg-gradient-to-br from-blue-600 to-indigo-700 text-white' },
-  2: { Icon: Monitor, bg: 'bg-gradient-to-br from-violet-600 to-purple-700 text-white' },
-  3: { Icon: FileText, bg: 'bg-gradient-to-br from-sky-600 to-blue-700 text-white' },
-  4: { Icon: FileSpreadsheet, bg: 'bg-gradient-to-br from-emerald-600 to-teal-700 text-white' },
-  5: { Icon: Presentation, bg: 'bg-gradient-to-br from-orange-500 to-rose-600 text-white' },
-  6: { Icon: Building2, bg: 'bg-gradient-to-br from-teal-500 to-cyan-700 text-white' },
-  7: { Icon: Globe, bg: 'bg-gradient-to-br from-indigo-500 to-blue-800 text-white' },
+  1: { Icon: Cpu, bg: 'bg-indigo-50 text-[#05166E] ring-1 ring-inset ring-indigo-200/80' },
+  2: { Icon: Monitor, bg: 'bg-violet-50 text-violet-700 ring-1 ring-inset ring-violet-200/80' },
+  3: { Icon: FileText, bg: 'bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-200/80' },
+  4: { Icon: FileSpreadsheet, bg: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/80' },
+  5: { Icon: Presentation, bg: 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200/80' },
+  6: { Icon: Building2, bg: 'bg-teal-50 text-teal-700 ring-1 ring-inset ring-teal-200/80' },
+  7: { Icon: Globe, bg: 'bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-200/80' },
 };
 
 export type QuizSection = 'units' | 'pyq' | 'govt_model' | 'model_tests';
@@ -131,11 +132,11 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
                   FREE
                 </span>
               ) : !unlocked ? (
-                <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-100 px-1.5 py-0.5 text-[11.5px] font-extrabold uppercase text-amber-800">
-                  <Lock className="h-2.5 w-2.5" /> Locked
+                <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-100 px-1.5 py-0.5 text-[11px] font-extrabold uppercase text-amber-800">
+                  <Lock className="h-3 w-3" strokeWidth={2} /> Locked
                 </span>
               ) : null}
-              <span className="text-sm font-bold leading-snug text-slate-900">
+              <span className="text-[15px] font-semibold leading-snug text-slate-900">
                 {entry.title.replace(/^U\d\s+—\s+/, '')}
               </span>
             </div>
@@ -190,13 +191,13 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
             <button
               type="button"
               onClick={() => onOpenTheorySubtopic(entry.quiz_id)}
-              className={`inline-flex shrink-0 items-center justify-center gap-1 rounded-xl border px-3 py-2 text-xs font-bold ${
+              className={`tap-press inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-xl border px-3 py-2 text-xs font-bold ${
                 isTheoryDone
                   ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
                   : 'border-indigo-200 bg-indigo-50 text-[#05166E]'
               }`}
             >
-              <BookMarked className="h-3.5 w-3.5" />
+              <BookMarked className="h-3.5 w-3.5" strokeWidth={1.9} />
               {isTheoryDone ? 'Revise' : 'Read Theory'}
             </button>
           )}
@@ -204,40 +205,40 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
             <button
               type="button"
               onClick={onRequestUnlockQuiz}
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#05166E] to-indigo-700 py-2.5 text-xs font-extrabold text-white shadow-xs active:opacity-90"
+              className="tap-press inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#05166E] to-indigo-700 py-2.5 text-xs font-extrabold text-white shadow-xs"
             >
-              <Lock className="h-3.5 w-3.5 text-amber-300" />
-              {PLAY_STORE_READER_MODE ? 'Included in Account' : 'Unlock — ₹149 All-in-One / ₹99 / ₹49'}
+              <Lock className="h-3.5 w-3.5 text-amber-300" strokeWidth={2} />
+              {PLAY_STORE_READER_MODE ? 'Included in Account' : progress.unlockedModules.practical ? 'Complete Pass — Pay only ₹50' : 'Unlock All-in-One ₹149 / ₹99 / ₹49'}
             </button>
           ) : rec ? (
             <>
               <button
                 type="button"
                 onClick={() => onStartQuiz(entry, true)}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-white py-2 text-xs font-bold text-blue-800 active:bg-blue-50"
+                className="tap-press inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-white py-2 text-xs font-bold text-blue-800 active:bg-blue-50"
               >
-                <Eye className="h-3.5 w-3.5" /> Answers
+                <Eye className="h-3.5 w-3.5" strokeWidth={1.9} /> Answers
               </button>
               <button
                 type="button"
                 onClick={() => onStartQuiz(entry, false)}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-blue-800 py-2 text-xs font-bold text-white active:bg-blue-900"
+                className="tap-press inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#05166E] py-2 text-xs font-bold text-white"
               >
-                <RotateCcw className="h-3.5 w-3.5" /> Retake
+                <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.9} /> Retake
               </button>
             </>
           ) : (
             <button
               type="button"
               onClick={() => onStartQuiz(entry, false)}
-              className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold text-white ${
+              className={`tap-press inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold text-white ${
                 isExamStyle
-                  ? 'bg-blue-800 active:bg-blue-900'
+                  ? 'bg-[#05166E]'
                   : 'bg-slate-900 active:bg-slate-800'
               }`}
             >
               {isExamStyle ? 'Start 50M Exam' : isFree ? 'Free Quiz' : 'Take Quiz'}
-              <ChevronRight className="h-3.5 w-3.5" />
+              <ChevronRight className="h-3.5 w-3.5" strokeWidth={2} />
             </button>
           )}
         </div>
@@ -253,7 +254,7 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
       subtitle: string;
       done: number;
       total: number;
-      icon: React.ComponentType<{ className?: string }>;
+      icon: LucideIcon;
       tone: string;
       iconBg: string;
     }[] = [
@@ -264,8 +265,8 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
         done: countDone(manifest.modules.units),
         total: manifest.modules.units.length,
         icon: Layers,
-        tone: 'border-blue-200/90 bg-gradient-to-br from-blue-50 via-white to-indigo-50/40',
-        iconBg: 'bg-gradient-to-br from-[#05166E] to-blue-700 text-white',
+        tone: 'border-indigo-200/90 bg-gradient-to-br from-indigo-50/70 via-white to-blue-50/40',
+        iconBg: 'bg-indigo-100/90 text-[#05166E] ring-1 ring-inset ring-indigo-200/80',
       },
       {
         id: 'pyq',
@@ -274,8 +275,8 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
         done: countDone(manifest.modules.pyq),
         total: manifest.modules.pyq.length,
         icon: History,
-        tone: 'border-emerald-200/90 bg-gradient-to-br from-emerald-50 via-white to-teal-50/40',
-        iconBg: 'bg-gradient-to-br from-emerald-500 to-teal-700 text-white',
+        tone: 'border-emerald-200/90 bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/40',
+        iconBg: 'bg-emerald-100/90 text-emerald-700 ring-1 ring-inset ring-emerald-200/80',
       },
       {
         id: 'govt_model',
@@ -284,8 +285,8 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
         done: countDone(manifest.modules.govt_model),
         total: manifest.modules.govt_model.length,
         icon: Landmark,
-        tone: 'border-indigo-200/90 bg-gradient-to-br from-indigo-50 via-white to-violet-50/40',
-        iconBg: 'bg-gradient-to-br from-indigo-500 to-violet-700 text-white',
+        tone: 'border-blue-200/90 bg-gradient-to-br from-blue-50/70 via-white to-indigo-50/40',
+        iconBg: 'bg-blue-100/90 text-blue-700 ring-1 ring-inset ring-blue-200/80',
       },
       {
         id: 'model_tests',
@@ -294,25 +295,31 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
         done: countDone(manifest.modules.model_tests),
         total: manifest.modules.model_tests.length,
         icon: Crown,
-        tone: 'border-amber-200/90 bg-gradient-to-br from-amber-50 via-white to-orange-50/40',
-        iconBg: 'bg-gradient-to-br from-amber-400 to-orange-500 text-white',
+        tone: 'border-amber-200/90 bg-gradient-to-br from-amber-50/80 via-white to-orange-50/40',
+        iconBg: 'bg-amber-100/90 text-amber-700 ring-1 ring-inset ring-amber-300/70',
       },
     ];
 
     return (
       <div className="space-y-3 px-4 pb-6 pt-4">
         <div>
-          <h1 className="text-lg font-extrabold text-slate-900">Choose Practice Mode</h1>
-          <p className="text-xs text-slate-500">
+          <h1 className="text-[20px] font-extrabold tracking-tight text-slate-900 min-[360px]:text-[21px]">
+            Choose Practice Mode
+          </h1>
+          <p className="mt-0.5 text-[13px] leading-relaxed text-slate-600">
             {progress.unlockedModules.complete_pass
-              ? 'All-in-One COA Mastery Pass active — full Theory, Quizzes & Practicals unlocked.'
+              ? PLAY_STORE_READER_MODE
+                ? 'Complete COA access active — full Theory, Quizzes & Practicals unlocked.'
+                : 'All-in-One Complete Pass active — full Theory, Quizzes & Practicals unlocked.'
               : progress.unlockedModules.quiz && progress.unlockedModules.theory
-                ? '31 Visual Theory Notes + Quizzes unlocked (Theory PDF coming soon).'
+                ? '31 Visual Theory Notes + Quizzes unlocked (Theory Book PDF — Coming Soon).'
                 : PLAY_STORE_READER_MODE
                   ? 'Unit 1 Subtopic 1 is available as a Free Preview. Sign in with your enrolled account for full access.'
-                  : progress.unlockedModules.quiz
-                    ? 'Quiz Pack unlocked. Upgrade Credit (-₹49): pay ₹50 (Combo) or ₹100 (Complete Pass)!'
-                    : 'U1-ST1 is FREE. Complete Pass ₹149 (MRP ₹299 • SAVE 50%), Combo ₹99, Practical ₹99, Quiz ₹49.'}
+                  : progress.unlockedModules.practical
+                    ? 'Practical unlocked! Upgrade Credit Applied (-₹99): Complete Pass is only ₹50.'
+                    : progress.unlockedModules.quiz
+                      ? 'Quiz Pack unlocked. Upgrade Credit (-₹49): pay ₹50 (Combo) or ₹100 (Complete Pass)!'
+                      : 'U1-ST1 is FREE. All-in-One Complete Pass ₹149 (MRP ₹299 • SAVE 50%), Combo ₹99, Practical ₹99, Quiz ₹49.'}
           </p>
         </div>
 
@@ -345,17 +352,17 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
               >
                 <div className="flex items-center justify-between gap-2">
                   <div
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl shadow-sm ${c.iconBg}`}
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${c.iconBg}`}
                   >
-                    <Icon className="h-5 w-5" />
+                    <Icon className="h-5 w-5" strokeWidth={1.9} />
                   </div>
-                  <span className="tabular-nums rounded-full bg-white/90 px-2 py-0.5 text-[11.5px] font-extrabold text-slate-700 ring-1 ring-slate-200/80">
+                  <span className="tabular-nums rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-extrabold text-slate-700 ring-1 ring-slate-200/80">
                     {c.done}/{c.total}
                   </span>
                 </div>
                 <div className="mt-3">
-                  <div className="text-sm font-extrabold leading-tight text-slate-900">{shortTitle}</div>
-                  <div className="mt-0.5 text-[11px] font-medium text-slate-600">{shortSub}</div>
+                  <div className="text-[15px] font-semibold leading-tight text-slate-900">{shortTitle}</div>
+                  <div className="mt-0.5 text-[12px] font-medium text-slate-600">{shortSub}</div>
                   <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80">
                     <div
                       className="h-full rounded-full bg-[#05166E] transition-all duration-300"
@@ -385,9 +392,9 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
         <button
           type="button"
           onClick={goBack}
-          className="inline-flex h-9 items-center gap-1 rounded-xl bg-slate-100 px-3 text-xs font-bold text-slate-700 active:bg-slate-200"
+          className="tap-press inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-slate-100 px-3 text-xs font-bold text-slate-700 active:bg-slate-200"
         >
-          <ArrowLeft className="h-4 w-4" /> All
+          <ArrowLeft className="h-4 w-4" strokeWidth={2} /> All
         </button>
         <h2 className="text-[15.5px] font-bold leading-snug text-[#0F172A]">
           {sectionTitles[selectedSection]}
@@ -420,9 +427,9 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
                       const UIcon = style.Icon;
                       return (
                         <span
-                          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl shadow-sm ${style.bg}`}
+                          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${style.bg}`}
                         >
-                          <UIcon className="h-5 w-5" />
+                          <UIcon className="h-5 w-5" strokeWidth={1.9} />
                         </span>
                       );
                     })()}

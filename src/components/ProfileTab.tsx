@@ -254,12 +254,12 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
       <div className="space-y-4">
         {!isSignedIn ? (
           /* Signed Out: Clean, ONLY ONE primary Sign in with Google button */
-          <div className="mt-8 flex flex-col items-center rounded-3xl border border-slate-200 bg-white px-6 py-10 text-center shadow-sm">
-            <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-[#05166E] to-indigo-700 text-white shadow-lg shadow-blue-950/20">
-              <User className="h-10 w-10" />
+          <div className="card-bento mt-6 flex flex-col items-center rounded-3xl px-6 py-10 text-center">
+            <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-indigo-50 text-[#05166E] ring-1 ring-inset ring-indigo-200/80 shadow-sm">
+              <User className="h-10 w-10" strokeWidth={1.8} />
             </div>
-            <h1 className="mt-5 text-xl font-extrabold text-slate-900">Student Profile</h1>
-            <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-slate-500">
+            <h1 className="mt-5 text-[21px] font-extrabold text-slate-900">Student Profile</h1>
+            <p className="mt-1.5 max-w-xs text-[13px] leading-relaxed text-slate-500">
               Sign in with Google to save your progress, unlock courses, and access your account on any device.
             </p>
 
@@ -273,12 +273,12 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
               type="button"
               disabled={busy}
               onClick={handleGoogleSignIn}
-              className="mt-6 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-[#05166E] py-3.5 text-sm font-extrabold text-white shadow-md active:opacity-90 disabled:opacity-60"
+              className="tap-press mt-6 flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-2xl bg-[#05166E] py-3.5 text-sm font-extrabold text-white shadow-md disabled:opacity-60"
             >
               {busy ? (
                 <Loader2 className="h-4 w-4 animate-spin text-amber-300" />
               ) : (
-                <ShieldCheck className="h-5 w-5 text-amber-300" />
+                <ShieldCheck className="h-5 w-5 text-amber-300" strokeWidth={1.9} />
               )}
               {busy ? 'Signing in...' : error ? 'Try Again with Google' : 'Sign in with Google'}
             </button>
@@ -299,10 +299,10 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                   showVerifiedDot
                 />
                 <div className="min-w-0 flex-1">
-                  <h1 className="truncate text-lg font-extrabold">
+                  <h1 className="truncate text-[20px] font-extrabold tracking-tight">
                     {existing?.name || 'COA Student'}
                   </h1>
-                  <p className="mt-0.5 truncate text-xs text-blue-100">{existing?.email}</p>
+                  <p className="mt-0.5 truncate text-[12.5px] text-blue-100">{existing?.email}</p>
                 </div>
               </div>
             </div>
@@ -313,50 +313,58 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
               </div>
             )}
 
-            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div className="card-bento space-y-3 p-4">
               <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
-                <Mail className="h-4 w-4 shrink-0 text-slate-400" />
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-[#05166E] ring-1 ring-inset ring-indigo-100">
+                  <Mail className="h-4 w-4" strokeWidth={1.9} />
+                </span>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1 text-[11.5px] font-bold uppercase tracking-wider text-slate-400">
-                    Email ID <Lock className="h-2.5 w-2.5" />
+                  <div className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    Email ID <Lock className="h-3 w-3" strokeWidth={2} />
                   </div>
-                  <div className="truncate text-sm font-semibold text-slate-800">
+                  <div className="truncate text-[14px] font-semibold text-slate-800">
                     {existing?.email}
                   </div>
                 </div>
               </div>
 
               <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
-                <User className="h-4 w-4 shrink-0 text-slate-400" />
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-[#05166E] ring-1 ring-inset ring-indigo-100">
+                  <User className="h-4 w-4" strokeWidth={1.9} />
+                </span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-[11.5px] font-bold uppercase tracking-wider text-slate-400">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     Full Name
                   </div>
-                  <div className="truncate text-sm font-semibold text-slate-900">
+                  <div className="truncate text-[14px] font-semibold text-slate-900">
                     {existing?.name || '—'}
                   </div>
                 </div>
               </div>
 
               <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
-                <MapPin className="h-4 w-4 shrink-0 text-slate-400" />
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-[#05166E] ring-1 ring-inset ring-indigo-100">
+                  <MapPin className="h-4 w-4" strokeWidth={1.9} />
+                </span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-[11.5px] font-bold uppercase tracking-wider text-slate-400">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     City / Area
                   </div>
-                  <div className="truncate text-sm font-semibold text-slate-900">
+                  <div className="truncate text-[14px] font-semibold text-slate-900">
                     {existing?.areaName || '—'}
                   </div>
                 </div>
               </div>
 
               <div className="flex items-center gap-3">
-                <Phone className="h-4 w-4 shrink-0 text-slate-400" />
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-[#05166E] ring-1 ring-inset ring-indigo-100">
+                  <Phone className="h-4 w-4" strokeWidth={1.9} />
+                </span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-[11.5px] font-bold uppercase tracking-wider text-slate-400">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     Mobile Number
                   </div>
-                  <div className="truncate text-sm font-semibold text-slate-900">
+                  <div className="truncate text-[14px] font-semibold text-slate-900">
                     {existing?.mobileNumber || '—'}
                   </div>
                 </div>
@@ -367,16 +375,16 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
               <button
                 type="button"
                 onClick={openEditModal}
-                className="flex items-center justify-center gap-1.5 rounded-2xl bg-[#05166E] py-3 text-xs font-extrabold text-white shadow-sm active:opacity-90"
+                className="tap-press flex min-h-[48px] items-center justify-center gap-1.5 rounded-2xl bg-[#05166E] py-3 text-xs font-extrabold text-white shadow-sm"
               >
-                <Edit3 className="h-4 w-4" /> Edit Profile
+                <Edit3 className="h-4 w-4" strokeWidth={1.9} /> Edit Profile
               </button>
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="flex items-center justify-center gap-1.5 rounded-2xl border border-rose-200 bg-rose-50 py-3 text-xs font-extrabold text-rose-700 active:bg-rose-100"
+                className="tap-press flex min-h-[48px] items-center justify-center gap-1.5 rounded-2xl border border-rose-200 bg-rose-50 py-3 text-xs font-extrabold text-rose-700 active:bg-rose-100"
               >
-                <LogOut className="h-4 w-4" /> Sign Out
+                <LogOut className="h-4 w-4" strokeWidth={1.9} /> Sign Out
               </button>
             </div>
           </div>
@@ -614,25 +622,29 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className="tap-press flex items-center justify-between rounded-xl px-2.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:bg-slate-100"
+              className="tap-press flex min-h-[44px] items-center justify-between rounded-xl px-2.5 py-2 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 active:bg-slate-100"
             >
               <span className="flex items-center gap-2.5">
-                <Icon className="h-4 w-4 text-slate-400" />
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200/70">
+                  <Icon className="h-4 w-4" strokeWidth={1.9} />
+                </span>
                 {label}
               </span>
-              <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
+              <ExternalLink className="h-3.5 w-3.5 text-slate-400" strokeWidth={1.9} />
             </a>
           ))}
           <button
             type="button"
             onClick={() => setModalMode('delete')}
-            className="tap-press flex w-full items-center justify-between rounded-xl px-2.5 py-2.5 text-xs font-bold text-rose-600 hover:bg-rose-50 active:bg-rose-100"
+            className="tap-press flex min-h-[44px] w-full items-center justify-between rounded-xl px-2.5 py-2 text-[13px] font-bold text-rose-600 hover:bg-rose-50 active:bg-rose-100"
           >
             <span className="flex items-center gap-2.5">
-              <Trash2 className="h-4 w-4" />
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-rose-50 text-rose-600 ring-1 ring-inset ring-rose-200/70">
+                <Trash2 className="h-4 w-4" strokeWidth={1.9} />
+              </span>
               Request Account Deletion
             </span>
-            <ExternalLink className="h-3.5 w-3.5 opacity-70" />
+            <ExternalLink className="h-3.5 w-3.5 opacity-70" strokeWidth={1.9} />
           </button>
         </div>
       </div>
@@ -757,7 +769,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
             <button
               type="submit"
               disabled={busy}
-              className="w-full rounded-2xl bg-[#05166E] py-3 text-sm font-extrabold text-white shadow-sm active:opacity-90 disabled:opacity-60"
+              className="tap-press min-h-[48px] w-full rounded-2xl bg-[#05166E] py-3 text-sm font-extrabold text-white shadow-sm disabled:opacity-60"
             >
               {busy ? 'Saving...' : 'Save Changes'}
             </button>

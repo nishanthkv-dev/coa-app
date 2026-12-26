@@ -37,12 +37,13 @@ export interface CoaModuleSpec {
   subtitle: string;
   highlights: string[];
   missing?: string[];
+  upgradeNudge?: string;
   isHero?: boolean;
 }
 
 export const COA_TRUST_LINE = PLAY_STORE_READER_MODE
   ? 'Included with your enrolled student account'
-  : 'One-Time Payment (No Auto-Renewal) • Instant Unlock • 100% Secure UPI / PhonePe • DoTE June 2025 Syllabus';
+  : 'One-Time Payment • No Auto-Renewal • Instant UPI / PhonePe Unlock';
 
 export const COA_UPGRADE_REASSURANCE = PLAY_STORE_READER_MODE
   ? ''
@@ -75,7 +76,7 @@ const EMPTY_READER_MODULE = (key: CoaModuleKey, title: string): CoaModuleSpec =>
 
 export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = PLAY_STORE_READER_MODE
   ? {
-      complete_pass: EMPTY_READER_MODULE('complete_pass', 'All-in-One COA Mastery'),
+      complete_pass: EMPTY_READER_MODULE('complete_pass', 'Complete COA Mastery'),
       theory_quiz_combo: EMPTY_READER_MODULE('theory_quiz_combo', 'Theory & Quizzes'),
       quiz: EMPTY_READER_MODULE('quiz', 'COA Quizzes'),
       practical: EMPTY_READER_MODULE('practical', 'COA Practical Book'),
@@ -83,22 +84,22 @@ export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = PLAY_STOR
   : {
   complete_pass: {
     key: 'complete_pass',
-    title: 'All-in-One COA Mastery Pass',
+    title: 'All-in-One Complete Pass',
     shortTitle: 'Complete Pass',
-    categoryLabel: 'BEST VALUE • MOST POPULAR',
+    categoryLabel: 'BEST VALUE • ALL-IN-ONE',
     priceInr: 149,
     mrpInr: 299,
     savingsBadge: 'SAVE 50%',
-    valuePill: '🍗 Less than 1 Chicken Biryani',
-    valueLine: 'Save ₹49 vs buying Practical + Theory+Quiz separately (₹198)',
+    valuePill: '🍗 Less than 1 Chicken Biryani • One-time exam pass',
+    valueLine: 'Worth ₹198 separately (Practical ₹99 + Theory & Quiz ₹99) — Save ₹49 instantly!',
     bonusBadge: 'Student Launch Price • One-Time Exam Pass',
     isHero: true,
     subtitle: 'Everything needed for TN DoTE COA Paper I & II in one pass.',
     highlights: [
-      'Practical Workbook PDF (113 pages — Instant Access)',
-      '31 Visual Theory Notes + Diagrams (Instant Access)',
-      'Full 62 Quizzes / 2,030 Exam Questions + Smart Revision Bank',
-      'Theory Book PDF — Coming Soon (Included free — auto-unlocks when released.)',
+      '113-Page DoTE Practical Workbook PDF (Instant Offline Access)',
+      '31 Visual Theory Notes + Inline Concept Diagrams',
+      'All 62 Unit & Model Quizzes (2,030 Exam Qs) + Smart Revision Bank',
+      'Theory Book PDF — Coming Soon (Included Free — auto-unlocks on release)',
     ],
   },
   theory_quiz_combo: {
@@ -111,15 +112,17 @@ export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = PLAY_STOR
     savingsBadge: 'SAVE 50%',
     upgradePriceInr: 50,
     valuePill: '🌯 Less than 1 Chicken Roll',
-    valueLine: '31 Visual Theory Notes + 62 Quizzes (2,030 Qs) + Theory Book PDF — Coming Soon (Included free).',
+    valueLine: '31 Visual Theory Notes + All 62 Quizzes (2,030 Exam Qs) + Theory Book PDF — Coming Soon.',
     bonusBadge: 'Theory Book PDF — Coming Soon',
     isHero: false,
     subtitle: 'Master every June 2025 concept with visual notes, diagrams & instant quiz testing.',
     highlights: [
-      '31 Visual Theory Notes + Diagrams (Instant Access)',
-      'Full 62 Quizzes / 2,030 Exam Questions + Smart Revision Bank',
-      'Theory Book PDF — Coming Soon (Included free — auto-unlocks when released.)',
+      '31 Visual Theory Notes + Inline Concept Diagrams',
+      'All 62 Unit & Model Quizzes (2,030 Exam Qs) + Smart Revision Bank',
+      'Theory Book PDF — Coming Soon (Included Free — auto-unlocks on release)',
     ],
+    missing: ['Practical Workbook PDF (113 pages)'],
+    upgradeNudge: '+₹50 gets you Practical too in Complete Pass',
   },
   quiz: {
     key: 'quiz',
@@ -130,33 +133,35 @@ export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = PLAY_STOR
     mrpInr: 99,
     savingsBadge: 'SAVE 50%',
     valuePill: '🫖 Less than 2 Teas & Snacks',
-    valueLine: 'All 62 Unit & Model Quizzes (2,030 questions) + Smart Revision Bank.',
+    valueLine: 'All 62 Unit & Model Quizzes (2,030 Exam Qs) + Smart Revision Bank.',
     subtitle: 'Fast exam practice & mock tests — upgrade anytime by paying only the difference.',
     highlights: [
-      'All 62 Unit & Model Quizzes (2,030 questions)',
+      'All 62 Unit & Model Quizzes (2,030 Exam Qs)',
       'Smart Revision Bank for weak areas',
     ],
     missing: [
-      'Excludes 31 Visual Theory Notes',
-      'Excludes Practical Workbook PDF',
+      '31 Visual Theory Notes',
+      'Practical Workbook PDF (113 pages)',
     ],
+    upgradeNudge: 'Upgrade to Complete Pass anytime by paying only the difference!',
   },
   practical: {
     key: 'practical',
-    title: 'Practical Workbook Only',
+    title: 'Practical Workbook',
     shortTitle: 'Practical Workbook',
     categoryLabel: 'LAB & RECORD PREP',
     priceInr: 99,
     mrpInr: 199,
     savingsBadge: 'SAVE 50%',
     valuePill: '🌯 Less than 1 Chicken Roll',
-    valueLine: 'Complete 113-page DoTE COA Practical Workbook PDF (step-by-step exercises & exam format).',
+    valueLine: '113-Page DoTE Practical Workbook PDF (Instant Offline Access).',
     subtitle: 'All 38 Practical Exercises, NIC e-Office v7 & DoTE Model Forms inside the smooth reader.',
     highlights: [
-      'Complete 113-page DoTE COA Practical Workbook PDF',
-      'Step-by-step exercises, unit quick-jump & pinch zoom',
-      'G.O., Letters, Excel, PPT, e-Office & Internet labs',
+      '113-Page DoTE Practical Workbook PDF (Instant Offline Access)',
+      '38 Practical Exercises: G.O., Letters, Excel, PPT, e-Office & Internet',
     ],
+    missing: ['62 Quizzes & 31 Visual Theory Notes'],
+    upgradeNudge: '+₹50 gets you everything in Complete Pass',
   },
 };
 
@@ -212,6 +217,16 @@ export function getEffectiveCompletePassPrice(unlocked?: UnlockedModules): {
     return { price: 0, mrp: 0, creditAmount: 0, creditLabel: '', isUpgrade: false, label: '' };
   }
   const hasCombo = Boolean(unlocked?.theory && unlocked?.quiz);
+  if (unlocked?.practical && unlocked?.quiz && !unlocked?.theory) {
+    return {
+      price: 50,
+      mrp: 149,
+      creditAmount: 99,
+      creditLabel: 'Upgrade Credit Applied (-₹99)',
+      isUpgrade: true,
+      label: 'Pay only ₹50 more to add all 31 Visual Theory Notes + Theory Book PDF — Coming Soon (Included Free).',
+    };
+  }
   if (unlocked?.practical || hasCombo) {
     return {
       price: 50,
@@ -219,7 +234,9 @@ export function getEffectiveCompletePassPrice(unlocked?: UnlockedModules): {
       creditAmount: 99,
       creditLabel: 'Upgrade Credit Applied (-₹99)',
       isUpgrade: true,
-      label: 'Pay only ₹50 more to unlock the entire Complete Pass!',
+      label: hasCombo
+        ? 'Pay only ₹50 more to add the 113-Page DoTE Practical Workbook PDF!'
+        : 'Pay only ₹50 more to add 31 Visual Theory Notes + All 62 Quizzes (2,030 Exam Qs)!',
     };
   }
   if (unlocked?.quiz) {
@@ -229,7 +246,7 @@ export function getEffectiveCompletePassPrice(unlocked?: UnlockedModules): {
       creditAmount: 49,
       creditLabel: 'Upgrade Credit Applied (-₹49)',
       isUpgrade: true,
-      label: 'Pay only ₹100 more to unlock 31 Theory Notes & Practical Workbook!',
+      label: 'Pay only ₹100 more to unlock 31 Visual Theory Notes & 113-Page Practical Workbook PDF!',
     };
   }
   return {
@@ -238,7 +255,7 @@ export function getEffectiveCompletePassPrice(unlocked?: UnlockedModules): {
     creditAmount: 0,
     creditLabel: '',
     isUpgrade: false,
-    label: 'Save ₹49 vs buying Practical + Theory+Quiz separately (₹198)',
+    label: 'Worth ₹198 separately (Practical ₹99 + Theory & Quiz ₹99) — Save ₹49 instantly!',
   };
 }
 

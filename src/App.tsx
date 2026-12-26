@@ -2,7 +2,7 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
-import { Loader2, AlertCircle, CheckCircle2, Clock, X } from 'lucide-react';
+import { Loader2, AlertCircle, BookMarked, CheckCircle2, Clock, X } from 'lucide-react';
 import type {
   AppTab,
   BankManifest,
@@ -161,6 +161,8 @@ export const App: React.FC = () => {
       setActivePdf(null);
       if (tab === 'theory' && subtopicId) {
         setSelectedTheoryId(subtopicId);
+      } else if (tab === 'theory') {
+        setSelectedTheoryId(null);
       }
       setActiveTab(tab);
     });
@@ -661,7 +663,7 @@ export const App: React.FC = () => {
       clearAllQuizDrafts();
       pendingBuyModuleRef.current = null;
       void cancelAllDailyStudyNotifications();
-    } else if (pendingBuyModuleRef.current) {
+    } else if (!PLAY_STORE_READER_MODE && pendingBuyModuleRef.current) {
       const targetModule = pendingBuyModuleRef.current;
       pendingBuyModuleRef.current = null;
       setPaymentMessageKind('info');
@@ -718,13 +720,15 @@ export const App: React.FC = () => {
 
         {error && (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
-            <AlertCircle className="h-8 w-8 text-rose-600" />
-            <h2 className="text-sm font-bold text-slate-900">Something went wrong</h2>
-            <p className="text-xs text-slate-600">{error}</p>
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 ring-1 ring-inset ring-rose-200">
+              <AlertCircle className="h-7 w-7" strokeWidth={1.9} />
+            </div>
+            <h2 className="mt-1 text-base font-bold text-slate-900">Something went wrong</h2>
+            <p className="text-[13px] text-slate-600">{error}</p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="mt-2 rounded-xl bg-[#05166E] px-4 py-2 text-xs font-bold text-white"
+              className="tap-press mt-2 min-h-[48px] rounded-2xl bg-[#05166E] px-6 text-xs font-extrabold text-white shadow-sm"
             >
               Reload App
             </button>
@@ -784,10 +788,10 @@ export const App: React.FC = () => {
                   <img
                     src="./brand/typing-thalaiva-logo.png"
                     alt="Typing Thalaiva"
-                    className="h-10 w-10 shrink-0 object-contain drop-shadow-sm"
+                    className="h-10 w-10 shrink-0 rounded-xl object-contain drop-shadow-sm"
                   />
                   <div className="min-w-0">
-                    <div className="truncate text-[16px] font-black leading-tight tracking-tight min-[360px]:text-[18.5px]">
+                    <div className="truncate text-[17px] font-black leading-tight tracking-tight min-[360px]:text-[20px]">
                       COA Exam DoTE Prep
                     </div>
                     <div className="truncate text-[11px] font-medium text-blue-100/95 min-[360px]:text-[11.5px]">
@@ -799,7 +803,7 @@ export const App: React.FC = () => {
                   type="button"
                   onClick={() => navigateTab('profile')}
                   aria-label="Open Student Profile"
-                  className="shrink-0 rounded-full transition-transform active:scale-95"
+                  className="tap-press flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full"
                 >
                   <UserAvatar
                     photoUrl={progress.profile?.photoUrl}
@@ -829,11 +833,11 @@ export const App: React.FC = () => {
               >
                 <div className="flex items-start gap-2">
                   {paymentError ? (
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" strokeWidth={1.9} />
                   ) : paymentMessageKind === 'success' ? (
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" strokeWidth={1.9} />
                   ) : (
-                    <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                    <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" strokeWidth={1.9} />
                   )}
                   <span>{paymentError || paymentMessage}</span>
                 </div>
@@ -844,9 +848,9 @@ export const App: React.FC = () => {
                     setPaymentError(null);
                     setPaymentMessage(null);
                   }}
-                  className="shrink-0 rounded p-0.5 opacity-70 hover:opacity-100"
+                  className="tap-press flex min-h-[28px] min-w-[28px] shrink-0 items-center justify-center rounded-lg opacity-75 hover:opacity-100"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="h-3.5 w-3.5" strokeWidth={2} />
                 </button>
               </div>
             )}
@@ -858,7 +862,7 @@ export const App: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setActivePdf(null)}
-                      className="rounded-lg bg-white/15 px-3 py-1 text-xs font-bold text-white active:bg-white/25"
+                      className="tap-press min-h-[40px] rounded-xl bg-white/15 px-3 text-xs font-bold text-white active:bg-white/25"
                     >
                       {activePdf === 'theory' ? '← Notes' : '← Back'}
                     </button>
@@ -870,14 +874,17 @@ export const App: React.FC = () => {
                   <div className="min-h-0 flex-1">
                     {activePdf === 'theory' ? (
                       <div className="flex min-h-full items-center justify-center p-5">
-                        <div className="w-full max-w-md space-y-3 rounded-3xl border border-amber-200 bg-white p-6 text-center shadow-sm">
-                          <div className="mx-auto inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-900">
+                        <div className="card-bento w-full max-w-md space-y-3 rounded-3xl border-amber-200 p-6 text-center">
+                          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200">
+                            <BookMarked className="h-6 w-6" strokeWidth={1.9} />
+                          </div>
+                          <div className="mx-auto inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-[11.5px] font-extrabold text-amber-900">
                             Theory Book PDF — Coming Soon
                           </div>
-                          <h2 className="text-lg font-extrabold text-slate-900">
+                          <h2 className="text-[20px] font-extrabold leading-snug text-slate-900">
                             June 2025 Theory e-Book Pending Upload
                           </h2>
-                          <p className="text-sm leading-relaxed text-slate-600">
+                          <p className="text-[13.5px] leading-relaxed text-slate-600">
                             The downloadable Theory Book PDF is not yet available. Meanwhile, all <strong>31 Visual Theory Notes &amp; Diagrams</strong> are ready to study right inside the Theory tab!
                           </p>
                           <button
@@ -1072,7 +1079,7 @@ export const App: React.FC = () => {
                 type="button"
                 aria-label="Close unlock dialog"
                 onClick={() => setQuizPaywallOpen(false)}
-                className="mb-2 ml-auto block rounded-full bg-white/90 px-3 py-1 text-xs font-extrabold text-slate-800 shadow-sm"
+                className="tap-press mb-2 ml-auto flex min-h-[40px] items-center rounded-full bg-white/95 px-4 text-xs font-extrabold text-slate-800 shadow-sm"
               >
                 Close ✕
               </button>
@@ -1132,14 +1139,14 @@ export const App: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setExitModalOpen(false)}
-                  className="rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-700"
+                  className="tap-press min-h-[48px] rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-700"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={() => void CapApp.exitApp()}
-                  className="rounded-xl bg-[#05166E] py-2.5 text-xs font-bold text-white"
+                  className="tap-press min-h-[48px] rounded-xl bg-[#05166E] py-2.5 text-xs font-bold text-white"
                 >
                   Exit
                 </button>

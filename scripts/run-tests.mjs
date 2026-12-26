@@ -477,6 +477,40 @@ try {
     assert.equal(restored[2].at.getHours(), 19);
   });
 
+  await test('Notifications', 'Duolingo-style studied-today helper, streak tiers & deep links stay shame-free', () => {
+    const banned = /in danger|don't let today slip|pathetic|last chance|hurry|limited time|guilt|lazy|failing/i;
+    const base = storage.readProgress();
+    const fullCats = {
+      dailyGoal: true,
+      weakTopics: true,
+      streakMilestones: true,
+      weeklySummary: true,
+    };
+    const scenarios = [
+      { ...base, streak: { current: 0, best: 0, lastStudyDate: null }, mistakes: {} },
+      {
+        ...base,
+        streak: { current: 3, best: 3, lastStudyDate: '2026-12-25' },
+        mistakes: {
+          'U1-ST1-001': { questionId: 'U1-ST1-001', unit: 'U1', wrongCount: 2, lastWrongAt: '2026-12-25T10:00:00Z' },
+        },
+      },
+      { ...base, streak: { current: 7, best: 7, lastStudyDate: '2026-12-25' }, mistakes: {} },
+    ];
+    for (const sc of scenarios) {
+      const pool = notif.buildSupportiveMessages(sc, fullCats, new Date(2026, 11, 26, 9, 0, 0));
+      assert.ok(pool.length >= 4);
+      for (const tpl of pool) {
+        assert.ok(!banned.test(tpl.title), `Shame wording in title: ${tpl.title}`);
+        assert.ok(!banned.test(tpl.body), `Shame wording in body: ${tpl.body}`);
+        assert.ok(['home', 'quizzes', 'theory', 'performance'].includes(tpl.targetTab));
+      }
+      const celebration = notif.buildStudiedTodayMessage(sc, new Date(2026, 11, 26, 19, 0, 0));
+      assert.ok(!banned.test(celebration.title) && !banned.test(celebration.body));
+      assert.equal(celebration.targetTab, Object.keys(sc.mistakes).length > 0 ? 'performance' : 'home');
+    }
+  });
+
   console.log('\n=== 5. BACKEND COA SECURITY, EXPIRY & REPURCHASE TESTS ===');
   if (fs.existsSync(BACKEND_COA_PATH)) {
     const coaMod = require(BACKEND_COA_PATH);
