@@ -356,23 +356,53 @@ function cleanBackticks(str: string): string {
   return str.replace(/`/g, '').trim();
 }
 
+function findTopLevelIndex(str: string, needle: string, maxIdx: number): number {
+  let depth = 0;
+  for (let i = 0; i <= str.length - needle.length && i <= maxIdx; i += 1) {
+    const ch = str[i];
+    if (ch === '(') depth += 1;
+    else if (ch === ')' && depth > 0) depth -= 1;
+    else if (depth === 0 && str.startsWith(needle, i)) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+function stripParentheticals(str: string): string {
+  return str.replace(/\s*\([^)]*\)/g, '').trim();
+}
+
 function parseConceptCards(note: TheorySubtopicNote): ConceptCard[] {
   const cards: ConceptCard[] = [];
   const hook = ANALOGY_HOOKS[note.id];
 
   note.keyPoints.forEach((raw, idx) => {
     const cleaned = cleanBackticks(raw);
-    const colonIdx = cleaned.indexOf(':');
+    const colonIdx = findTopLevelIndex(cleaned, ':', 60);
+    const eqIdx = colonIdx === -1 ? findTopLevelIndex(cleaned, ' = ', 52) : -1;
     let term = '';
     let body = cleaned;
 
-    if (colonIdx > 1 && colonIdx <= 46) {
+    if (colonIdx > 1) {
       term = cleaned.slice(0, colonIdx).trim();
-      body = cleaned.slice(colonIdx + 1).trim();
+      body = cleaned.slice(colonIdx + 1).trim() || cleaned;
+    } else if (eqIdx > 1 && !cleaned.slice(0, eqIdx).includes(';')) {
+      term = cleaned.slice(0, eqIdx).trim();
+      body = cleaned.slice(eqIdx + 3).trim() || cleaned;
     } else {
-      const words = cleaned.split(' ');
-      const shortTerm = words.slice(0, 3).join(' ').replace(/[.,;]+$/, '');
-      term = shortTerm.length > 2 ? shortTerm : `Key Idea ${idx + 1}`;
+      const vsIdx = findTopLevelIndex(cleaned, ' vs ', 60);
+      if (vsIdx > 1) {
+        const left = stripParentheticals(cleaned.slice(0, vsIdx));
+        const rightRaw = stripParentheticals(cleaned.slice(vsIdx + 4)).replace(/[.;,]+$/, '');
+        const rightWords = rightRaw.split(/\s+/).filter(Boolean);
+        if (left && rightWords.length >= 1 && rightWords.length <= 3 && `${left} vs ${rightRaw}`.length <= 42) {
+          term = `${left} vs ${rightRaw}`;
+        }
+      }
+      if (!term) {
+        term = 'Key Point';
+      }
     }
 
     // Split bullet-separated multi-item points into clean stacked cards

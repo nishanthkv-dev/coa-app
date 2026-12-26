@@ -312,7 +312,7 @@ export function sanitizePaymentErrorMessage(raw?: string | null): string {
 }
 
 const RETRY_DELAY_MS = 1200;
-const TRANSIENT_STATUS_CODES = new Set([429, 502, 503, 504]);
+const TRANSIENT_STATUS_CODES = new Set([502, 503, 504]);
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -413,11 +413,27 @@ export async function initiateCoaPhonePeCheckout(params: {
       });
 
       const data = (await res.json().catch(() => null)) as CoaInitiatePaymentResponse | null;
+      if (res.status === 429) {
+        const busyMsg = sanitizePaymentErrorMessage(data?.gateway?.error || data?.error || '429');
+        if (data) {
+          data.ok = false;
+          data.error = busyMsg;
+          if (data.gateway) data.gateway.error = busyMsg;
+          return data;
+        }
+        return {
+          ok: false,
+          error: busyMsg,
+          code: 'GATEWAY_RATE_LIMITED',
+        };
+      }
       if (data) {
         lastData = data;
         const shouldRetryHttp = TRANSIENT_STATUS_CODES.has(res.status);
         const gatewayErr = String(data.gateway?.error || data.error || '');
-        const shouldRetryMsg = /429|rate\s*limit|momentarily\s*busy|temporarily\s*unavailable|bad\s*gateway/i.test(gatewayErr);
+        const isRateLimitMsg = /429|rate\s*limit|too\s*many|momentarily\s*busy/i.test(gatewayErr);
+        const shouldRetryMsg =
+          !isRateLimitMsg && /temporarily\s*unavailable|bad\s*gateway/i.test(gatewayErr);
         if (attempt === 0 && (shouldRetryHttp || (!data.gateway?.redirectUrl && shouldRetryMsg))) {
           await sleep(RETRY_DELAY_MS);
           continue;
@@ -476,7 +492,7 @@ export async function checkCoaPaymentStatus(txnId: string): Promise<CoaPaymentSt
         ok: false,
         verified: false,
         status: 'PENDING',
-        message: 'Payment verification is taking slightly longer. Please tap Recheck Status in a moment — do not pay twice.',
+        message: 'Payment verification is taking slightly longer. Please tap Verify Pending Payment in a moment — do not pay twice.',
       };
     }
     throw err;
@@ -490,7 +506,7 @@ export async function checkCoaPaymentStatus(txnId: string): Promise<CoaPaymentSt
       verified: false,
       status: 'PENDING',
       error: `Could not parse status response (HTTP ${res.status}).`,
-      message: 'Payment verification is in progress. Please tap Recheck Status in a moment — do not pay twice.',
+      message: 'Payment verification is in progress. Please tap Verify Pending Payment in a moment — do not pay twice.',
     };
   }
   return data;

@@ -1511,6 +1511,220 @@ try {
         assert.ok(!html.includes('coa-buy-course.html'), `Unexpected checkout footer link in ${legal}`);
       }
     });
+
+    await test('QA-Fixes', 'no truncated key-concept titles, PDF SOON pill, Courses dup-error guard, Verify Pending Payment copy, Practical top align', async () => {
+      const visuals = await loadTsWithMocks('src/lib/theoryVisuals.ts');
+      const notesMod = await loadTsWithMocks('src/data/theoryNotes.ts');
+      assert.equal(notesMod.THEORY_NOTES.length, 31);
+      const u1Cards = visuals.buildVisualTheoryData(notesMod.THEORY_NOTES_BY_ID['U1-ST1']).concepts;
+      assert.notEqual(u1Cards[0].term, 'Computer follows the');
+      assert.equal(u1Cards[0].term, 'Key Point');
+      for (const note of notesMod.THEORY_NOTES) {
+        const cards = visuals.buildVisualTheoryData(note).concepts;
+        for (const c of cards) {
+          assert.ok(c.term && c.term.length >= 2, `Empty concept term in ${note.id}`);
+          assert.ok(
+            !/(?:^|\s)(?:the|a|an|is|are|in|at|for|to|of|with|by|=|\/|\()$/i.test(c.term),
+            `Truncated concept term "${c.term}" in ${note.id}`,
+          );
+          assert.ok(!/\($|\,$/.test(c.term), `Dangling punctuation in "${c.term}" (${note.id})`);
+        }
+      }
+
+      const tnSrc = fs.readFileSync(path.join(ROOT, 'src/components/TheoryNotesTab.tsx'), 'utf8');
+      assert.ok(tnSrc.includes('bg-amber-50 px-2.5 text-[11.5px] font-extrabold text-amber-900') && tnSrc.includes('>PDF</span>') && tnSrc.includes('SOON'));
+
+      const appSrc = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
+      assert.ok(appSrc.includes("!(activeTab === 'courses' && !activePdf && paymentError)"));
+      assert.ok(appSrc.includes('<div className="p-4 pt-5">'));
+      assert.ok(!appSrc.includes('Recheck Status') && appSrc.includes('Verify Pending Payment'));
+
+      const ppTs = fs.readFileSync(path.join(ROOT, 'src/lib/phonepeService.ts'), 'utf8');
+      assert.ok(!ppTs.includes('Recheck Status') && ppTs.includes('Verify Pending Payment'));
+
+      const coaJs = fs.readFileSync(BACKEND_COA_PATH, 'utf8');
+      assert.ok(!coaJs.includes('Recheck Status') && coaJs.includes('Verify Pending Payment'));
+    });
+
+    await test('QA-429-And-FailureCopy', 'single-layer 429 retry, User-Agent, HTTP-date Retry-After, status 429 cache, no-orphan 429 doc, FAILED vs CANCELLED copy', async () => {
+      const ppMod = require(BACKEND_PHONEPE_PATH);
+
+      // 1) Backend initiate sends User-Agent, honors HTTP-date Retry-After, caps retries at 1 (2 total calls)
+      let initCalls = 0;
+      let seenUA = '';
+      const r429 = await ppMod.initiatePhonePePayment({
+        config: { phonepeBridgeUrl: 'https://bridge.invalid', phonepeBridgeSecret: 's', phonepeTimeoutMs: 2000 },
+        merchantOrderId: 'COA_1700000000000_RETRY429',
+        amountPaise: 4900,
+        fetchImpl: async (_url, opts) => {
+          initCalls += 1;
+          seenUA = opts.headers['User-Agent'] || '';
+          const retryVal = initCalls === 1 ? '0' : new Date(Date.now() + 3500).toUTCString();
+          return {
+            ok: false,
+            status: 429,
+            headers: { get: (k) => (String(k).toLowerCase() === 'retry-after' ? retryVal : null) },
+            json: async () => ({ error: 'rate_limit' }),
+          };
+        },
+      });
+      assert.equal(initCalls, 2); // maxRetries = 1 => 2 total bridge calls
+      assert.equal(seenUA, 'TypingThalaiva-COA-Backend/1.0');
+      assert.equal(r429.ok, false);
+      assert.equal(r429.httpStatus, 429);
+      assert.ok(r429.retryAfterSec >= 1);
+
+      // 2) Backend status caches 429 briefly so repeated polls don't hammer the bridge
+      let statusCalls = 0;
+      const stOrderId = `COA_1700000000000_ST429_${Date.now()}`;
+      const stFetch = async () => {
+        statusCalls += 1;
+        return {
+          ok: false,
+          status: 429,
+          headers: { get: (k) => (String(k).toLowerCase() === 'retry-after' ? '0' : null) },
+          json: async () => ({ error: 'rate_limit' }),
+        };
+      };
+      const st1 = await ppMod.checkPhonePeOrderStatus({
+        config: { phonepeBridgeUrl: 'https://bridge.invalid', phonepeBridgeSecret: 's', phonepeTimeoutMs: 2000 },
+        merchantOrderId: stOrderId,
+        fetchImpl: stFetch,
+      });
+      assert.equal(st1.blocked, true);
+      assert.equal(st1.httpStatus, 429);
+      const callsAfterFirst = statusCalls;
+      const st2 = await ppMod.checkPhonePeOrderStatus({
+        config: { phonepeBridgeUrl: 'https://bridge.invalid', phonepeBridgeSecret: 's', phonepeTimeoutMs: 2000 },
+        merchantOrderId: stOrderId,
+        fetchImpl: stFetch,
+      });
+      assert.equal(st2.blocked, true);
+      assert.equal(statusCalls, callsAfterFirst); // served from 429 cooldown cache
+
+      // 3) coaService returns HTTP 429 ok:false and marks doc FAILED (no orphan PENDING doc)
+      const h429 = makeHarness({
+        initiatePaymentFn: async () => ({
+          configured: true,
+          ok: false,
+          httpStatus: 429,
+          retryAfterSec: 2,
+          code: 'BRIDGE_HTTP_429',
+          redirectUrl: null,
+          error: 'Payment gateway is momentarily busy. Please tap Retry in a few seconds.',
+        }),
+      });
+      const init429 = await h429.invoke('POST', '/api/coa/payments/initiate', {
+        headers: { authorization: 'Bearer tok_stu1' },
+        body: { moduleKey: 'quiz' },
+      });
+      assert.equal(init429.status, 429);
+      assert.equal(init429.body.ok, false);
+      assert.equal(init429.body.code, 'GATEWAY_RATE_LIMITED');
+      assert.equal(init429.body.retryAfterSec, 2);
+      assert.equal(init429.body.payment.status, 'FAILED');
+      const stored429 = h429.db._cols.get('coa_payments').get(init429.body.payment.txnId);
+      assert.equal(stored429.status, 'FAILED');
+
+      // 4) Gateway failure (non-429) returns HTTP 502 ok:false
+      const h502 = makeHarness({
+        initiatePaymentFn: async () => { throw new Error('SECRET_DOWN'); },
+      });
+      const init502 = await h502.invoke('POST', '/api/coa/payments/initiate', {
+        headers: { authorization: 'Bearer tok_stu1' },
+        body: { moduleKey: 'quiz' },
+      });
+      assert.equal(init502.status, 502);
+      assert.equal(init502.body.ok, false);
+      assert.ok(!String(init502.body.error).includes('SECRET_DOWN'));
+
+      // 5) Frontend initiateCoaPhonePeCheckout does NOT auto-retry 429 (1 call), still retries 502 (2 calls)
+      const prevFetch = globalThis.fetch;
+      try {
+        const outfile = path.join(tmpDir, 'phonepe_429_test.mjs');
+        await esbuild.build({
+          entryPoints: [path.join(ROOT, 'src/lib/phonepeService.ts')],
+          outfile,
+          bundle: true,
+          platform: 'node',
+          format: 'esm',
+          plugins: [{
+            name: 'mock-fb-429',
+            setup(build) {
+              build.onResolve({ filter: /firebaseService$/ }, (args) => ({ path: args.path, namespace: 'mfb429' }));
+              build.onLoad({ filter: /.*/, namespace: 'mfb429' }, () => ({
+                contents: `
+                  export const COA_API_BASE = 'https://example.invalid';
+                  export const getCurrentFirebaseIdToken = async () => 'fake_tok';
+                  export const fetchWithAuthRefresh = async (url, init) => globalThis.fetch(url, init);
+                `,
+                loader: 'js',
+              }));
+              build.onResolve({ filter: /^@capacitor\// }, (args) => ({ path: args.path, namespace: 'mc429' }));
+              build.onLoad({ filter: /.*/, namespace: 'mc429' }, () => ({ contents: `export const Capacitor = { isNativePlatform: () => false };`, loader: 'js' }));
+            },
+          }],
+          define: { 'import.meta.env': '{}' },
+        });
+        const ppClient = await import(pathToFileURL(outfile).href);
+
+        let fe429Calls = 0;
+        globalThis.fetch = async () => {
+          fe429Calls += 1;
+          return { ok: false, status: 429, json: async () => ({ ok: false, error: 'Bridge HTTP 429' }) };
+        };
+        const fe429Res = await ppClient.initiateCoaPhonePeCheckout({
+          moduleKey: 'quiz',
+          email: 'a@b.com',
+          name: 'A',
+          mobile: '9999999999',
+        });
+        assert.equal(fe429Calls, 1);
+        assert.equal(fe429Res.ok, false);
+        assert.match(fe429Res.error, /momentarily busy/i);
+
+        let fe502Calls = 0;
+        globalThis.fetch = async () => {
+          fe502Calls += 1;
+          if (fe502Calls === 1) {
+            return { ok: false, status: 502, json: async () => ({ ok: false, error: 'Bad gateway' }) };
+          }
+          return { ok: true, status: 200, json: async () => ({ ok: true, payment: { txnId: 'COA_1_AB' }, gateway: { redirectUrl: 'https://pay.invalid/ok' } }) };
+        };
+        const fe502Res = await ppClient.initiateCoaPhonePeCheckout({
+          moduleKey: 'quiz',
+          email: 'a@b.com',
+          name: 'A',
+          mobile: '9999999999',
+        });
+        assert.equal(fe502Calls, 2);
+        assert.equal(fe502Res.ok, true);
+      } finally {
+        globalThis.fetch = prevFetch;
+      }
+
+      // 6) FAILED vs CANCELLED vs AMOUNT_MISMATCH copy in coaService.js & coa-payment-return.html
+      let mockCode = 'USER_CANCELLED';
+      const hFail = makeHarness({
+        checkOrderStatusFn: async () => ({ configured: true, blocked: false, status: 'FAILED', code: mockCode }),
+      });
+      const buyC = await hFail.invoke('POST', '/api/coa/payments/initiate', { headers: { authorization: 'Bearer tok_stu1' }, body: { moduleKey: 'quiz', forceNew: true } });
+      const resC = await hFail.invoke('GET', `/api/coa/payments/status/${buyC.body.payment.txnId}`, { headers: { authorization: 'Bearer tok_stu1' } });
+      assert.equal(resC.body.code, 'USER_CANCELLED');
+      assert.match(resC.body.message, /cancelled/i);
+
+      mockCode = 'PAYMENT_DECLINED';
+      const buyF = await hFail.invoke('POST', '/api/coa/payments/initiate', { headers: { authorization: 'Bearer tok_stu1' }, body: { moduleKey: 'quiz', forceNew: true } });
+      const resF = await hFail.invoke('GET', `/api/coa/payments/status/${buyF.body.payment.txnId}`, { headers: { authorization: 'Bearer tok_stu1' } });
+      assert.equal(resF.body.code, 'PAYMENT_DECLINED');
+      assert.match(resF.body.message, /Payment failed/i);
+      assert.ok(!/cancelled/i.test(resF.body.message));
+
+      const retHtml = fs.readFileSync(path.join(BACKEND_DOCS_DIR, 'coa-payment-return.html'), 'utf8');
+      assert.ok(retHtml.includes('Payment Was Cancelled'));
+      assert.ok(retHtml.includes('Payment Failed'));
+      assert.ok(retHtml.includes('Amount Mismatch — Not Unlocked'));
+    });
   }
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });

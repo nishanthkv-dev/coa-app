@@ -366,7 +366,7 @@ export const App: React.FC = () => {
         setPaymentMessageKind('info');
         setPaymentMessage(
           res.message ||
-            'Payment verification is in progress. Please tap Recheck Status in a moment — do not pay twice.',
+            'Payment verification is in progress. Please tap Verify Pending Payment in a moment — do not pay twice.',
         );
       }
     } catch {
@@ -814,7 +814,10 @@ export const App: React.FC = () => {
             )}
 
             {/* Global Payment Status Banner (uses Clock/Info for pending, CheckCircle2 ONLY for verified success) */}
-            {(paymentError || paymentMessage) && !quizPaywallOpen && !(activeTab === 'theory' && selectedTheoryId && !progress.unlockedModules.theory && paymentError) && (
+            {(paymentError || paymentMessage) &&
+              !quizPaywallOpen &&
+              !(activeTab === 'courses' && !activePdf && paymentError) &&
+              !(activeTab === 'theory' && selectedTheoryId && !progress.unlockedModules.theory && paymentError) && (
               <div
                 className={`flex shrink-0 items-start justify-between gap-2 border-b px-4 py-2 text-xs font-semibold ${
                   paymentError
@@ -902,7 +905,7 @@ export const App: React.FC = () => {
                         />
                       </Suspense>
                     ) : (
-                      <div className="flex min-h-full items-center justify-center p-4">
+                      <div className="p-4 pt-5">
                         <PaywallCard
                           moduleKey={activePdf === 'practical' ? 'practical' : 'theory_quiz_combo'}
                           unlockedModules={progress.unlockedModules}
@@ -968,7 +971,7 @@ export const App: React.FC = () => {
                         />
                       </Suspense>
                     ) : (
-                      <div className="flex min-h-full items-center justify-center p-4">
+                      <div className="p-4 pt-5">
                         <PaywallCard
                           moduleKey="practical"
                           unlockedModules={progress.unlockedModules}

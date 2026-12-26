@@ -289,10 +289,13 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
               <button
                 type="button"
                 onClick={onOpenFullPdf}
-                className="tap-press inline-flex min-h-[44px] items-center gap-1 rounded-full bg-emerald-50 px-2.5 text-[11.5px] font-extrabold text-emerald-800 ring-1 ring-emerald-200"
+                className="tap-press inline-flex min-h-[44px] items-center gap-1 rounded-full bg-amber-50 px-2.5 text-[11.5px] font-extrabold text-amber-900 ring-1 ring-amber-300"
               >
-                <FileText className="h-3 w-3 text-emerald-600" />
-                PDF
+                <FileText className="h-3 w-3 text-amber-600" />
+                <span>PDF</span>
+                <span className="rounded bg-amber-200/80 px-1 py-0.5 text-[10px] font-black leading-none text-amber-950">
+                  SOON
+                </span>
               </button>
             </div>
           </div>
