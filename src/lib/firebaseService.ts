@@ -171,17 +171,6 @@ export async function signInWithGoogleCoa(): Promise<StudentProfile> {
       }
     }
 
-    if (idToken) {
-      void fetch(`${COA_API_BASE}/api/auth/verify`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${idToken}`,
-        },
-        body: JSON.stringify({ app: 'coa_prep' }),
-      }).catch(() => undefined);
-    }
-
     return {
       uid: nativeRes.user.uid,
       email: nativeRes.user.email ?? '',
@@ -219,19 +208,6 @@ export async function signInWithGoogleCoa(): Promise<StudentProfile> {
   }
 
   const user = cred.user;
-  try {
-    const idToken = await user.getIdToken();
-    void fetch(`${COA_API_BASE}/api/auth/verify`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${idToken}`,
-      },
-      body: JSON.stringify({ app: 'coa_prep' }),
-    }).catch(() => undefined);
-  } catch {
-    // Non-fatal
-  }
 
   return {
     uid: user.uid,

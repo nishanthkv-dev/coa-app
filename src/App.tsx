@@ -19,6 +19,7 @@ import type {
 import { loadManifest, loadQuestionsByIds, loadQuizQuestions } from './lib/bankLoader';
 import {
   addStudySeconds,
+  clearAllQuizDrafts,
   mergeCloudProgress,
   mergeCloudScores,
   readProgress,
@@ -48,6 +49,7 @@ import { NotificationPrimerModal } from './components/NotificationPrimerModal';
 import {
   PLAY_STORE_READER_MODE,
   checkCoaPaymentStatus,
+  getSafeHttpsRedirectUrl,
   initiateCoaPhonePeCheckout,
   isPdfUnlocked,
   isQuizUnlocked,
@@ -78,9 +80,14 @@ const ProfileTab = lazy(() =>
 );
 
 const TabLoadingFallback: React.FC = () => (
-  <div className="flex min-h-[240px] flex-col items-center justify-center gap-2 p-6 text-slate-500">
-    <Loader2 className="h-5 w-5 animate-spin text-[#05166E]" />
-    <span className="text-xs font-semibold">Loading…</span>
+  <div className="space-y-3 px-4 pb-8 pt-4" role="status" aria-label="Loading screen">
+    <div className="h-24 animate-pulse rounded-3xl bg-slate-200/80" />
+    <div className="grid grid-cols-2 gap-3">
+      <div className="h-24 animate-pulse rounded-2xl bg-slate-200/70" />
+      <div className="h-24 animate-pulse rounded-2xl bg-slate-200/70" />
+    </div>
+    <div className="h-32 animate-pulse rounded-2xl bg-slate-200/60" />
+    <span className="sr-only">Loading…</span>
   </div>
 );
 
@@ -112,6 +119,7 @@ export const App: React.FC = () => {
   const childBackHandlerRef = useRef<(() => boolean) | null>(null);
   const uidRef = useRef<string | undefined>(progress.profile?.uid);
   const pendingBuyModuleRef = useRef<CoaModuleKey | null>(null);
+  const milestoneTimerRef = useRef<number | null>(null);
   const mainRef = useRef<HTMLElement | null>(null);
   const registerBackHandler = (fn: () => boolean) => {
     childBackHandlerRef.current = fn;
@@ -182,9 +190,23 @@ export const App: React.FC = () => {
     if (fresh.length > 0) {
       setProgress(saveUnlockedBadges(earned.map((a) => a.id)));
       setMilestoneToast(`${fresh[0].icon} Milestone unlocked: ${fresh[0].title}`);
-      window.setTimeout(() => setMilestoneToast(null), 3600);
+      if (milestoneTimerRef.current !== null) {
+        window.clearTimeout(milestoneTimerRef.current);
+      }
+      milestoneTimerRef.current = window.setTimeout(() => {
+        milestoneTimerRef.current = null;
+        setMilestoneToast(null);
+      }, 3600);
     }
   };
+
+  useEffect(() => {
+    return () => {
+      if (milestoneTimerRef.current !== null) {
+        window.clearTimeout(milestoneTimerRef.current);
+      }
+    };
+  }, []);
 
   // Track study time while reading PDFs (every 15s)
   useEffect(() => {
@@ -285,8 +307,8 @@ export const App: React.FC = () => {
         // Instant auto-switch: paying students immediately switch off Buy Course reminders
         void syncDailyStudyNotification(updated);
       }
-      // Security: strictly require server verified === true, status === 'PAID', AND not expired/un-unlocked
-      if (isVerifiedPaid) {
+      // Security: strictly require server verified === true, status === 'PAID', owner unlockedModules, AND not expired/un-unlocked
+      if (isVerifiedPaid && Boolean(res.unlockedModules)) {
         setProgress(savePendingPayment(null));
         setQuizPaywallOpen(false);
         setPaymentError(null);
@@ -300,6 +322,15 @@ export const App: React.FC = () => {
         else if (modKey === 'practical') setActiveTab('practical');
         else if (modKey === 'theory_quiz_combo') setActiveTab('theory');
         else if (modKey === 'quiz') setActiveTab('quizzes');
+      } else if (isVerifiedPaid && !res.unlockedModules) {
+        setProgress(savePendingPayment(null));
+        setPaymentError(null);
+        setPaymentMessageKind('info');
+        if (!quiet || fromDeepLink) {
+          setPaymentMessage(
+            'Payment verified for this transaction. Sign in with the purchasing account to access unlocked courses.',
+          );
+        }
       } else if (isPaidAndVerified && (res.unlocked === false || res.isExpired)) {
         setProgress(savePendingPayment(null));
         setPaymentMessage(null);
@@ -320,6 +351,16 @@ export const App: React.FC = () => {
               'Payment was not completed — no amount was deducted. You can try again anytime.',
           );
         }
+      } else if (res.code === 'COA_PAYMENT_NOT_FOUND' || res.code === 'INVALID_TXN_ID') {
+        if (!latest.pendingPayment || latest.pendingPayment.txnId === txnId) {
+          setProgress(savePendingPayment(null));
+        }
+        setPaymentMessage(null);
+        if (!quiet || fromDeepLink) {
+          setPaymentError(
+            'Could not find a verified payment record for this reference — no course was unlocked.',
+          );
+        }
       } else if (!quiet) {
         setPaymentError(null);
         setPaymentMessageKind('info');
@@ -338,6 +379,7 @@ export const App: React.FC = () => {
 
   // Auto-check pending payment, deep links (coaprep://payment-return) & cloud unlocks
   useEffect(() => {
+    let cancelled = false;
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
         void verifyPendingPayment(true);
@@ -356,8 +398,9 @@ export const App: React.FC = () => {
       urlSubPromise = CapApp.addListener('appUrlOpen', ({ url }) => {
         try {
           if (PLAY_STORE_READER_MODE) return;
-          if (!url || !url.startsWith('coaprep://payment-return')) return;
+          if (!url) return;
           const parsed = new URL(url);
+          if (parsed.protocol !== 'coaprep:' || parsed.hostname !== 'payment-return') return;
           const txnId = (parsed.searchParams.get('txnId') || '').trim();
           const modParam = (parsed.searchParams.get('moduleKey') || '').trim().toLowerCase();
           const modKey =
@@ -386,7 +429,7 @@ export const App: React.FC = () => {
     }
     if (progress.profile?.uid) {
       void pullCoaCloudData(progress.profile.uid).then((cloud) => {
-        if (cloud) {
+        if (!cancelled && cloud) {
           // Server is authoritative for entitlements & expiry, non-regressing merge for learning history
           const updated = mergeCloudProgress(cloud);
           setProgress(updated);
@@ -395,6 +438,7 @@ export const App: React.FC = () => {
       });
     }
     return () => {
+      cancelled = true;
       document.removeEventListener('visibilitychange', onVisible);
       if (stateSubPromise) void stateSubPromise.then((h) => h.remove()).catch(() => undefined);
       if (urlSubPromise) void urlSubPromise.then((h) => h.remove()).catch(() => undefined);
@@ -437,20 +481,25 @@ export const App: React.FC = () => {
         setPaymentError(res.error || 'Could not start PhonePe checkout.');
         return;
       }
-      setProgress(
-        savePendingPayment({
-          txnId: res.payment.txnId,
-          moduleKey,
-          createdAt: new Date().toISOString(),
-        }),
-      );
       if (res.gateway?.redirectUrl) {
+        const safeRedirectUrl = getSafeHttpsRedirectUrl(res.gateway.redirectUrl);
+        if (!safeRedirectUrl) {
+          setPaymentError('Received an invalid payment redirect URL. Please retry shortly.');
+          return;
+        }
+        setProgress(
+          savePendingPayment({
+            txnId: res.payment.txnId,
+            moduleKey,
+            createdAt: new Date().toISOString(),
+          }),
+        );
         setPaymentMessageKind('info');
         setPaymentMessage('PhonePe checkout opened. Complete payment and return to unlock automatically.');
         if (Capacitor.isNativePlatform()) {
-          window.open(res.gateway.redirectUrl, '_system');
+          window.open(safeRedirectUrl, '_system');
         } else {
-          window.open(res.gateway.redirectUrl, '_blank', 'noopener,noreferrer');
+          window.open(safeRedirectUrl, '_blank', 'noopener,noreferrer');
         }
       } else {
         setPaymentError(
@@ -465,8 +514,12 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleUpdateUnlockedModules = (mods: Partial<UnlockedModules>) => {
-    const updated = saveUnlockedModules(mods);
+  const handleUpdateUnlockedModules = (
+    mods: Partial<UnlockedModules>,
+    authoritative = false,
+    expiryMeta?: { accessExpiresAt?: string | null; isExpired?: boolean },
+  ) => {
+    const updated = saveUnlockedModules(mods, authoritative, expiryMeta);
     setProgress(updated);
     void syncDailyStudyNotification(updated);
   };
@@ -605,6 +658,7 @@ export const App: React.FC = () => {
         { accessExpiresAt: null, isExpired: false },
       );
       updated = savePendingPayment(null);
+      clearAllQuizDrafts();
       pendingBuyModuleRef.current = null;
       void cancelAllDailyStudyNotifications();
     } else if (pendingBuyModuleRef.current) {
@@ -736,7 +790,7 @@ export const App: React.FC = () => {
                     <div className="truncate text-[16px] font-black leading-tight tracking-tight min-[360px]:text-[18.5px]">
                       COA Exam DoTE Prep
                     </div>
-                    <div className="truncate text-[10.5px] font-medium text-blue-100/95 min-[360px]:text-[11.5px]">
+                    <div className="truncate text-[11px] font-medium text-blue-100/95 min-[360px]:text-[11.5px]">
                       Typing Thalaiva
                     </div>
                   </div>
@@ -806,23 +860,42 @@ export const App: React.FC = () => {
                       {activePdf === 'theory' ? '← Notes' : '← Back'}
                     </button>
                     <span className="flex items-center gap-1.5 text-xs font-extrabold">
-                      {activePdf === 'practical' ? 'COA Practical Book' : 'Theory PDF (Coming Soon)'}
-                      {activePdf === 'theory' && (
-                        <span className="rounded bg-emerald-400/25 px-1.5 py-0.5 text-[11.5px] font-black text-emerald-200">
-                          FREE
-                        </span>
-                      )}
+                      {activePdf === 'practical' ? 'COA Practical Book' : 'Theory Book PDF — Coming Soon'}
                     </span>
                     <span className="w-12" />
                   </div>
                   <div className="min-h-0 flex-1">
-                    {isPdfUnlocked(activePdf, progress.unlockedModules) ? (
+                    {activePdf === 'theory' ? (
+                      <div className="flex min-h-full items-center justify-center p-5">
+                        <div className="w-full max-w-md space-y-3 rounded-3xl border border-amber-200 bg-white p-6 text-center shadow-sm">
+                          <div className="mx-auto inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-900">
+                            Theory Book PDF — Coming Soon
+                          </div>
+                          <h2 className="text-lg font-extrabold text-slate-900">
+                            June 2025 Theory e-Book Pending Upload
+                          </h2>
+                          <p className="text-sm leading-relaxed text-slate-600">
+                            The downloadable Theory Book PDF is not yet available. Meanwhile, all <strong>31 Visual Theory Notes &amp; Diagrams</strong> are ready to study right inside the Theory tab!
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActivePdf(null);
+                              setActiveTab('theory');
+                            }}
+                            className="tap-press min-h-[48px] w-full rounded-2xl bg-[#05166E] px-4 py-3 text-sm font-extrabold text-white shadow-sm"
+                          >
+                            Open 31 Visual Theory Notes →
+                          </button>
+                        </div>
+                      </div>
+                    ) : isPdfUnlocked(activePdf, progress.unlockedModules) ? (
                       <Suspense fallback={<TabLoadingFallback />}>
                         <PdfReaderTab
                           kind={activePdf}
-                          title={activePdf === 'practical' ? 'COA Practical Book' : 'COA Theory Book'}
-                          pdfUrl={activePdf === 'practical' ? './pdfs/coa_practical.pdf' : './pdfs/coa_theory.pdf'}
-                          dropPathHint={activePdf === 'practical' ? 'public/pdfs/coa_practical.pdf' : 'public/pdfs/coa_theory.pdf'}
+                          title="COA Practical Book"
+                          pdfUrl="./pdfs/coa_practical.pdf"
+                          dropPathHint="public/pdfs/coa_practical.pdf"
                           initialPage={progress.pdfPages[activePdf]}
                           onPageChange={(p) => setProgress(savePdfPage(activePdf, p))}
                           registerBackHandler={registerBackHandler}

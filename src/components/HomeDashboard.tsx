@@ -355,21 +355,25 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         >
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-[11.5px] font-black uppercase text-slate-950">
-                <Crown className="h-3 w-3" /> Complete Pass
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-black uppercase text-slate-950">
+                <Crown className="h-3 w-3" /> BEST VALUE
               </span>
-              <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11.5px] font-extrabold text-amber-200">
-                Save ₹49 vs Separate
+              <span className="rounded-full bg-emerald-400 px-2 py-0.5 text-[11px] font-black text-slate-950">
+                SAVE 50%
+              </span>
+              <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-extrabold text-amber-200">
+                🍗 Less than 1 Chicken Biryani
               </span>
             </div>
             <div className="mt-1.5 text-sm font-extrabold leading-snug">
-              Complete Pass — <span className="tabular-nums text-amber-300">₹149</span>
+              Complete Pass — <span className="tabular-nums mr-1 text-xs font-semibold text-blue-200/80 line-through">₹299</span>
+              <span className="tabular-nums text-amber-300">₹149</span>
             </div>
-            <div className="mt-0.5 text-[11px] text-blue-100">
-              Practical Workbook (₹99) + 31 Theory Notes &amp; Quizzes (₹99) — Theory Book PDF — Coming Soon!
+            <div className="mt-0.5 text-[11.5px] text-blue-100">
+              Save ₹49 vs buying separately (₹198) • Theory Book PDF — Coming Soon (Included free).
             </div>
           </div>
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-400 text-[#05166E] shadow-sm">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-400 text-[#05166E] shadow-sm">
             <ChevronRight className="h-5 w-5" />
           </span>
         </button>
@@ -379,14 +383,17 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         <button
           type="button"
           onClick={() => onNavigateTab('courses')}
-          className="flex w-full items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 to-emerald-50 p-3.5 text-left shadow-xs active:opacity-90"
+          className="flex min-h-[48px] w-full items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 to-emerald-50 p-3.5 text-left shadow-xs active:opacity-90"
         >
           <div className="min-w-0">
-            <div className="text-xs font-extrabold text-slate-900">
-              Upgrade for ₹50 — Add 31 Visual Theory Notes
+            <div className="mb-1 inline-flex rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-black text-[#05166E]">
+              Upgrade Credit Applied (-₹49)
             </div>
-            <div className="text-[11px] font-medium text-slate-600">
-              Or ₹100 for Complete Pass (incl. ₹99 Practical Workbook)
+            <div className="text-xs font-extrabold text-slate-900">
+              Pay only ₹50 — Add 31 Visual Theory Notes
+            </div>
+            <div className="text-[11.5px] font-medium text-slate-600">
+              Or pay only ₹100 for Complete Pass (incl. Practical Workbook)
             </div>
           </div>
           <ChevronRight className="h-4 w-4 shrink-0 text-amber-700" />

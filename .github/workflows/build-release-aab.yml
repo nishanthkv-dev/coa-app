@@ -78,7 +78,7 @@ jobs:
             exit 1
           fi
           npm run build
-          if grep -rnE 'coa-buy-course|coa-refund-policy|initiateCoaPhonePe|openCoaWebCheckout|₹149|₹199|₹397|₹99|₹49|Special Offer|Chicken Biryani|Verified PhonePe UPI' dist/index.html dist/assets/*.js; then
+          if grep -rnE 'coa-buy-course|coa-refund-policy|coa-payment-return|exchange-handoff|initiateCoaPhonePe|openCoaWebCheckout|₹149|₹199|₹299|₹397|₹100|₹99|₹50|₹49|Special Offer|Chicken Biryani|Chicken Roll|Teas & Snacks|Verified PhonePe UPI' dist/index.html dist/assets/*.js; then
             echo "::error::Reader Mode violation: purchase/price artifact leaked into dist/"
             exit 1
           fi
@@ -103,7 +103,7 @@ jobs:
           TMP_AAB="$RUNNER_TEMP/aab_audit"
           rm -rf "$TMP_AAB" && mkdir -p "$TMP_AAB"
           unzip -q "$AAB" -d "$TMP_AAB"
-          if grep -rnE 'coa-buy-course|coa-refund-policy|initiateCoaPhonePe|openCoaWebCheckout|₹149|₹199|₹397|₹99|₹49|Special Offer|Chicken Biryani|Verified PhonePe UPI' "$TMP_AAB/base/assets/public/index.html" "$TMP_AAB/base/assets/public/assets/"*.js; then
+          if grep -rnE 'coa-buy-course|coa-refund-policy|coa-payment-return|exchange-handoff|initiateCoaPhonePe|openCoaWebCheckout|₹149|₹199|₹299|₹397|₹100|₹99|₹50|₹49|Special Offer|Chicken Biryani|Chicken Roll|Teas & Snacks|Verified PhonePe UPI' "$TMP_AAB/base/assets/public/index.html" "$TMP_AAB/base/assets/public/assets/"*.js; then
             echo "::error::Reader Mode violation inside extracted AAB web assets"
             exit 1
           fi

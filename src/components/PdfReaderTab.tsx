@@ -212,7 +212,9 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
         setCurrentPage(target);
         if (target > 1) {
           window.setTimeout(() => {
-            document.getElementById(`pdf-page-${target}`)?.scrollIntoView({ behavior: 'auto' });
+            if (!cancelled) {
+              document.getElementById(`pdf-page-${target}`)?.scrollIntoView({ behavior: 'auto' });
+            }
           }, 180);
         }
       } catch {
@@ -356,9 +358,22 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
         className="shell-scroll min-h-0 flex-1 overflow-auto px-2.5 py-3"
       >
         {loading && (
-          <div className="flex h-64 flex-col items-center justify-center gap-2 text-sm text-slate-500">
-            <Loader2 className="h-6 w-6 animate-spin text-blue-700" />
-            Opening book...
+          <div className="mx-auto max-w-md space-y-3 py-4" role="status" aria-label="Opening book">
+            <div
+              className={`aspect-[1/1.414] w-full animate-pulse rounded-2xl p-6 shadow-sm ${
+                darkBg ? 'bg-slate-800' : 'bg-white'
+              }`}
+            >
+              <div className={`h-5 w-2/3 rounded-lg ${darkBg ? 'bg-slate-700' : 'bg-slate-200'}`} />
+              <div className={`mt-4 h-3 w-full rounded ${darkBg ? 'bg-slate-700' : 'bg-slate-200'}`} />
+              <div className={`mt-2 h-3 w-5/6 rounded ${darkBg ? 'bg-slate-700' : 'bg-slate-200'}`} />
+              <div className={`mt-2 h-3 w-4/5 rounded ${darkBg ? 'bg-slate-700' : 'bg-slate-200'}`} />
+              <div className={`mt-6 h-32 w-full rounded-xl ${darkBg ? 'bg-slate-700/70' : 'bg-slate-100'}`} />
+            </div>
+            <div className="flex items-center justify-center gap-2 text-xs font-semibold text-slate-500">
+              <Loader2 className="h-4 w-4 animate-spin text-[#05166E]" />
+              Opening workbook…
+            </div>
           </div>
         )}
 

@@ -411,6 +411,7 @@ export function saveProfile(profile: StudentProfile | null): StoredProgress {
   // Cross-account isolation: if a DIFFERENT Google account signs in on the same device,
   // reset local learning state so Student A's scores/mistakes never pollute Student B's cloud record.
   if (profile?.uid && cur.profileUid && cur.profileUid !== profile.uid) {
+    clearAllQuizDrafts();
     const clean: StoredProgress = {
       ...DEFAULT_PROGRESS,
       profileUid: profile.uid,
@@ -717,6 +718,19 @@ export function readQuizDraft(quizId: string): QuizDraftState | null {
 export function clearQuizDraft(quizId: string): void {
   try {
     localStorage.removeItem(`${QUIZ_DRAFT_PREFIX}${quizId}`);
+  } catch {
+    // Non-fatal
+  }
+}
+
+export function clearAllQuizDrafts(): void {
+  try {
+    const toRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(QUIZ_DRAFT_PREFIX)) toRemove.push(k);
+    }
+    for (const k of toRemove) localStorage.removeItem(k);
   } catch {
     // Non-fatal
   }

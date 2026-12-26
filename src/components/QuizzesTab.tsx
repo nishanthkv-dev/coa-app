@@ -311,8 +311,8 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
                 : PLAY_STORE_READER_MODE
                   ? 'Unit 1 Subtopic 1 is available as a Free Preview. Sign in with your enrolled account for full access.'
                   : progress.unlockedModules.quiz
-                    ? 'Quiz Pack unlocked. Upgrade for ₹50 (31 Notes) or ₹100 (Complete Pass)!'
-                    : 'U1-ST1 is FREE. Complete Pass ₹149, Practical ₹99, Combo ₹99, or Quizzes ₹49.'}
+                    ? 'Quiz Pack unlocked. Upgrade Credit (-₹49): pay ₹50 (Combo) or ₹100 (Complete Pass)!'
+                    : 'U1-ST1 is FREE. Complete Pass ₹149 (MRP ₹299 • SAVE 50%), Combo ₹99, Practical ₹99, Quiz ₹49.'}
           </p>
         </div>
 

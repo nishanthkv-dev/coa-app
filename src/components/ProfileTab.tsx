@@ -37,12 +37,17 @@ import { CompleteProfileModal } from './CompleteProfileModal';
 import { MobileDigitInput, isValidIndianMobile, normalizeIndianMobile } from './MobileDigitInput';
 import { getNotificationPermissionState } from '../lib/notificationService';
 import { PLAY_STORE_READER_MODE } from '../lib/phonepeService';
+import { readProgress } from '../lib/storage';
 
 interface ProfileTabProps {
   progress: StoredProgress;
   onSaveProfile: (profile: StudentProfile | null) => void;
   onMergeCloudScores: (scores: StoredProgress['bestScores']) => void;
-  onUpdateUnlockedModules: (mods: Partial<UnlockedModules>) => void;
+  onUpdateUnlockedModules: (
+    mods: Partial<UnlockedModules>,
+    authoritative?: boolean,
+    expiryMeta?: { accessExpiresAt?: string | null; isExpired?: boolean },
+  ) => void;
   onUpdateNotificationPref: (pref: NotificationPreference) => void;
   onUpdateDailyGoal?: (target: 1 | 2 | 3) => void;
   onSignedIn?: () => void;
@@ -100,11 +105,17 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
   const [draftEmail, setDraftEmail] = useState('');
   const [pendingProfileBase, setPendingProfileBase] = useState<StudentProfile | null>(null);
 
-  const cloudExtra = {
-    unitStats: progress.unitStats,
-    mistakes: progress.mistakes,
-    streak: progress.streak,
-    completedTheorySubtopics: progress.completedTheorySubtopics,
+  const getFreshCloudSyncPayload = () => {
+    const fresh = readProgress();
+    return {
+      bestScores: fresh.bestScores,
+      extra: {
+        unitStats: fresh.unitStats,
+        mistakes: fresh.mistakes,
+        streak: fresh.streak,
+        completedTheorySubtopics: fresh.completedTheorySubtopics,
+      },
+    };
   };
 
   const handleGoogleSignIn = async () => {
@@ -122,14 +133,18 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
         mobileNumber: cloud?.profile?.mobileNumber || '',
       };
 
+      // F-14: Save profile FIRST so cross-account switch wipes Student A's local state before merging Student B's cloud data
+      onSaveProfile(merged);
+
       if (cloud?.bestScores) {
         onMergeCloudScores(cloud.bestScores);
       }
       if (cloud?.unlockedModules) {
-        onUpdateUnlockedModules(cloud.unlockedModules);
+        onUpdateUnlockedModules(cloud.unlockedModules, true, {
+          accessExpiresAt: cloud.accessExpiresAt ?? null,
+          isExpired: cloud.isExpired,
+        });
       }
-
-      onSaveProfile(merged);
 
       // Show Complete Your Profile popup if City or Mobile is missing (unless skipped this session)
       const needsDetails =
@@ -149,7 +164,8 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
         setModalMode('complete');
       } else {
         if (onSignedIn) onSignedIn();
-        const synced = await syncCoaProfileToCloud(merged, progress.bestScores, cloudExtra);
+        const freshPayload = getFreshCloudSyncPayload();
+        const synced = await syncCoaProfileToCloud(merged, freshPayload.bestScores, freshPayload.extra);
         setMessage(
           synced
             ? 'Signed in with Google and saved to cloud!'
@@ -196,9 +212,9 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
       setError('Please enter your City / Area.');
       return;
     }
-    const mobileDigits = draftMobile.replace(/\D/g, '');
-    if (mobileDigits.length !== 10) {
-      setError('Please enter a valid 10-digit mobile number.');
+    const mobileDigits = normalizeIndianMobile(draftMobile);
+    if (!isValidIndianMobile(mobileDigits)) {
+      setError('Please enter a valid 10-digit Indian mobile number (starts with 6, 7, 8, or 9).');
       return;
     }
 
@@ -213,7 +229,8 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
       updatedAt: new Date().toISOString(),
     };
     onSaveProfile(updated);
-    const synced = await syncCoaProfileToCloud(updated, progress.bestScores, cloudExtra);
+    const freshPayload = getFreshCloudSyncPayload();
+    const synced = await syncCoaProfileToCloud(updated, freshPayload.bestScores, freshPayload.extra);
     setBusy(false);
     setModalMode(null);
     setPendingProfileBase(null);
@@ -639,7 +656,8 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
           onSave={async (updated) => {
             setBusy(true);
             onSaveProfile(updated);
-            const synced = await syncCoaProfileToCloud(updated, progress.bestScores, cloudExtra);
+            const freshPayload = getFreshCloudSyncPayload();
+            const synced = await syncCoaProfileToCloud(updated, freshPayload.bestScores, freshPayload.extra);
             setBusy(false);
             setModalMode(null);
             setPendingProfileBase(null);

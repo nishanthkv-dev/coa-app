@@ -1,9 +1,11 @@
 import React, { useEffect } from 'react';
-import { CheckCircle2, Crown, ExternalLink, Loader2, Lock, ShieldCheck, XCircle } from 'lucide-react';
+import { CheckCircle2, Crown, ExternalLink, Loader2, Lock, ShieldCheck } from 'lucide-react';
 import type { CoaModuleKey, UnlockedModules } from '../types/coa';
 import {
+  COA_LAUNCH_TAG,
   COA_MODULE_CATALOG,
   COA_TRUST_LINE,
+  COA_UPGRADE_REASSURANCE,
   PLAY_STORE_READER_MODE,
   getEffectiveComboPrice,
   getEffectiveCompletePassPrice,
@@ -99,23 +101,41 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
     return (
       <div className="mx-auto w-full max-w-md space-y-2.5">
         <div className="rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-950 p-5 text-white shadow-xl shadow-blue-950/25">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[11.5px] font-black uppercase tracking-wider text-slate-950">
-              <Crown className="h-3 w-3" />
-              {completeInfo.isUpgrade ? 'Smart Upgrade' : 'Best Choice • Complete Pass'}
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-300/20 px-2.5 py-0.5 text-[11.5px] font-extrabold text-amber-200 ring-1 ring-amber-300/40">
-              {completeInfo.isUpgrade ? `Only ₹${completeInfo.price} more` : COA_MODULE_CATALOG.complete_pass.valuePill}
-            </span>
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wide text-slate-950">
+                <Crown className="h-3 w-3" />
+                {completeInfo.isUpgrade
+                  ? completeInfo.creditLabel
+                  : COA_MODULE_CATALOG.complete_pass.categoryLabel}
+              </span>
+              {!completeInfo.isUpgrade && (
+                <span className="rounded-full bg-emerald-400 px-2 py-0.5 text-[11px] font-black text-slate-950">
+                  {COA_MODULE_CATALOG.complete_pass.savingsBadge}
+                </span>
+              )}
+            </div>
+            <div className="shrink-0 text-right">
+              <div className="tabular-nums text-[11px] font-bold text-blue-200/85 line-through">
+                ₹{completeInfo.mrp}
+              </div>
+              <div className="tabular-nums text-xl font-black leading-tight text-amber-300">
+                ₹{completeInfo.price}
+              </div>
+            </div>
           </div>
 
-          <h2 className="tabular-nums mt-2.5 text-lg font-extrabold leading-snug tracking-tight">
-            All-in-One COA Mastery Pass — ₹{completeInfo.price}
-          </h2>
-          <p className="mt-1 rounded-xl bg-white/10 px-3 py-2 text-[11px] font-semibold leading-snug text-amber-100">
+          <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-amber-300/15 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-200 ring-1 ring-amber-300/35">
             {completeInfo.isUpgrade
-              ? completeInfo.label
-              : COA_MODULE_CATALOG.complete_pass.valueLine}
+              ? `✨ Pay only ₹${completeInfo.price} more`
+              : COA_MODULE_CATALOG.complete_pass.valuePill}
+          </div>
+
+          <h2 className="mt-2 text-lg font-extrabold leading-snug tracking-tight">
+            Complete Pass
+          </h2>
+          <p className="mt-1 rounded-xl bg-white/10 px-3 py-2 text-[11.5px] font-semibold leading-snug text-amber-100">
+            {completeInfo.label}
           </p>
 
           <ul className="mt-3 space-y-1.5 text-[11.5px] font-semibold text-blue-50">
@@ -133,7 +153,7 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
               <button
                 type="button"
                 onClick={() => void openCoaWebCheckoutWithAutoLogin('complete_pass')}
-                className="tap-press inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-2.5 py-1.5 text-[11.5px] font-extrabold text-amber-200 ring-1 ring-amber-300/40"
+                className="tap-press inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-[11.5px] font-extrabold text-amber-200 ring-1 ring-amber-300/40"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 Pay on Secure Web Checkout
@@ -145,13 +165,13 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
             type="button"
             disabled={busyKey !== null}
             onClick={() => onBuy('complete_pass')}
-            className="tap-press mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-300 py-3.5 text-sm font-black text-[#05166E] shadow-md disabled:opacity-60"
+            className="tap-press mt-4 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-300 py-3 text-sm font-black text-[#05166E] shadow-md disabled:opacity-60"
           >
             {passBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
             {passBusy
               ? 'Opening PhonePe...'
               : completeInfo.isUpgrade
-                ? `Upgrade to Complete Pass — ₹${completeInfo.price}`
+                ? `Upgrade Complete Pass — ₹${completeInfo.price}`
                 : 'Unlock Complete Pass — ₹149'}
           </button>
 
@@ -159,14 +179,14 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
             type="button"
             disabled={busyKey !== null}
             onClick={() => onBuy('theory_quiz_combo')}
-            className="tap-press mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-300/50 bg-emerald-500/20 py-2.5 text-xs font-extrabold text-emerald-100 disabled:opacity-60"
+            className="tap-press mt-2.5 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-300/50 bg-emerald-500/20 px-3 py-2 text-xs font-extrabold text-emerald-100 disabled:opacity-60"
           >
             {comboBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
             {comboBusy
               ? 'Opening PhonePe...'
               : comboInfo.isUpgrade
-                ? 'Or Add 31 Theory Notes — ₹50'
-                : '🎁 Theory Notes + Quiz Combo — ₹99'}
+                ? 'Pay Only ₹50 — Add Theory Notes (-₹49 Credit)'
+                : 'Theory + Quiz Combo — ₹99 (MRP ₹199 • SAVE 50%)'}
           </button>
 
           {showQuizOnlyOption && (
@@ -174,37 +194,29 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
               type="button"
               disabled={busyKey !== null}
               onClick={() => onBuy('quiz')}
-              className="tap-press mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-white/10 py-2 text-[11.5px] font-bold text-blue-100 disabled:opacity-60"
+              className="tap-press mt-2 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3 py-2 text-[11.5px] font-bold text-blue-100 disabled:opacity-60"
             >
               {quizBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-              {quizBusy ? 'Opening PhonePe...' : '🫖 Quizzes Only (2 Teas) — ₹49'}
+              {quizBusy ? 'Opening PhonePe...' : 'Quiz Only Starter Pack — ₹49 (MRP ₹99)'}
             </button>
-          )}
-
-          {showQuizOnlyOption && (
-            <div className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11.5px] text-blue-200/85">
-              <span className="inline-flex items-center gap-1">
-                <XCircle className="h-3 w-3" /> ₹49 excludes Theory Notes
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <XCircle className="h-3 w-3" /> ₹49 excludes Practical PDF
-              </span>
-            </div>
           )}
 
           {onTryFreePreview && (
             <button
               type="button"
               onClick={onTryFreePreview}
-              className="tap-press mt-2.5 w-full rounded-xl border border-white/25 bg-white/5 py-2 text-[11px] font-extrabold text-white"
+              className="tap-press mt-2.5 min-h-[44px] w-full rounded-xl border border-white/25 bg-white/5 py-2 text-[11.5px] font-extrabold text-white"
             >
-              Try Unit 1 Subtopic 1 (FREE Theory + Quiz)
+              Try Unit 1 Subtopic 1 (FREE Preview)
             </button>
           )}
         </div>
 
-        <p className="text-center text-[11.5px] font-semibold text-slate-500">
-          {COA_TRUST_LINE}
+        <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-center text-[11.5px] font-bold text-emerald-950">
+          {COA_UPGRADE_REASSURANCE}
+        </p>
+        <p className="text-center text-[11px] font-semibold text-slate-500">
+          {COA_LAUNCH_TAG} • {COA_TRUST_LINE}
         </p>
       </div>
     );
@@ -215,39 +227,60 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
   return (
     <div className="mx-auto w-full max-w-md space-y-3">
       <div className="rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-[#05166E] to-indigo-950 p-4 text-white shadow-lg">
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[11.5px] font-black uppercase text-slate-950">
-            <Crown className="h-3 w-3" /> {completeInfo.isUpgrade ? 'Smart Upgrade' : 'Best Value'}
-          </span>
-          <span className="tabular-nums text-base font-black text-amber-300">₹{completeInfo.price}</span>
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-black uppercase text-slate-950">
+              <Crown className="h-3 w-3" /> {completeInfo.isUpgrade ? completeInfo.creditLabel : 'BEST VALUE'}
+            </span>
+            {!completeInfo.isUpgrade && (
+              <span className="rounded-full bg-emerald-400 px-2 py-0.5 text-[11px] font-black text-slate-950">
+                {COA_MODULE_CATALOG.complete_pass.savingsBadge}
+              </span>
+            )}
+          </div>
+          <div className="shrink-0 text-right">
+            <div className="tabular-nums text-[11px] font-bold text-blue-200/80 line-through">₹{completeInfo.mrp}</div>
+            <div className="tabular-nums text-base font-black leading-tight text-amber-300">₹{completeInfo.price}</div>
+          </div>
         </div>
         <h3 className="mt-2 text-sm font-extrabold">
-          All-in-One Pass: Practical + 31 Theory Notes + Quizzes
+          Complete Pass: Practical + 31 Theory Notes + 62 Quizzes
         </h3>
         <p className="mt-0.5 text-[11px] font-medium text-blue-100">
-          Theory Book PDF — Coming Soon
+          Theory Book PDF — Coming Soon (Included free — auto-unlocks when released.)
         </p>
         <button
           type="button"
           disabled={busyKey !== null}
           onClick={() => onBuy('complete_pass')}
-          className="tap-press mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl bg-amber-400 py-2.5 text-xs font-black text-[#05166E] disabled:opacity-60"
+          className="tap-press mt-2.5 flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl bg-amber-400 py-2.5 text-xs font-black text-[#05166E] disabled:opacity-60"
         >
           {passBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />}
-          {passBusy ? 'Opening PhonePe...' : `Unlock Complete COA Pass — ₹${completeInfo.price}`}
+          {passBusy ? 'Opening PhonePe...' : completeInfo.isUpgrade ? `Upgrade Complete Pass — ₹${completeInfo.price}` : `Unlock Complete Pass — ₹${completeInfo.price}`}
         </button>
       </div>
 
       <div className="card-bento p-5">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#05166E] to-indigo-700 text-white shadow-sm">
-            <Lock className="h-5 w-5" />
+        <div className="flex items-start justify-between gap-2.5">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#05166E] to-indigo-700 text-white shadow-sm">
+              <Lock className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap gap-1">
+                <span className="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-black text-emerald-800">
+                  {spec.savingsBadge}
+                </span>
+                <span className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-amber-900">
+                  {spec.valuePill}
+                </span>
+              </div>
+              <h2 className="mt-1 text-base font-extrabold leading-snug text-slate-900">{spec.title}</h2>
+            </div>
           </div>
-          <div className="min-w-0">
-            <span className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[11.5px] font-extrabold text-amber-900">
-              {spec.valuePill}
-            </span>
-            <h2 className="mt-0.5 text-base font-extrabold leading-snug text-slate-900">{spec.title}</h2>
+          <div className="shrink-0 text-right">
+            <div className="tabular-nums text-[11px] font-bold text-slate-400 line-through">₹{spec.mrpInr}</div>
+            <div className="tabular-nums text-base font-black text-[#05166E]">₹{spec.priceInr}</div>
           </div>
         </div>
 
@@ -280,17 +313,17 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
           type="button"
           disabled={busyKey !== null}
           onClick={() => onBuy('practical')}
-          className="tap-press mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#05166E] py-3 text-xs font-extrabold text-white shadow-sm disabled:opacity-60"
+          className="tap-press mt-4 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#05166E] py-3 text-xs font-extrabold text-white shadow-sm disabled:opacity-60"
         >
           {pracBusy ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
             <ShieldCheck className="h-4 w-4 text-amber-300" />
           )}
-          {pracBusy ? 'Opening PhonePe...' : `Or Unlock Practical Book Only — ₹${spec.priceInr}`}
+          {pracBusy ? 'Opening PhonePe...' : `Unlock Practical Workbook Only — ₹${spec.priceInr}`}
         </button>
 
-        <p className="mt-2.5 text-center text-[11.5px] font-medium text-slate-400">
+        <p className="mt-2.5 text-center text-[11px] font-medium text-slate-500">
           {COA_TRUST_LINE}
         </p>
       </div>

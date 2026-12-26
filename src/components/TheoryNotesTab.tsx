@@ -604,7 +604,10 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400 px-2.5 py-0.5 text-[11.5px] font-black uppercase text-slate-950">
                   <CheckCircle2 className="h-3 w-3" /> First Topic Mastered!
                 </span>
-                <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11.5px] font-extrabold text-amber-200">
+                <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-black text-slate-950">
+                  SAVE 50%
+                </span>
+                <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-extrabold text-amber-200">
                   Save ₹49 vs Separate
                 </span>
               </div>
@@ -612,13 +615,13 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                 Great start! Ready to unlock all 31 topics?
               </h3>
               <p className="mt-1 text-xs leading-relaxed text-blue-100">
-                Get all 31 Visual Theory Notes, 2,000+ Quizzes, PYQs &amp; the Practical Workbook PDF for just <strong className="text-amber-300">₹149</strong> (Theory Book PDF — Coming Soon).
+                Get Practical Workbook (113 pp), 31 Visual Theory Notes &amp; 62 Quizzes for <span className="line-through opacity-80">₹299</span> <strong className="text-amber-300">₹149</strong>. Theory Book PDF — Coming Soon (Included free — auto-unlocks when released.)
               </p>
               <button
                 type="button"
                 disabled={paymentBusyKey !== null}
                 onClick={() => onBuyModule('complete_pass')}
-                className="tap-press mt-3.5 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-300 py-3 text-xs font-black text-[#05166E] shadow-md disabled:opacity-60"
+                className="tap-press mt-3.5 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-300 py-3 text-xs font-black text-[#05166E] shadow-md disabled:opacity-60"
               >
                 <Crown className="h-4 w-4" />
                 Unlock Complete Pass — ₹149
@@ -774,7 +777,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
               <Lock className="h-3.5 w-3.5 text-amber-300" />
             )}
             <span>Theory PDF</span>
-            <span className="rounded bg-amber-300/25 px-1 py-0.5 text-[10.5px] font-black text-amber-100">
+            <span className="rounded bg-amber-300/25 px-1 py-0.5 text-[11px] font-black text-amber-100">
               SOON
             </span>
           </button>
@@ -789,11 +792,14 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
           className="tap-press flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-50 to-emerald-50 p-3.5 text-left shadow-xs"
         >
           <div className="min-w-0">
+            <div className="mb-1 inline-flex rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-black text-[#05166E]">
+              Upgrade Credit Applied (-₹49)
+            </div>
             <div className="text-xs font-extrabold text-slate-900">
-              Upgrade for ₹50 — Unlock All 31 Visual Theory Notes
+              Pay only ₹50 — Unlock All 31 Visual Theory Notes
             </div>
             <div className="text-[11.5px] font-semibold text-emerald-800">
-              You already own Quizzes! Only ₹50 difference applies (Theory Book PDF — Coming Soon).
+              Theory Book PDF — Coming Soon (Included free — auto-unlocks when released.)
             </div>
           </div>
           <span className="shrink-0 rounded-xl bg-[#05166E] px-3 py-1.5 text-[11px] font-extrabold text-amber-300">

@@ -249,7 +249,7 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
                   />
                 </div>
                 <span
-                  className={`text-[10.5px] font-bold ${
+                  className={`text-[11px] font-bold ${
                     d.isToday ? 'text-[#05166E]' : 'text-slate-500'
                   }`}
                 >
@@ -295,7 +295,7 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
                 <div className="text-[11.5px] font-extrabold leading-tight text-slate-900">
                   {a.title}
                 </div>
-                <div className="mt-0.5 text-[10.5px] leading-snug text-slate-600">
+                <div className="mt-0.5 text-[11px] leading-snug text-slate-600">
                   {a.description}
                 </div>
               </div>
