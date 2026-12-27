@@ -178,11 +178,13 @@ try {
     assert.deepEqual(subQuizIds.filter((x) => !noteIds.includes(x)), []);
   });
 
-  await test('Content', 'Practical & Theory PDFs exist and are non-empty', () => {
+  await test('Content', 'Practical PDF exists, is non-empty, and wrong placeholder Theory PDF is removed', () => {
     const pSize = fs.statSync(path.join(ROOT, 'public/pdfs/coa_practical.pdf')).size;
-    const tSize = fs.statSync(path.join(ROOT, 'public/pdfs/coa_theory.pdf')).size;
     assert.ok(pSize > 1_000_000);
-    assert.ok(tSize > 1_000_000);
+    assert.ok(
+      !fs.existsSync(path.join(ROOT, 'public/pdfs/coa_theory.pdf')),
+      'Wrong placeholder coa_theory.pdf must stay removed until the genuine Theory PDF is supplied',
+    );
   });
 
   console.log('\n=== 2. ANDROID & PLAY COMPLIANCE STATIC AUDIT ===');
@@ -247,7 +249,7 @@ try {
     assert.ok(mobileInputSrc.includes('PLAY_STORE_READER_MODE'), 'MobileDigitInput must guard receipts copy in Reader Mode');
 
     const quizzesSrc = fs.readFileSync(path.join(ROOT, 'src/components/QuizzesTab.tsx'), 'utf8').replace(/\r\n/g, '\n');
-    assert.ok(quizzesSrc.includes("PLAY_STORE_READER_MODE ? 'Included in Account'"));
+    assert.ok(quizzesSrc.includes("PLAY_STORE_READER_MODE ? 'Account Access'"));
     assert.ok(quizzesSrc.includes("PLAY_STORE_READER_MODE\n                  ? 'Unit 1 Subtopic 1"));
 
     const notifSrc = fs.readFileSync(path.join(ROOT, 'src/lib/notificationService.ts'), 'utf8');
@@ -1758,6 +1760,37 @@ try {
       assert.ok(retHtml.includes('Payment Was Cancelled'));
       assert.ok(retHtml.includes('Payment Failed'));
       assert.ok(retHtml.includes('Amount Mismatch — Not Unlocked'));
+    });
+
+    await test('PlayReadiness-Fixes', 'PaywallCard empty-highlights, ProfileTab purchases, App appUrlOpen & retry catch, firebaseService timeouts/8y, MainActivity nav contrast, CI zlib/payment-return, My Library & Account Access', () => {
+      const pwSrc = fs.readFileSync(path.join(ROOT, 'src/components/PaywallCard.tsx'), 'utf8');
+      assert.ok(pwSrc.includes('spec.highlights.length > 0 &&'), 'PaywallCard must guard empty highlights list in Reader Mode');
+
+      const profSrc = fs.readFileSync(path.join(ROOT, 'src/components/ProfileTab.tsx'), 'utf8');
+      assert.ok(profSrc.includes('PLAY_STORE_READER_MODE') && profSrc.includes('progress & account access'), 'ProfileTab must hide purchases copy in Reader Mode');
+
+      const appSrc = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
+      assert.ok(/if\s*\(!PLAY_STORE_READER_MODE\)\s*\{\s*urlSubPromise\s*=\s*CapApp\.addListener\('appUrlOpen'/.test(appSrc), 'App.tsx must guard appUrlOpen listener behind !PLAY_STORE_READER_MODE');
+      assert.ok(/handleRetryMistakes[\s\S]*?loadQuestionsByIds[\s\S]*?catch\s*\(err\)/.test(appSrc), 'handleRetryMistakes must catch load errors');
+
+      const fbSrc = fs.readFileSync(path.join(ROOT, 'src/lib/firebaseService.ts'), 'utf8');
+      const abortMatches = fbSrc.match(/new AbortController\(\)/g) || [];
+      assert.ok(abortMatches.length >= 3, 'firebaseService must use AbortController timeouts in sync, pull, and delete');
+      assert.ok(fbSrc.includes('12_000'), 'sync & pull must use 12s AbortController timeout');
+      assert.ok(fbSrc.includes('Number(data.retentionYears) || 8'), 'deleteCoaAccountSelf retentionYears fallback must align to 8 years');
+
+      const maSrc = fs.readFileSync(path.join(ROOT, 'android/app/src/main/java/com/typingthalaiva/coaprep/MainActivity.java'), 'utf8');
+      assert.ok(maSrc.includes('setAppearanceLightNavigationBars(false)'), 'MainActivity must use white nav bar icons over navy inset');
+
+      const mcSrc = fs.readFileSync(path.join(ROOT, 'src/components/MyCoursesTab.tsx'), 'utf8');
+      assert.ok(mcSrc.includes("PLAY_STORE_READER_MODE ? 'My Library' : 'My Courses'"), 'MyCoursesTab must show My Library in Reader Mode');
+
+      const qtSrc = fs.readFileSync(path.join(ROOT, 'src/components/QuizzesTab.tsx'), 'utf8');
+      assert.ok(qtSrc.includes("PLAY_STORE_READER_MODE ? 'Account Access'"), 'QuizzesTab must show Account Access in Reader Mode');
+
+      const ymlSrc = fs.readFileSync(path.join(ROOT, '.github/workflows/build-release-aab.yml'), 'utf8');
+      assert.ok((ymlSrc.match(/\|payment-return\|/g) || []).length >= 2, 'CI grep must catch bare payment-return in both dist and AAB scans');
+      assert.ok(ymlSrc.includes('zlib.decompress'), 'CI PDF scan must decompress FlateDecode streams via zlib');
     });
   }
 } finally {

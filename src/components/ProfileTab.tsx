@@ -283,7 +283,9 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
               {busy ? 'Signing in...' : error ? 'Try Again with Google' : 'Sign in with Google'}
             </button>
             <p className="mt-3 text-[11.5px] font-medium text-slate-500">
-              Your progress &amp; purchases stay safely synced to your Google account.
+              {PLAY_STORE_READER_MODE
+                ? 'Your progress & account access stay safely synced to your Google account.'
+                : 'Your progress & purchases stay safely synced to your Google account.'}
             </p>
           </div>
         ) : (
@@ -319,7 +321,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                   <Mail className="h-4 w-4" strokeWidth={1.9} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <div className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     Email ID <Lock className="h-3 w-3" strokeWidth={2} />
                   </div>
                   <div className="truncate text-[14px] font-semibold text-slate-800">
@@ -333,7 +335,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                   <User className="h-4 w-4" strokeWidth={1.9} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     Full Name
                   </div>
                   <div className="truncate text-[14px] font-semibold text-slate-900">
@@ -347,7 +349,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                   <MapPin className="h-4 w-4" strokeWidth={1.9} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     City / Area
                   </div>
                   <div className="truncate text-[14px] font-semibold text-slate-900">
@@ -361,7 +363,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                   <Phone className="h-4 w-4" strokeWidth={1.9} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     Mobile Number
                   </div>
                   <div className="truncate text-[14px] font-semibold text-slate-900">
@@ -574,7 +576,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                               categories: { ...cats, [key]: !on },
                             })
                           }
-                          className={`tap-press min-h-[40px] rounded-xl border px-2 text-[11px] font-bold ${
+                          className={`tap-press min-h-[44px] rounded-xl border px-2 text-[11px] font-bold ${
                             on
                               ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
                               : 'border-slate-200 bg-slate-50 text-slate-500'
@@ -593,7 +595,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
 
         {/* Play Store Legal, Support & Account Deletion Card */}
         <div className="card-bento space-y-1 p-3.5">
-          <div className="px-1.5 pb-1 text-[11.5px] font-bold uppercase tracking-wider text-slate-400">
+          <div className="px-1.5 pb-1 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">
             Legal &amp; Support
           </div>
           {[
@@ -649,7 +651,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
         </div>
       </div>
 
-      <footer className="flex flex-col items-center gap-1 pt-8 text-center text-[11px] text-slate-400">
+      <footer className="flex flex-col items-center gap-1 pt-8 text-center text-[11px] text-slate-500">
         <img
           src="./brand/typing-thalaiva-watermark.png"
           alt="Typing Thalaiva"

@@ -645,7 +645,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <button
             type="button"
             onClick={() => onOpenQuizzesSection('units')}
-            className="tap-press min-h-[32px] px-1 text-xs font-bold text-[#05166E]"
+            className="tap-press min-h-[44px] px-2 text-xs font-bold text-[#05166E]"
           >
             Open Units
           </button>
@@ -715,7 +715,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       </div>
 
       {/* Footer */}
-      <footer className="flex flex-col items-center gap-1 pt-2 text-center text-[11px] text-slate-400">
+      <footer className="flex flex-col items-center gap-1 pt-2 text-center text-[11px] text-slate-500">
         <img
           src="./brand/typing-thalaiva-watermark.png"
           alt="Typing Thalaiva"

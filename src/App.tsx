@@ -397,37 +397,38 @@ export const App: React.FC = () => {
           void verifyPendingPayment(true);
         }
       });
-      urlSubPromise = CapApp.addListener('appUrlOpen', ({ url }) => {
-        try {
-          if (PLAY_STORE_READER_MODE) return;
-          if (!url) return;
-          const parsed = new URL(url);
-          if (parsed.protocol !== 'coaprep:' || parsed.hostname !== 'payment-return') return;
-          const txnId = (parsed.searchParams.get('txnId') || '').trim();
-          const modParam = (parsed.searchParams.get('moduleKey') || '').trim().toLowerCase();
-          const modKey =
-            modParam === 'complete_pass' ||
-            modParam === 'practical' ||
-            modParam === 'theory_quiz_combo' ||
-            modParam === 'quiz'
-              ? (modParam as CoaModuleKey)
-              : undefined;
-          // Security: NEVER trust URL status=PAID or status=CANCELLED — always verify via backend
-          void verifyPendingPayment(false, txnId || undefined, modKey, true);
-          const uid = uidRef.current;
-          if (uid) {
-            void pullCoaCloudData(uid).then((cloud) => {
-              if (cloud) {
-                const updated = mergeCloudProgress(cloud);
-                setProgress(updated);
-                void syncDailyStudyNotification(updated);
-              }
-            });
+      if (!PLAY_STORE_READER_MODE) {
+        urlSubPromise = CapApp.addListener('appUrlOpen', ({ url }) => {
+          try {
+            if (!url) return;
+            const parsed = new URL(url);
+            if (parsed.protocol !== 'coaprep:' || parsed.hostname !== 'payment-return') return;
+            const txnId = (parsed.searchParams.get('txnId') || '').trim();
+            const modParam = (parsed.searchParams.get('moduleKey') || '').trim().toLowerCase();
+            const modKey =
+              modParam === 'complete_pass' ||
+              modParam === 'practical' ||
+              modParam === 'theory_quiz_combo' ||
+              modParam === 'quiz'
+                ? (modParam as CoaModuleKey)
+                : undefined;
+            // Security: NEVER trust URL status=PAID or status=CANCELLED — always verify via backend
+            void verifyPendingPayment(false, txnId || undefined, modKey, true);
+            const uid = uidRef.current;
+            if (uid) {
+              void pullCoaCloudData(uid).then((cloud) => {
+                if (cloud) {
+                  const updated = mergeCloudProgress(cloud);
+                  setProgress(updated);
+                  void syncDailyStudyNotification(updated);
+                }
+              });
+            }
+          } catch {
+            // Ignore malformed external deep link
           }
-        } catch {
-          // Ignore malformed external deep link
-        }
-      });
+        });
+      }
     }
     if (progress.profile?.uid) {
       void pullCoaCloudData(progress.profile.uid).then((cloud) => {
@@ -596,6 +597,8 @@ export const App: React.FC = () => {
         json_path: '',
       };
       setActiveQuiz({ entry: drillEntry, questions: qs, openReview: false });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load revision questions.');
     } finally {
       setLoadingQuiz(false);
     }
@@ -848,7 +851,7 @@ export const App: React.FC = () => {
                     setPaymentError(null);
                     setPaymentMessage(null);
                   }}
-                  className="tap-press flex min-h-[28px] min-w-[28px] shrink-0 items-center justify-center rounded-lg opacity-75 hover:opacity-100"
+                  className="tap-press flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg opacity-75 hover:opacity-100"
                 >
                   <X className="h-3.5 w-3.5" strokeWidth={2} />
                 </button>
@@ -862,7 +865,7 @@ export const App: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setActivePdf(null)}
-                      className="tap-press min-h-[40px] rounded-xl bg-white/15 px-3 text-xs font-bold text-white active:bg-white/25"
+                      className="tap-press min-h-[44px] rounded-xl bg-white/15 px-3 text-xs font-bold text-white active:bg-white/25"
                     >
                       {activePdf === 'theory' ? '← Notes' : '← Back'}
                     </button>
@@ -1079,7 +1082,7 @@ export const App: React.FC = () => {
                 type="button"
                 aria-label="Close unlock dialog"
                 onClick={() => setQuizPaywallOpen(false)}
-                className="tap-press mb-2 ml-auto flex min-h-[40px] items-center rounded-full bg-white/95 px-4 text-xs font-extrabold text-slate-800 shadow-sm"
+                className="tap-press mb-2 ml-auto flex min-h-[44px] items-center rounded-full bg-white/95 px-4 text-xs font-extrabold text-slate-800 shadow-sm"
               >
                 Close ✕
               </button>

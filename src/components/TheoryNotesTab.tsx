@@ -508,7 +508,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                             {k}
                           </kbd>
                           {kIdx < sc.keys.length - 1 && (
-                            <span className="text-[11.5px] font-bold text-slate-400">+</span>
+                            <span className="text-[11.5px] font-bold text-slate-500">+</span>
                           )}
                         </React.Fragment>
                       ))}
@@ -782,7 +782,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
           <button
             type="button"
             onClick={onOpenFullPdf}
-            className="tap-press flex items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-extrabold text-white transition-colors hover:bg-white/10"
+            className="tap-press flex min-h-[44px] items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-extrabold text-white transition-colors hover:bg-white/10"
           >
             {hasFullTheory ? (
               <FileText className="h-3.5 w-3.5 text-amber-200" />
@@ -884,7 +884,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
               key={chip.id}
               type="button"
               onClick={() => setFilterMode(chip.id)}
-              className={`tap-press min-h-[36px] rounded-full px-3.5 py-1.5 text-[11.5px] font-extrabold transition-all ${
+              className={`tap-press min-h-[44px] rounded-full px-3.5 py-1.5 text-[11.5px] font-extrabold transition-all ${
                 active
                   ? 'bg-[#05166E] text-white shadow-xs'
                   : 'border border-slate-200 bg-white text-slate-600'
@@ -982,7 +982,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                               <span className="text-[11.5px] font-black text-indigo-700">
                                 {note.id}
                               </span>
-                              <span className="text-[11.5px] font-semibold text-slate-400">
+                              <span className="text-[11.5px] font-semibold text-slate-500">
                                 ~{note.readMinutes}m
                               </span>
                               {isFree && (

@@ -78,7 +78,7 @@ jobs:
             exit 1
           fi
           npm run build
-          if grep -rnE 'coa-buy-course|coa-refund-policy|coa-payment-return|exchange-handoff|initiateCoaPhonePe|openCoaWebCheckout|₹149|₹199|₹299|₹397|₹100|₹99|₹50|₹49|Special Offer|Chicken Biryani|Chicken Roll|Teas & Snacks|Verified PhonePe UPI' dist/index.html dist/assets/*.js; then
+          if grep -rnE 'coa-buy-course|coa-refund-policy|coa-payment-return|payment-return|exchange-handoff|initiateCoaPhonePe|openCoaWebCheckout|₹149|₹199|₹299|₹397|₹100|₹99|₹50|₹49|Special Offer|Chicken Biryani|Chicken Roll|Teas & Snacks|Verified PhonePe UPI' dist/index.html dist/assets/*.js; then
             echo "::error::Reader Mode violation: purchase/price artifact leaked into dist/"
             exit 1
           fi
@@ -103,20 +103,37 @@ jobs:
           TMP_AAB="$RUNNER_TEMP/aab_audit"
           rm -rf "$TMP_AAB" && mkdir -p "$TMP_AAB"
           unzip -q "$AAB" -d "$TMP_AAB"
-          if grep -rnE 'coa-buy-course|coa-refund-policy|coa-payment-return|exchange-handoff|initiateCoaPhonePe|openCoaWebCheckout|₹149|₹199|₹299|₹397|₹100|₹99|₹50|₹49|Special Offer|Chicken Biryani|Chicken Roll|Teas & Snacks|Verified PhonePe UPI' "$TMP_AAB/base/assets/public/index.html" "$TMP_AAB/base/assets/public/assets/"*.js; then
+          if grep -rnE 'coa-buy-course|coa-refund-policy|coa-payment-return|payment-return|exchange-handoff|initiateCoaPhonePe|openCoaWebCheckout|₹149|₹199|₹299|₹397|₹100|₹99|₹50|₹49|Special Offer|Chicken Biryani|Chicken Roll|Teas & Snacks|Verified PhonePe UPI' "$TMP_AAB/base/assets/public/index.html" "$TMP_AAB/base/assets/public/assets/"*.js; then
             echo "::error::Reader Mode violation inside extracted AAB web assets"
             exit 1
           fi
           if ls "$TMP_AAB/base/assets/public/pdfs/"*.pdf >/dev/null 2>&1; then
             python3 - "$TMP_AAB/base/assets/public/pdfs" <<'PYEOF'
-          import glob, os, sys
+          import glob, os, re, sys, zlib
+          patterns = (b'buy-course', b'sri-kalaimagal-institute-gummidipoondi.in/buy-course')
+          stream_re = re.compile(rb'stream\r?\n(.*?)\r?\nendstream', re.DOTALL)
           for path in sorted(glob.glob(os.path.join(sys.argv[1], '*.pdf'))):
-              raw = open(path, 'rb').read().lower()
-              for pat in (b'buy-course', b'sri-kalaimagal-institute-gummidipoondi.in/buy-course'):
-                  if pat in raw:
-                      print(f"::error::PDF promo link ({pat.decode()}) found inside AAB asset: {os.path.basename(path)}")
+              raw = open(path, 'rb').read()
+              raw_lower = raw.lower()
+              for pat in patterns:
+                  if pat in raw_lower:
+                      print(f"::error::PDF promo link ({pat.decode()}) found (raw) inside AAB asset: {os.path.basename(path)}")
                       sys.exit(1)
-          print("Verified: 0 buy-course strings inside bundled AAB PDFs")
+              # Also decompress FlateDecode PDF streams using stdlib zlib (catches compressed URI annotations)
+              for m in stream_re.finditer(raw):
+                  chunk = m.group(1)
+                  try:
+                      dec = zlib.decompress(chunk).lower()
+                  except zlib.error:
+                      try:
+                          dec = zlib.decompress(chunk.strip()).lower()
+                      except zlib.error:
+                          continue
+                  for pat in patterns:
+                      if pat in dec:
+                          print(f"::error::PDF promo link ({pat.decode()}) found (zlib stream) inside AAB asset: {os.path.basename(path)}")
+                          sys.exit(1)
+          print("Verified: 0 buy-course strings (raw or zlib-decompressed) inside bundled AAB PDFs")
           PYEOF
           fi
           rm -rf "$TMP_AAB"

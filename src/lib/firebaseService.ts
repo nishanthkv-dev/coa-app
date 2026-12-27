@@ -347,30 +347,37 @@ export async function syncCoaProfileToCloud(
       : [];
 
     if (idToken) {
-      const resp = await fetchWithAuthRefresh(`${COA_API_BASE}/api/coa/student/sync`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: profile.email,
-          fullName: profile.name,
-          area: profile.areaName,
-          mobile: profile.mobileNumber,
-          authProvider: profile.provider ?? 'google',
-          appVersion: '1.0.0',
-          quizScores,
-          unitStats: extra?.unitStats ?? {},
-          topMistakes,
-          currentStreak: extra?.streak?.current ?? 0,
-          bestStreak: extra?.streak?.best ?? 0,
-          lastStudyDate: extra?.streak?.lastStudyDate ?? null,
-          ...(extra?.completedTheorySubtopics
-            ? { completedTheorySubtopics: extra.completedTheorySubtopics }
-            : {}),
-        }),
-      });
-      if (resp.ok) return true;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12_000);
+      try {
+        const resp = await fetchWithAuthRefresh(`${COA_API_BASE}/api/coa/student/sync`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          signal: controller.signal,
+          body: JSON.stringify({
+            email: profile.email,
+            fullName: profile.name,
+            area: profile.areaName,
+            mobile: profile.mobileNumber,
+            authProvider: profile.provider ?? 'google',
+            appVersion: '1.0.0',
+            quizScores,
+            unitStats: extra?.unitStats ?? {},
+            topMistakes,
+            currentStreak: extra?.streak?.current ?? 0,
+            bestStreak: extra?.streak?.best ?? 0,
+            lastStudyDate: extra?.streak?.lastStudyDate ?? null,
+            ...(extra?.completedTheorySubtopics
+              ? { completedTheorySubtopics: extra.completedTheorySubtopics }
+              : {}),
+          }),
+        });
+        if (resp.ok) return true;
+      } finally {
+        clearTimeout(timer);
+      }
     }
 
     // Fallback: direct Firestore write if backend API is unreachable (safe learning fields only)
@@ -467,9 +474,17 @@ export async function pullCoaCloudData(uid: string): Promise<{
   try {
     const idToken = await getCurrentFirebaseIdToken();
     if (idToken) {
-      const resp = await fetchWithAuthRefresh(`${COA_API_BASE}/api/coa/student/me`, {
-        method: 'GET',
-      });
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12_000);
+      let resp: Response;
+      try {
+        resp = await fetchWithAuthRefresh(`${COA_API_BASE}/api/coa/student/me`, {
+          method: 'GET',
+          signal: controller.signal,
+        });
+      } finally {
+        clearTimeout(timer);
+      }
       if (resp.ok) {
         const json = (await resp.json()) as { student?: Record<string, unknown> };
         const st = json.student;
@@ -599,7 +614,7 @@ export async function deleteCoaAccountSelf(): Promise<CoaAccountDeletionResult> 
       ok: true,
       status: resp.status,
       paymentsAnonymized: Number(data.paymentsAnonymized) || 0,
-      retentionYears: Number(data.retentionYears) || 7,
+      retentionYears: Number(data.retentionYears) || 8,
     };
   } catch {
     return {

@@ -73,14 +73,16 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
             This content is included with your <strong>Typing Thalaiva COA</strong> student account. Sign in with your registered Google email to access all enrolled materials automatically.
           </p>
 
-          <ul className="mt-4 space-y-2 rounded-2xl bg-slate-50 p-3.5 text-left text-xs font-semibold text-slate-800">
-            {spec.highlights.slice(0, 3).map((h) => (
-              <li key={h} className="flex items-start gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-                <span>{h}</span>
-              </li>
-            ))}
-          </ul>
+          {spec.highlights.length > 0 && (
+            <ul className="mt-4 space-y-2 rounded-2xl bg-slate-50 p-3.5 text-left text-xs font-semibold text-slate-800">
+              {spec.highlights.slice(0, 3).map((h) => (
+                <li key={h} className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                  <span>{h}</span>
+                </li>
+              ))}
+            </ul>
+          )}
 
           {onTryFreePreview && (
             <button

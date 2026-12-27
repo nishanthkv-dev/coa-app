@@ -71,7 +71,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
     <div className="space-y-4 px-4 pb-6 pt-4">
       <div>
         <h1 className="text-[20px] font-extrabold tracking-tight text-slate-900 min-[360px]:text-[21px]">
-          My Courses
+          {PLAY_STORE_READER_MODE ? 'My Library' : 'My Courses'}
         </h1>
         <p className="mt-0.5 text-[13px] font-medium leading-relaxed text-slate-600">
           {PLAY_STORE_READER_MODE

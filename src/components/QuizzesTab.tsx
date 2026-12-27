@@ -208,7 +208,7 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
               className="tap-press inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#05166E] to-indigo-700 py-2.5 text-xs font-extrabold text-white shadow-xs"
             >
               <Lock className="h-3.5 w-3.5 text-amber-300" strokeWidth={2} />
-              {PLAY_STORE_READER_MODE ? 'Included in Account' : progress.unlockedModules.practical ? 'Complete Pass — Pay only ₹50' : 'Unlock All-in-One ₹149 / ₹99 / ₹49'}
+              {PLAY_STORE_READER_MODE ? 'Account Access' : progress.unlockedModules.practical ? 'Complete Pass — Pay only ₹50' : 'Unlock All-in-One ₹149 / ₹99 / ₹49'}
             </button>
           ) : rec ? (
             <>
@@ -392,7 +392,7 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
         <button
           type="button"
           onClick={goBack}
-          className="tap-press inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-slate-100 px-3 text-xs font-bold text-slate-700 active:bg-slate-200"
+          className="tap-press inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-slate-100 px-3 text-xs font-bold text-slate-700 active:bg-slate-200"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={2} /> All
         </button>
@@ -435,7 +435,7 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
                     })()}
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="shrink-0 text-[11.5px] font-extrabold uppercase tracking-wider text-slate-400">
+                        <span className="shrink-0 text-[11.5px] font-extrabold uppercase tracking-wider text-slate-500">
                           U{unitNum}
                         </span>
                         <span className="text-[15.5px] font-bold leading-snug text-[#0F172A]">

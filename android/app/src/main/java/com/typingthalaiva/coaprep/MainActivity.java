@@ -59,8 +59,8 @@ public class MainActivity extends BridgeActivity {
         if (controller != null) {
             // White clock/battery/signal icons over deep navy #05166E status bar
             controller.setAppearanceLightStatusBars(false);
-            // Dark icons over white bottom navigation bar
-            controller.setAppearanceLightNavigationBars(true);
+            // White gesture pill / nav icons over deep navy #05166E bottom inset (API 35+ edge-to-edge ignores setNavigationBarColor)
+            controller.setAppearanceLightNavigationBars(false);
         }
 
         View root = findViewById(android.R.id.content);
