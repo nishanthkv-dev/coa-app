@@ -178,13 +178,28 @@ try {
     assert.deepEqual(subQuizIds.filter((x) => !noteIds.includes(x)), []);
   });
 
-  await test('Content', 'Practical PDF exists, is non-empty, and wrong placeholder Theory PDF is removed', () => {
-    const pSize = fs.statSync(path.join(ROOT, 'public/pdfs/coa_practical.pdf')).size;
-    assert.ok(pSize > 1_000_000);
+  await test('Content', 'Practical & Theory PDFs exist, are non-empty, genuine Theory Book, and pass 0-hit promo scan', () => {
+    const practicalPath = path.join(ROOT, 'public/pdfs/coa_practical.pdf');
+    const theoryPath = path.join(ROOT, 'public/pdfs/coa_theory.pdf');
+    const pSize = fs.statSync(practicalPath).size;
+    const tSize = fs.statSync(theoryPath).size;
+    assert.ok(pSize > 1_000_000, 'coa_practical.pdf must be > 1 MB');
+    assert.ok(tSize > 1_000_000, 'coa_theory.pdf must be > 1 MB');
+    assert.ok(tSize <= 26 * 1024 * 1024, `coa_theory.pdf should be mobile-optimized <= 26 MB (got ${tSize})`);
+    const tRaw = fs.readFileSync(theoryPath);
+    const pRaw = fs.readFileSync(practicalPath);
+    assert.notEqual(tSize, pSize, 'coa_theory.pdf must NOT be a copy of coa_practical.pdf');
     assert.ok(
-      !fs.existsSync(path.join(ROOT, 'public/pdfs/coa_theory.pdf')),
-      'Wrong placeholder coa_theory.pdf must stay removed until the genuine Theory PDF is supplied',
+      tRaw.includes(Buffer.from('COA THEORY BOOK')) || tRaw.includes(Buffer.from('Theory & Study Material')),
+      'coa_theory.pdf must be the genuine COA Theory Book',
     );
+    const promoTerms = ['buy-course', 'pages.dev', 'sri-kalaimagal', 'in.srikalaimagal', 'play.google', '9384510098'];
+    const tLower = tRaw.toString('latin1').toLowerCase();
+    const pLower = pRaw.toString('latin1').toLowerCase();
+    for (const term of promoTerms) {
+      assert.ok(!tLower.includes(term), `Promo term "${term}" leaked (raw) in coa_theory.pdf`);
+      assert.ok(!pLower.includes(term), `Promo term "${term}" leaked (raw) in coa_practical.pdf`);
+    }
   });
 
   console.log('\n=== 2. ANDROID & PLAY COMPLIANCE STATIC AUDIT ===');
@@ -1568,7 +1583,7 @@ try {
       }
 
       const tnSrc = fs.readFileSync(path.join(ROOT, 'src/components/TheoryNotesTab.tsx'), 'utf8');
-      assert.ok(tnSrc.includes('bg-amber-50 px-2.5 text-[11.5px] font-extrabold text-amber-900') && tnSrc.includes('>PDF</span>') && tnSrc.includes('SOON'));
+      assert.ok(tnSrc.includes('Theory PDF') && tnSrc.includes('304p') && !tnSrc.includes('SOON'));
 
       const appSrc = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
       assert.ok(appSrc.includes("!(activeTab === 'courses' && !activePdf && paymentError)"));

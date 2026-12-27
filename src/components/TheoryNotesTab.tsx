@@ -290,12 +290,12 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
               <button
                 type="button"
                 onClick={onOpenFullPdf}
-                className="tap-press inline-flex min-h-[44px] items-center gap-1 rounded-full bg-amber-50 px-2.5 text-[11.5px] font-extrabold text-amber-900 ring-1 ring-amber-300"
+                className="tap-press inline-flex min-h-[44px] items-center gap-1 rounded-full bg-indigo-50 px-2.5 text-[11.5px] font-extrabold text-[#05166E] ring-1 ring-indigo-200"
               >
-                <FileText className="h-3 w-3 text-amber-600" />
+                <FileText className="h-3.5 w-3.5 text-[#05166E]" />
                 <span>PDF</span>
-                <span className="rounded bg-amber-200/80 px-1 py-0.5 text-[11px] font-black leading-none text-amber-950">
-                  SOON
+                <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-black leading-none text-emerald-800">
+                  304p
                 </span>
               </button>
             </div>
@@ -628,7 +628,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                 Worth ₹198 separately (Practical ₹99 + Theory &amp; Quiz ₹99) — Save ₹49 instantly!
               </p>
               <p className="mt-1 text-[11.5px] leading-relaxed text-blue-100">
-                113-Page Practical PDF + 31 Visual Theory Notes + 62 Quizzes (2,030 Exam Qs). Theory Book PDF — Coming Soon (Included Free — auto-unlocks on release).
+                112-Page Practical PDF + 304-Page Theory Book PDF + 31 Visual Theory Notes + 62 Quizzes (2,030 Exam Qs).
               </p>
               <button
                 type="button"
@@ -774,7 +774,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
           />
         </div>
 
-        {/* Seamless Mode Switch: Subtopic Notes vs Theory PDF (Coming Soon) */}
+        {/* Seamless Mode Switch: Subtopic Notes vs Live 304-Page Theory PDF */}
         <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-2xl bg-white/10 p-1">
           <div className="flex items-center justify-center gap-1.5 rounded-xl bg-white py-2 text-[11px] font-extrabold text-[#05166E] shadow-xs">
             <BookMarked className="h-3.5 w-3.5" /> Study Notes (31)
@@ -790,8 +790,8 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
               <Lock className="h-3.5 w-3.5 text-amber-300" />
             )}
             <span>Theory PDF</span>
-            <span className="rounded bg-amber-300/25 px-1 py-0.5 text-[11px] font-black text-amber-100">
-              SOON
+            <span className="rounded bg-emerald-400/25 px-1.5 py-0.5 text-[11px] font-black text-emerald-100">
+              304p
             </span>
           </button>
         </div>

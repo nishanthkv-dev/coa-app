@@ -263,12 +263,15 @@ export const PRACTICAL_QUICK_JUMPS: PdfQuickJump[] = [
 ];
 
 export const THEORY_UNIT_DEFAULT_PAGES: PdfQuickJump[] = [
-  { key: 'toc', label: 'Contents / Index', page: 3 },
-  { key: 'u2', label: 'Unit 2 — Operating Systems', page: 5 },
-  { key: 'u3', label: 'Unit 3 — Word Processing', page: 22 },
-  { key: 'u4', label: 'Unit 4 — Calculations & Sheets', page: 57 },
-  { key: 'u5', label: 'Unit 5 — Presentations', page: 70 },
-  { key: 'u6', label: 'Unit 6 — e-Office Applications', page: 79 },
-  { key: 'u7', label: 'Unit 7 — Digital Communication', page: 94 },
-  { key: 'appa', label: 'Appendix A — Shortcuts', page: 110 },
+  { key: 'toc', label: 'Contents / Index', page: 8 },
+  { key: 'u1', label: 'Unit 1 — Basics of Computer', page: 10 },
+  { key: 'u2', label: 'Unit 2 — Operating Systems (Windows & Linux)', page: 64 },
+  { key: 'u3', label: 'Unit 3 — Word Processing (Word & Writer)', page: 103 },
+  { key: 'u4', label: 'Unit 4 — Calculations & Sheets (Excel & Calc)', page: 144 },
+  { key: 'u5', label: 'Unit 5 — Presentations (PPT & Impress)', page: 180 },
+  { key: 'u6', label: 'Unit 6 — NIC e-Office Applications', page: 203 },
+  { key: 'u7', label: 'Unit 7 — Digital Communication', page: 234 },
+  { key: 'bm1', label: 'BM.1 — Master Keyboard Shortcuts', page: 268 },
+  { key: 'bm2', label: 'BM.2 — Master A–Z Acronym Index', page: 270 },
+  { key: 'bm8', label: 'BM.8 — 240 Verified PYQs Appendix', page: 282 },
 ];

@@ -162,7 +162,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                     31 Visual Theory Notes &amp; Diagrams
                   </div>
                   <div className="text-[11.5px] font-bold text-emerald-700">
-                    ✓ All 31 Study Notes Unlocked • Theory Book PDF — Coming Soon (auto-unlocks on release)
+                    ✓ All 31 Study Notes + 304-Page Theory Book PDF Unlocked
                   </div>
                 </div>
               </div>
@@ -366,7 +366,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                       </h3>
                       <p className="mt-0.5 text-[11.5px] leading-snug text-slate-600">
                         {comboInfo.isUpgrade
-                          ? 'Pay only ₹50 more to add 31 Visual Theory Notes + Theory Book PDF — Coming Soon (Included Free).'
+                          ? 'Pay only ₹50 more to add 31 Visual Theory Notes + 304-Page Theory Book PDF (Instant Offline Access).'
                           : COA_MODULE_CATALOG.theory_quiz_combo.valueLine}
                       </p>
                     </div>

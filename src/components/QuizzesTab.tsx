@@ -312,7 +312,7 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
                 ? 'Complete COA access active — full Theory, Quizzes & Practicals unlocked.'
                 : 'All-in-One Complete Pass active — full Theory, Quizzes & Practicals unlocked.'
               : progress.unlockedModules.quiz && progress.unlockedModules.theory
-                ? '31 Visual Theory Notes + Quizzes unlocked (Theory Book PDF — Coming Soon).'
+                ? '31 Visual Theory Notes + 304-Page Theory Book PDF + Quizzes unlocked.'
                 : PLAY_STORE_READER_MODE
                   ? 'Unit 1 Subtopic 1 is available as a Free Preview. Sign in with your enrolled account for full access.'
                   : progress.unlockedModules.practical

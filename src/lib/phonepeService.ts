@@ -99,7 +99,7 @@ export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = PLAY_STOR
       '113-Page DoTE Practical Workbook PDF (Instant Offline Access)',
       '31 Visual Theory Notes + Inline Concept Diagrams',
       'All 62 Unit & Model Quizzes (2,030 Exam Qs) + Smart Revision Bank',
-      'Theory Book PDF — Coming Soon (Included Free — auto-unlocks on release)',
+      '304-Page COA Theory Book PDF (Instant Offline Access)',
     ],
   },
   theory_quiz_combo: {
@@ -112,14 +112,14 @@ export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = PLAY_STOR
     savingsBadge: 'SAVE 50%',
     upgradePriceInr: 50,
     valuePill: '🌯 Less than 1 Chicken Roll',
-    valueLine: '31 Visual Theory Notes + All 62 Quizzes (2,030 Exam Qs) + Theory Book PDF — Coming Soon.',
-    bonusBadge: 'Theory Book PDF — Coming Soon',
+    valueLine: '31 Visual Theory Notes + All 62 Quizzes (2,030 Exam Qs) + 304-Page Theory Book PDF.',
+    bonusBadge: 'Includes 304-Page Theory Book PDF',
     isHero: false,
     subtitle: 'Master every June 2025 concept with visual notes, diagrams & instant quiz testing.',
     highlights: [
       '31 Visual Theory Notes + Inline Concept Diagrams',
       'All 62 Unit & Model Quizzes (2,030 Exam Qs) + Smart Revision Bank',
-      'Theory Book PDF — Coming Soon (Included Free — auto-unlocks on release)',
+      '304-Page COA Theory Book PDF (Instant Offline Access)',
     ],
     missing: ['Practical Workbook PDF (113 pages)'],
     upgradeNudge: '+₹50 gets you Practical too in Complete Pass',
@@ -224,7 +224,7 @@ export function getEffectiveCompletePassPrice(unlocked?: UnlockedModules): {
       creditAmount: 99,
       creditLabel: 'Upgrade Credit Applied (-₹99)',
       isUpgrade: true,
-      label: 'Pay only ₹50 more to add all 31 Visual Theory Notes + Theory Book PDF — Coming Soon (Included Free).',
+      label: 'Pay only ₹50 more to add all 31 Visual Theory Notes + 304-Page Theory Book PDF (Instant Offline Access).',
     };
   }
   if (unlocked?.practical || hasCombo) {

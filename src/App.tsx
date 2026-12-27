@@ -2,7 +2,7 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
-import { Loader2, AlertCircle, BookMarked, CheckCircle2, Clock, X } from 'lucide-react';
+import { Loader2, AlertCircle, CheckCircle2, Clock, X } from 'lucide-react';
 import type {
   AppTab,
   BankManifest,
@@ -870,45 +870,18 @@ export const App: React.FC = () => {
                       {activePdf === 'theory' ? '← Notes' : '← Back'}
                     </button>
                     <span className="flex items-center gap-1.5 text-xs font-extrabold">
-                      {activePdf === 'practical' ? 'COA Practical Book' : 'Theory Book PDF — Coming Soon'}
+                      {activePdf === 'practical' ? 'COA Practical Book' : 'COA Theory Book (304 Pages)'}
                     </span>
                     <span className="w-12" />
                   </div>
                   <div className="min-h-0 flex-1">
-                    {activePdf === 'theory' ? (
-                      <div className="flex min-h-full items-center justify-center p-5">
-                        <div className="card-bento w-full max-w-md space-y-3 rounded-3xl border-amber-200 p-6 text-center">
-                          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200">
-                            <BookMarked className="h-6 w-6" strokeWidth={1.9} />
-                          </div>
-                          <div className="mx-auto inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-[11.5px] font-extrabold text-amber-900">
-                            Theory Book PDF — Coming Soon
-                          </div>
-                          <h2 className="text-[20px] font-extrabold leading-snug text-slate-900">
-                            June 2025 Theory e-Book Pending Upload
-                          </h2>
-                          <p className="text-[13.5px] leading-relaxed text-slate-600">
-                            The downloadable Theory Book PDF is not yet available. Meanwhile, all <strong>31 Visual Theory Notes &amp; Diagrams</strong> are ready to study right inside the Theory tab!
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActivePdf(null);
-                              setActiveTab('theory');
-                            }}
-                            className="tap-press min-h-[48px] w-full rounded-2xl bg-[#05166E] px-4 py-3 text-sm font-extrabold text-white shadow-sm"
-                          >
-                            Open 31 Visual Theory Notes →
-                          </button>
-                        </div>
-                      </div>
-                    ) : isPdfUnlocked(activePdf, progress.unlockedModules) ? (
+                    {isPdfUnlocked(activePdf, progress.unlockedModules) ? (
                       <Suspense fallback={<TabLoadingFallback />}>
                         <PdfReaderTab
                           kind={activePdf}
-                          title="COA Practical Book"
-                          pdfUrl="./pdfs/coa_practical.pdf"
-                          dropPathHint="public/pdfs/coa_practical.pdf"
+                          title={activePdf === 'practical' ? 'COA Practical Book' : 'COA Theory Book'}
+                          pdfUrl={activePdf === 'practical' ? './pdfs/coa_practical.pdf' : './pdfs/coa_theory.pdf'}
+                          dropPathHint={activePdf === 'practical' ? 'public/pdfs/coa_practical.pdf' : 'public/pdfs/coa_theory.pdf'}
                           initialPage={progress.pdfPages[activePdf]}
                           onPageChange={(p) => setProgress(savePdfPage(activePdf, p))}
                           registerBackHandler={registerBackHandler}
