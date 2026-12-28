@@ -1,7 +1,7 @@
 {
-  "name": "COA Exam DoTE Prep",
-  "short_name": "COA DoTE Prep",
-  "description": "COA Exam — TN DoTE Preparation App by Typing Thalaiva • Powered by KVN Techno Labs",
+  "name": "COA Topper: TN DoTE Exam",
+  "short_name": "COA Topper",
+  "description": "COA Topper — TN DoTE Exam Preparation App by Typing Thalaiva",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#05166E",

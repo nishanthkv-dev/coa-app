@@ -10,8 +10,9 @@ export interface TheoryBookVisual {
 }
 
 /**
- * Curated offline WebP concept diagrams & flowcharts from the 304-page
- * COA Theory Book (total 43 files, ~2.71 MB). Covers all 31/31 subtopics.
+ * Curated offline WebP concept diagrams, flowcharts & visual plates from the
+ * 304-page COA Theory Book (total 62 files, ~3.49 MB).
+ * Covers ALL 31/31 subtopics with 2 crisp visuals each.
  */
 export const THEORY_BOOK_VISUALS: Record<string, TheoryBookVisual[]> = {
   'U1-ST1': [
@@ -149,6 +150,14 @@ export const THEORY_BOOK_VISUALS: Record<string, TheoryBookVisual[]> = {
       caption: 'Everything starts at root (/); /home stores user files, /etc stores config.',
       bookPage: 90,
     },
+    {
+      id: 'u2-st4-win-vs-ubuntu',
+      src: './visuals/u2-st4-win-vs-ubuntu.webp',
+      title: 'Windows vs. Ubuntu Linux Desktop',
+      type: 'plate',
+      caption: 'Windows uses drive letters (C:\\); Ubuntu uses single root (/), left dock & case-sensitive paths.',
+      bookPage: 88,
+    },
   ],
   'U2-ST5': [
     {
@@ -159,6 +168,14 @@ export const THEORY_BOOK_VISUALS: Record<string, TheoryBookVisual[]> = {
       caption: 'r=4, w=2, x=1. chmod 755 = rwxr-xr-x; chmod 644 = rw-r--r--.',
       bookPage: 95,
     },
+    {
+      id: 'u2-st5-linux-chmod-table',
+      src: './visuals/u2-st5-linux-chmod-table.webp',
+      title: 'Octal Permission Calculator (chmod)',
+      type: 'concept',
+      caption: 'Decode ls -l strings (-rwxr-xr-- = 754) and avoid insecure chmod 777 on shared servers.',
+      bookPage: 96,
+    },
   ],
   'U3-ST1': [
     {
@@ -168,6 +185,14 @@ export const THEORY_BOOK_VISUALS: Record<string, TheoryBookVisual[]> = {
       type: 'flowchart',
       caption: 'Cut (Ctrl+X) moves via Clipboard; Copy (Ctrl+C) duplicates safely.',
       bookPage: 105,
+    },
+    {
+      id: 'u3-st1-word-6steps',
+      src: './visuals/u3-st1-word-6steps.webp',
+      title: '6 Steps to Create an Official Letter',
+      type: 'flowchart',
+      caption: 'Ctrl+N → Type → Format → Spell Check (F7) → Save (Ctrl+S) → Print (Ctrl+P).',
+      bookPage: 108,
     },
   ],
   'U3-ST2': [
@@ -197,6 +222,14 @@ export const THEORY_BOOK_VISUALS: Record<string, TheoryBookVisual[]> = {
       caption: 'Combine cells with Merge; divide cells with Split; align cleanly.',
       bookPage: 127,
     },
+    {
+      id: 'u3-st3-margins-indent',
+      src: './visuals/u3-st3-margins-indent.webp',
+      title: 'Margins, Gutter & Indent Anatomy',
+      type: 'concept',
+      caption: 'First-line indent pushes line 1; Hanging indent (Ctrl+T) pushes lines 2+; Gutter leaves binding space.',
+      bookPage: 120,
+    },
   ],
   'U3-ST4': [
     {
@@ -206,6 +239,14 @@ export const THEORY_BOOK_VISUALS: Record<string, TheoryBookVisual[]> = {
       type: 'flowchart',
       caption: 'Main Document + Data Source (Excel/Calc) → Merged Letters/Labels.',
       bookPage: 131,
+    },
+    {
+      id: 'u3-st4-mail-merge-real',
+      src: './visuals/u3-st4-mail-merge-real.webp',
+      title: 'Mail Merge Hall Ticket Example',
+      type: 'plate',
+      caption: '1 template (.docx/.odt) + 3-row Excel/Calc sheet → 3 personalized hall tickets automatically.',
+      bookPage: 133,
     },
   ],
   'U3-ST5': [
@@ -217,6 +258,14 @@ export const THEORY_BOOK_VISUALS: Record<string, TheoryBookVisual[]> = {
       caption: 'Compare .docx vs .odt formats, menu paths & equivalent shortcuts.',
       bookPage: 137,
     },
+    {
+      id: 'u3-st5-word-writer-map',
+      src: './visuals/u3-st5-word-writer-map.webp',
+      title: 'Word vs. Writer Shortcut Quick Map',
+      type: 'concept',
+      caption: 'Save As: F12 vs Ctrl+Shift+S; Clear Format: Ctrl+Space vs Ctrl+M; Export PDF button in Writer.',
+      bookPage: 139,
+    },
   ],
   'U4-ST1': [
     {
@@ -224,8 +273,16 @@ export const THEORY_BOOK_VISUALS: Record<string, TheoryBookVisual[]> = {
       src: './visuals/u4-st1-cell-refs.webp',
       title: 'Relative, Absolute & Mixed Cell Refs',
       type: 'concept',
-      caption: 'A1 shifts when dragged; $A$1 locks with F4 (Excel) / Shift+F4 (Calc).',
+      caption: 'A1 shifts when dragged; $A$1 locks with F4 (Excel / LibreOffice Calc 5.1+) or Shift+F4 (OpenOffice Calc / legacy).',
       bookPage: 150,
+    },
+    {
+      id: 'u4-st1-ref-copydrag',
+      src: './visuals/u4-st1-ref-copydrag.webp',
+      title: 'Dragging $ Refs & Cross-Sheet Syntax',
+      type: 'concept',
+      caption: 'Excel uses Sheet2!A1 while Calc uses Sheet2.A1; lock fixed GST rates with $E$1.',
+      bookPage: 152,
     },
   ],
   'U4-ST2': [
@@ -255,6 +312,14 @@ export const THEORY_BOOK_VISUALS: Record<string, TheoryBookVisual[]> = {
       caption: 'Unlock editable cells first, then Protect Sheet with password.',
       bookPage: 165,
     },
+    {
+      id: 'u4-st3-sheet-anatomy',
+      src: './visuals/u4-st3-sheet-anatomy.webp',
+      title: 'Spreadsheet Workspace Anatomy',
+      type: 'concept',
+      caption: 'Name Box shows active cell (C2); Formula Bar shows =SUM(A2:B2); 1,048,576 rows × 16,384 cols (XFD).',
+      bookPage: 147,
+    },
   ],
   'U4-ST4': [
     {
@@ -283,6 +348,14 @@ export const THEORY_BOOK_VISUALS: Record<string, TheoryBookVisual[]> = {
       caption: 'Compare .xlsx vs .ods formats, argument separators & menu equivalents.',
       bookPage: 176,
     },
+    {
+      id: 'u4-st5-vlookup-register',
+      src: './visuals/u4-st5-vlookup-register.webp',
+      title: 'How VLOOKUP Finds Marks',
+      type: 'flowchart',
+      caption: 'Scan down Col. 1 for Roll No., move right to Col. 3, and use FALSE for exact match.',
+      bookPage: 163,
+    },
   ],
   'U5-ST1': [
     {
@@ -293,6 +366,14 @@ export const THEORY_BOOK_VISUALS: Record<string, TheoryBookVisual[]> = {
       caption: 'Normal (edit), Slide Sorter (reorder), Reading & Slide Show (F5).',
       bookPage: 182,
     },
+    {
+      id: 'u5-st1-master-inherit',
+      src: './visuals/u5-st1-master-inherit.webp',
+      title: 'Slide Master Inheritance Hierarchy',
+      type: 'concept',
+      caption: 'Edit logo, footer, colors or font once on Top Slide Master to update every slide.',
+      bookPage: 186,
+    },
   ],
   'U5-ST2': [
     {
@@ -302,6 +383,14 @@ export const THEORY_BOOK_VISUALS: Record<string, TheoryBookVisual[]> = {
       type: 'flowchart',
       caption: 'Choose Layout → Add Visuals → Apply Theme → Add Effects → Rehearse.',
       bookPage: 191,
+    },
+    {
+      id: 'u5-st2-views-timeline',
+      src: './visuals/u5-st2-views-timeline.webp',
+      title: 'Views & Effect Timeline',
+      type: 'concept',
+      caption: 'Transitions act BETWEEN slides; Entrance/Emphasis/Exit animations act ON slide objects.',
+      bookPage: 192,
     },
   ],
   'U5-ST3': [
@@ -331,6 +420,14 @@ export const THEORY_BOOK_VISUALS: Record<string, TheoryBookVisual[]> = {
       caption: 'Compare .pptx vs .odp, Slide Master & Presenter Console shortcuts.',
       bookPage: 201,
     },
+    {
+      id: 'u5-st4-presentation-views',
+      src: './visuals/u5-st4-presentation-views.webp',
+      title: 'Presenter View Dual-Screen Setup',
+      type: 'plate',
+      caption: 'Alt+F5 shows clean slides to audience while speaker sees next slide, timer & notes.',
+      bookPage: 197,
+    },
   ],
   'U6-ST1': [
     {
@@ -340,6 +437,14 @@ export const THEORY_BOOK_VISUALS: Record<string, TheoryBookVisual[]> = {
       type: 'concept',
       caption: 'Clerk/Assistant diarises; Section Officer reviews; Approving Authority signs.',
       bookPage: 210,
+    },
+    {
+      id: 'u6-st1-paper-vs-efile',
+      src: './visuals/u6-st1-paper-vs-efile.webp',
+      title: 'Paper File vs. Digital e-File',
+      type: 'plate',
+      caption: 'e-Files replace cotton-tape folders with searchable, tamper-proof Green Notes & audit trails.',
+      bookPage: 208,
     },
   ],
   'U6-ST2': [
@@ -351,6 +456,14 @@ export const THEORY_BOOK_VISUALS: Record<string, TheoryBookVisual[]> = {
       caption: 'Left side = Green/Yellow Noting; Right side = Receipts & Correspondence.',
       bookPage: 217,
     },
+    {
+      id: 'u6-st2-note-sheet-anatomy',
+      src: './visuals/u6-st2-note-sheet-anatomy.webp',
+      title: 'Left Noting Side: Green vs. Yellow',
+      type: 'concept',
+      caption: 'Yellow draft offers Edit/Discard/Confirm; confirming promotes it to permanent Green Note.',
+      bookPage: 219,
+    },
   ],
   'U6-ST3': [
     {
@@ -360,6 +473,14 @@ export const THEORY_BOOK_VISUALS: Record<string, TheoryBookVisual[]> = {
       type: 'concept',
       caption: 'Yellow is editable draft; once confirmed & sent, Green Note is permanent.',
       bookPage: 220,
+    },
+    {
+      id: 'u6-st3-dsc-audit-flow',
+      src: './visuals/u6-st3-dsc-audit-flow.webp',
+      title: 'DSC / e-Sign & Audit Trail Flow',
+      type: 'flowchart',
+      caption: 'Approve DFA → Choose eSign/DSC → Hash & Sign → Dispatch → Permanent timestamped audit log.',
+      bookPage: 223,
     },
   ],
   'U6-ST4': [
@@ -371,6 +492,14 @@ export const THEORY_BOOK_VISUALS: Record<string, TheoryBookVisual[]> = {
       caption: 'Receipt → Diarise → Create File → Noting → DFA → Sign → Dispatch → Close.',
       bookPage: 224,
     },
+    {
+      id: 'u6-st4-dsc-esign',
+      src: './visuals/u6-st4-dsc-esign.webp',
+      title: 'USB DSC Token vs. Aadhaar e-Sign',
+      type: 'plate',
+      caption: 'Under IT Act 2000 (Sec. 3/3A), both hardware DSC and OTP-based e-Sign equal wet-ink signatures.',
+      bookPage: 226,
+    },
   ],
   'U7-ST1': [
     {
@@ -380,6 +509,14 @@ export const THEORY_BOOK_VISUALS: Record<string, TheoryBookVisual[]> = {
       type: 'plate',
       caption: 'LAN/MAN/WAN sizes and Star, Bus, Ring & Mesh cabling shapes.',
       bookPage: 236,
+    },
+    {
+      id: 'u7-st1-networking-hw',
+      src: './visuals/u7-st1-networking-hw.webp',
+      title: 'Core Networking Hardware & Cables',
+      type: 'plate',
+      caption: 'Router (LAN↔ISP), Switch (MAC linking), Modem, RJ-45 Cat6, Fiber Optic & NIC card.',
+      bookPage: 234,
     },
   ],
   'U7-ST2': [
@@ -391,6 +528,14 @@ export const THEORY_BOOK_VISUALS: Record<string, TheoryBookVisual[]> = {
       caption: 'Protocol (https://) + Domain + Path + Query Parameters.',
       bookPage: 243,
     },
+    {
+      id: 'u7-st2-website-opens',
+      src: './visuals/u7-st2-website-opens.webp',
+      title: 'How a Website Opens (5 Steps)',
+      type: 'flowchart',
+      caption: 'Type URL → DNS finds IP → Router sends request → Server replies → HTTPS opens safely.',
+      bookPage: 244,
+    },
   ],
   'U7-ST3': [
     {
@@ -400,6 +545,14 @@ export const THEORY_BOOK_VISUALS: Record<string, TheoryBookVisual[]> = {
       type: 'concept',
       caption: 'BCC hides recipient emails from everyone else; SMTP sends, IMAP/POP3 receive.',
       bookPage: 252,
+    },
+    {
+      id: 'u7-st3-email-travel',
+      src: './visuals/u7-st3-email-travel.webp',
+      title: 'How an Email Travels (SMTP / IMAP)',
+      type: 'flowchart',
+      caption: 'SMTP sends mail out; Internet routes to domain; IMAP/POP3 delivers to receiver inbox.',
+      bookPage: 253,
     },
   ],
   'U7-ST4': [

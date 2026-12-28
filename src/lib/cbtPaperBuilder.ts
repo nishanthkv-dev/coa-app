@@ -5,7 +5,7 @@ import type {
   QuizAttempt,
   UnlockedModules,
 } from '../types/coa';
-import { UNIT_SHORT_NAMES } from '../types/coa';
+import { COA_DISTINCTION_PCT, UNIT_SHORT_NAMES } from '../types/coa';
 
 export const CBT_DURATION_MINUTES = 60;
 export const CBT_DURATION_SECONDS = CBT_DURATION_MINUTES * 60;
@@ -160,10 +160,10 @@ export function isCbtMockUnlocked(mockNumber: number, unlocked?: UnlockedModules
  */
 export function getCbtVerdict(score: number, maxMarks: number = CBT_TOTAL_MARKS): CbtVerdict {
   const pct = maxMarks > 0 ? Math.round((score / maxMarks) * 100) : 0;
-  if (pct >= 75) {
+  if (pct >= COA_DISTINCTION_PCT) {
     return {
       tier: 'distinction',
-      badgeLabel: 'Distinction (75%+)',
+      badgeLabel: `Distinction (${COA_DISTINCTION_PCT}%+)`,
       message:
         'Outstanding exam readiness! You are comfortably above the Distinction mark for TN DoTE COA Paper-I.',
       badgeClass:
@@ -177,7 +177,7 @@ export function getCbtVerdict(score: number, maxMarks: number = CBT_TOTAL_MARKS)
       tier: 'first_class',
       badgeLabel: 'First Class (60%+)',
       message:
-        'Strong performance! Review the missed explanations & visual flowcharts once to push into Distinction (75%+).',
+        `Strong performance! Review the missed explanations & visual flowcharts once to push into Distinction (${COA_DISTINCTION_PCT}%+).`,
       badgeClass: 'bg-indigo-600 text-white shadow-sm',
       barClass: 'bg-indigo-600',
       cardBorderClass: 'border-indigo-300',
@@ -455,6 +455,7 @@ export function computeCbtAttempt(
   };
   const unitBreakdown: Record<string, { earned: number; total: number }> = {};
   const wrongIds: string[] = [];
+  const wrongUnits: Record<string, string> = {};
   const correctIds: string[] = [];
 
   for (const q of paper.questions) {
@@ -477,6 +478,7 @@ export function computeCbtAttempt(
       correctIds.push(q.id);
     } else if (chosen) {
       wrongIds.push(q.id);
+      if (q.unit) wrongUnits[q.id] = q.unit;
     }
   }
 
@@ -493,6 +495,7 @@ export function computeCbtAttempt(
     answers: { ...answers },
     unit_breakdown: unitBreakdown,
     wrong_question_ids: wrongIds,
+    wrong_question_units: wrongUnits,
     correct_question_ids: correctIds,
   };
 }

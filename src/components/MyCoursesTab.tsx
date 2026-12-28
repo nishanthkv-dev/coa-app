@@ -15,7 +15,6 @@ import {
 import type { CoaModuleKey, PdfViewerKind, StoredProgress } from '../types/coa';
 import {
   COA_LAUNCH_TAG,
-  COA_MODULE_CATALOG,
   COA_TRUST_LINE,
   PLAY_STORE_READER_MODE,
   fetchLiveCoaPricing,
@@ -105,11 +104,11 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
         <button
           type="button"
           onClick={onVerifyPendingPayment}
-          className="tap-press flex w-full items-center justify-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 py-2.5 text-xs font-extrabold text-amber-900"
+          className="tap-press flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs font-extrabold text-amber-900"
         >
-          <ShieldCheck className="h-4 w-4" />
+          <ShieldCheck className="h-4 w-4 shrink-0" />
           Verify Pending Payment (
-          {COA_MODULE_CATALOG[progress.pendingPayment.moduleKey]?.shortTitle ?? 'Course'})
+          {catalog[progress.pendingPayment.moduleKey]?.shortTitle ?? 'Course'})
         </button>
       )}
 
@@ -119,9 +118,9 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
           <button
             type="button"
             onClick={() => void openCoaWebCheckoutWithAutoLogin('complete_pass')}
-            className="tap-press inline-flex items-center gap-1.5 rounded-xl bg-[#05166E] px-3 py-2 text-[11.5px] font-extrabold text-amber-300"
+            className="tap-press inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#05166E] px-3.5 py-2 text-[11.5px] font-extrabold text-amber-300"
           >
-            <ExternalLink className="h-3.5 w-3.5" />
+            <ExternalLink className="h-3.5 w-3.5 shrink-0" />
             Pay on Secure Web Checkout
           </button>
         </div>
@@ -135,8 +134,9 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
               Unlocked on Your Account
             </h2>
             {hasAll && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11.5px] font-extrabold text-amber-900">
-                <Crown className="h-3 w-3 text-amber-600" /> Complete Pass
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-900 ring-1 ring-amber-200/80">
+                <Crown className="h-3 w-3 shrink-0 text-amber-600" />
+                {PLAY_STORE_READER_MODE ? 'Full Access' : 'Complete Pass'}
               </span>
             )}
           </div>
@@ -151,13 +151,13 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                   <div className="text-[14px] font-semibold leading-snug text-emerald-950">
                     Complete Quiz Pack
                   </div>
-                  <div className="text-[11.5px] font-bold text-emerald-700">✓ All Quizzes, PYQs &amp; Mocks</div>
+                  <div className="text-[11.5px] font-bold text-emerald-700">✓ All 62 Quizzes, PYQs &amp; Mocks</div>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={onOpenQuizzes}
-                className="tap-press min-h-[40px] shrink-0 rounded-xl bg-emerald-600 px-3 py-1.5 text-[11.5px] font-extrabold text-white"
+                className="tap-press min-h-[44px] shrink-0 rounded-xl bg-emerald-600 px-3.5 text-[11.5px] font-extrabold text-white shadow-xs"
               >
                 Open Quizzes
               </button>
@@ -183,14 +183,14 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                 <button
                   type="button"
                   onClick={onOpenTheoryNotes}
-                  className="tap-press min-h-[40px] rounded-xl bg-emerald-600 py-1.5 text-[11.5px] font-extrabold text-white"
+                  className="tap-press min-h-[44px] rounded-xl bg-emerald-600 text-[11.5px] font-extrabold text-white shadow-xs"
                 >
                   Study Notes (31)
                 </button>
                 <button
                   type="button"
                   onClick={() => onOpenPdf('theory')}
-                  className="tap-press min-h-[40px] rounded-xl border border-emerald-300 bg-white py-1.5 text-[11.5px] font-extrabold text-emerald-800"
+                  className="tap-press min-h-[44px] rounded-xl border border-emerald-300 bg-white text-[11.5px] font-extrabold text-emerald-800"
                 >
                   Open Book PDF
                 </button>
@@ -208,13 +208,13 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                   <div className="text-[14px] font-semibold leading-snug text-emerald-950">
                     COA Practical Book PDF
                   </div>
-                  <div className="text-[11.5px] font-bold text-emerald-700">✓ 38 Practical Exercises</div>
+                  <div className="text-[11.5px] font-bold text-emerald-700">✓ 112-Page PDF • 38 Exercises</div>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => onOpenPdf('practical')}
-                className="tap-press min-h-[40px] shrink-0 rounded-xl bg-emerald-600 px-3 py-1.5 text-[11.5px] font-extrabold text-white"
+                className="tap-press min-h-[44px] shrink-0 rounded-xl bg-emerald-600 px-3.5 text-[11.5px] font-extrabold text-white shadow-xs"
               >
                 Open Book
               </button>
@@ -257,7 +257,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
       {/* Available Offers (Hidden in Play Store Reader Mode) */}
       {!PLAY_STORE_READER_MODE && !hasAll && (
         <div className="space-y-3">
-          {/* #1 HERO OFFER: Complete Pass (₹149 / MRP ₹299 / SAVE 50%) or Smart Upgrade Hero */}
+          {/* #1 HERO OFFER: Complete Pass (dynamic live pricing) or Smart Upgrade Hero */}
           <div className="rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-950 p-5 text-white shadow-xl shadow-blue-950/25 ring-2 ring-amber-400/20">
             <div className="flex flex-wrap items-start justify-between gap-2.5">
               <div className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -266,7 +266,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                   <span className={completeInfo.isUpgrade ? '' : 'uppercase'}>
                     {completeInfo.isUpgrade
                       ? completeInfo.creditLabel
-                      : COA_MODULE_CATALOG.complete_pass.categoryLabel}
+                      : catalog.complete_pass.categoryLabel}
                   </span>
                 </span>
                 {!completeInfo.isUpgrade && catalog.complete_pass.savingsBadge && (
@@ -275,7 +275,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                   </span>
                 )}
               </div>
-              <div className="ml-auto shrink-0 text-right">
+              <div className="ml-auto flex shrink-0 flex-col items-end text-right">
                 {completeInfo.mrp > completeInfo.price && (
                   <div className="tabular-nums text-xs font-bold text-blue-200/85 line-through">
                     ₹{completeInfo.mrp}
@@ -289,34 +289,36 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
 
             {!completeInfo.isUpgrade && (
               <div className="mt-2.5 inline-flex flex-wrap items-center gap-1.5 rounded-full bg-amber-300/15 px-3 py-1 text-[11.5px] font-extrabold text-amber-200 ring-1 ring-amber-300/35">
-                {COA_MODULE_CATALOG.complete_pass.valuePill}
+                {catalog.complete_pass.valuePill}
               </div>
             )}
 
             <h3 className="mt-2.5 text-lg font-extrabold leading-snug tracking-tight">
               {completeInfo.isUpgrade
                 ? 'Complete Your All-in-One Pass'
-                : COA_MODULE_CATALOG.complete_pass.title}
+                : catalog.complete_pass.title}
             </h3>
             <p className="mt-1 text-xs font-semibold leading-relaxed text-amber-100">
               {completeInfo.label}
             </p>
 
-            <ul className="mt-3.5 space-y-2 text-xs font-semibold text-blue-50">
-              {COA_MODULE_CATALOG.complete_pass.highlights.map((h, idx) => (
-                <li key={h} className="flex items-start gap-2">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
-                  <span>
-                    {h}
-                    {completeInfo.isUpgrade && completePillarOwned[idx] && (
-                      <span className="ml-1.5 inline-block rounded-full bg-emerald-400/20 px-1.5 py-0.5 text-[11px] font-bold text-emerald-200">
-                        Unlocked
-                      </span>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            {catalog.complete_pass.highlights.length > 0 && (
+              <ul className="mt-3.5 space-y-2 text-xs font-semibold text-blue-50">
+                {catalog.complete_pass.highlights.map((h, idx) => (
+                  <li key={h} className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
+                    <span>
+                      {h}
+                      {completeInfo.isUpgrade && completePillarOwned[idx] && (
+                        <span className="ml-1.5 inline-block rounded-full bg-emerald-400/20 px-1.5 py-0.5 text-[11px] font-bold text-emerald-200">
+                          Unlocked
+                        </span>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
 
             <button
               type="button"
@@ -365,7 +367,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                         <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-black tracking-wide text-[#05166E]">
                           {comboInfo.isUpgrade
                             ? comboInfo.creditLabel
-                            : COA_MODULE_CATALOG.theory_quiz_combo.categoryLabel}
+                            : catalog.theory_quiz_combo.categoryLabel}
                         </span>
                         {!comboInfo.isUpgrade && catalog.theory_quiz_combo.savingsBadge && (
                           <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-black text-emerald-800">
@@ -398,13 +400,13 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                   </div>
 
                   <ul className="mt-3 space-y-1.5 text-xs font-medium text-slate-700">
-                    {COA_MODULE_CATALOG.theory_quiz_combo.highlights.map((h) => (
+                    {catalog.theory_quiz_combo.highlights.map((h) => (
                       <li key={h} className="flex items-start gap-1.5">
                         <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
                         <span>{h}</span>
                       </li>
                     ))}
-                    {(COA_MODULE_CATALOG.theory_quiz_combo.missing ?? []).map((m) => (
+                    {(catalog.theory_quiz_combo.missing ?? []).map((m) => (
                       <li key={m} className="flex items-start gap-1.5 text-slate-400">
                         <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
                         <span>{m}</span>
@@ -443,7 +445,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                     <div className="min-w-0">
                       <div className="mb-1.5 flex flex-wrap gap-1.5">
                         <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-black tracking-wide text-emerald-800 ring-1 ring-emerald-200/70">
-                          {COA_MODULE_CATALOG.practical.categoryLabel}
+                          {catalog.practical.categoryLabel}
                         </span>
                         {catalog.practical.savingsBadge && (
                           <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-black text-emerald-800">
@@ -474,7 +476,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                   </div>
 
                   <ul className="mt-3 space-y-1.5 text-xs font-medium text-slate-700">
-                    {COA_MODULE_CATALOG.practical.highlights.map((h) => (
+                    {catalog.practical.highlights.map((h) => (
                       <li key={h} className="flex items-start gap-1.5">
                         <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
                         <span>{h}</span>
@@ -482,7 +484,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                     ))}
                     {(mods.quiz
                       ? ['31 Visual Theory Notes & Theory Book PDF']
-                      : (COA_MODULE_CATALOG.practical.missing ?? [])
+                      : (catalog.practical.missing ?? [])
                     ).map((m) => (
                       <li key={m} className="flex items-start gap-1.5 text-slate-400">
                         <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
@@ -495,9 +497,11 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                     {(() => {
                       const diff = Math.max(1, completeInfo.price - catalog.practical.priceInr);
                       if (mods.quiz) {
-                        return `+₹${diff} gets you 31 Visual Theory Notes + Theory Book PDF too in Complete Pass`;
+                        return diff <= 1
+                          ? `Just +₹${diff} more unlocks 31 Visual Theory Notes + 304-Page Theory PDF in Complete Pass`
+                          : `+₹${diff} gets you 31 Visual Theory Notes + 304-Page Theory Book PDF too in Complete Pass`;
                       }
-                      return `+₹${diff} gets you everything in Complete Pass`;
+                      return catalog.practical.upgradeNudge;
                     })()}
                   </p>
 
@@ -526,7 +530,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                     <div className="min-w-0">
                       <div className="mb-1.5 flex flex-wrap gap-1.5">
                         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-black tracking-wide text-slate-700">
-                          {COA_MODULE_CATALOG.quiz.categoryLabel}
+                          {catalog.quiz.categoryLabel}
                         </span>
                         {catalog.quiz.savingsBadge && (
                           <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-black text-emerald-800">
@@ -557,13 +561,13 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                   </div>
 
                   <ul className="mt-2.5 space-y-1.5 text-xs">
-                    {COA_MODULE_CATALOG.quiz.highlights.map((h) => (
+                    {catalog.quiz.highlights.map((h) => (
                       <li key={h} className="flex items-start gap-1.5 font-semibold text-slate-700">
                         <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
                         <span>{h}</span>
                       </li>
                     ))}
-                    {(COA_MODULE_CATALOG.quiz.missing ?? []).map((m) => (
+                    {(catalog.quiz.missing ?? []).map((m) => (
                       <li key={m} className="flex items-start gap-1.5 text-slate-400">
                         <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
                         <span>{m}</span>
@@ -589,10 +593,12 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
 
               {/* Zero-Risk Smart Upgrade Reassurance Strip */}
               <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center">
-                <p className="text-xs font-bold leading-snug text-emerald-950">
-                  {getUpgradeReassuranceText(pricing)}
-                </p>
-                <p className="mt-1 text-[11px] font-medium leading-snug text-emerald-800">
+                {!mods.quiz && (
+                  <p className="text-xs font-bold leading-snug text-emerald-950">
+                    {getUpgradeReassuranceText(pricing)}
+                  </p>
+                )}
+                <p className={`${!mods.quiz ? 'mt-1 ' : ''}text-[11px] font-medium leading-snug text-emerald-800`}>
                   {COA_TRUST_LINE}
                 </p>
               </div>

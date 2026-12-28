@@ -593,7 +593,7 @@
         "right_text": "Saves current document"
       },
       "correct_answer": "e",
-      "explanation": "Writes open edits to storage quickly.",
+      "explanation": "Ctrl + S saves your latest edits to disk right away—press it often so no work is lost during a power cut.",
       "question_number": 25
     },
     {
@@ -681,7 +681,7 @@
         "right_text": "Collects online survey answers"
       },
       "correct_answer": "i",
-      "explanation": "Feeds responses straight into Google Sheets.",
+      "explanation": "Google Forms collects online survey/quiz responses and automatically saves every row to Google Sheets.",
       "question_number": 29
     },
     {
@@ -703,7 +703,7 @@
         "right_text": "Connects PC to Ethernet LAN"
       },
       "correct_answer": "j",
-      "explanation": "Provides wired/wireless network interface.",
+      "explanation": "A Network Interface Card (NIC) gives a computer wired Ethernet or Wi-Fi connectivity and a unique MAC address.",
       "question_number": 30
     },
     {
@@ -1443,7 +1443,7 @@
       "source_tag": "govt_model:GOVT-U7-M-03",
       "question_text": "Match the following: Inbox",
       "correct_answer": "c",
-      "explanation": "Incoming emails arrive in the Inbox folder.",
+      "explanation": "All incoming emails first arrive in the Inbox folder before you read, reply, or archive them.",
       "match_block_id": "MOCK-02-MATCH10",
       "match_pair": {
         "left": "Inbox",
@@ -1515,7 +1515,7 @@
         "right_text": "Restricts allowed cell entries"
       },
       "correct_answer": "f",
-      "explanation": "Enforces ranges, dates, or dropdown lists.",
+      "explanation": "Data Validation restricts cell entry to allowed rules such as number ranges, valid dates, or dropdown lists.",
       "question_number": 26
     },
     {
@@ -1603,7 +1603,7 @@
         "right_text": "Reference note at page bottom"
       },
       "correct_answer": "j",
-      "explanation": "Explains citations placed on that same page.",
+      "explanation": "A Footnote appears at the bottom of the same page (unlike an Endnote, which gathers at the end of the document).",
       "question_number": 30
     },
     {
@@ -1869,7 +1869,7 @@
         "d": "Megabyte"
       },
       "correct_answer": "b",
-      "explanation": "4 bits make a nibble; 8 bits make a byte.",
+      "explanation": "4 bits make a nibble and 8 bits make a byte—a classic DoTE Unit 1 memory-unit favorite.",
       "question_number": 3
     },
     {
@@ -2393,7 +2393,7 @@
         "right_text": "Closes active program window"
       },
       "correct_answer": "e",
-      "explanation": "Standard Windows hotkey to exit open apps.",
+      "explanation": "Alt + F4 is the standard Windows shortcut to close the active application window quickly.",
       "question_number": 25
     },
     {
@@ -2415,7 +2415,7 @@
         "right_text": "OpenOffice/LibreOffice Writer doc"
       },
       "correct_answer": "f",
-      "explanation": "Native OpenDocument Text format.",
+      "explanation": ".odt is the native OpenDocument Text format used by LibreOffice Writer (Word uses .docx).",
       "question_number": 26
     },
     {
@@ -2437,7 +2437,7 @@
         "right_text": "Tallies numeric cells only"
       },
       "correct_answer": "g",
-      "explanation": "Ignores text and blank cells inside a range.",
+      "explanation": "=COUNT() counts only numeric cells in a range, ignoring text and blanks (use =COUNTA() to include text).",
       "question_number": 27
     },
     {
@@ -3271,7 +3271,7 @@
         "right_text": "Vacuum tubes"
       },
       "correct_answer": "d",
-      "explanation": "Early 1940s–50s machines like ENIAC.",
+      "explanation": "First-generation computers (1940s–50s) such as ENIAC and UNIVAC used large, heat-generating vacuum tubes.",
       "question_number": 24
     },
     {
@@ -3315,7 +3315,7 @@
         "right_text": "Applies bold typeface"
       },
       "correct_answer": "f",
-      "explanation": "Makes selected text darker and heavier.",
+      "explanation": "Ctrl + B toggles Bold formatting to make selected text darker and heavier (memory hook: B = Bold).",
       "question_number": 26
     },
     {
@@ -3403,7 +3403,7 @@
         "right_text": "Cloud presentation builder"
       },
       "correct_answer": "j",
-      "explanation": "Browser-based slide creation and sharing.",
+      "explanation": "Google Slides is a free browser-based presentation app for creating, presenting, and co-editing decks online.",
       "question_number": 30
     },
     {
@@ -4215,7 +4215,7 @@
         "right_text": "Auto-lists headings & page numbers"
       },
       "correct_answer": "f",
-      "explanation": "Generated dynamically from Heading styles.",
+      "explanation": "A Table of Contents is generated automatically from Heading 1/2/3 styles with clickable page numbers.",
       "question_number": 26
     },
     {
@@ -4237,7 +4237,7 @@
         "right_text": "Currently selected grid cell"
       },
       "correct_answer": "g",
-      "explanation": "Highlighted target where typed input goes.",
+      "explanation": "The Active Cell has a bold border and shows its address (e.g., C2) in the Name Box where typed data goes.",
       "question_number": 27
     },
     {
@@ -4281,7 +4281,7 @@
         "right_text": "Restores archived file for action"
       },
       "correct_answer": "i",
-      "explanation": "Continues workflow preserving past history.",
+      "explanation": "Reopen Closed File reactivates a previously closed e-File while keeping its complete earlier noting history intact.",
       "question_number": 29
     },
     {
@@ -4403,7 +4403,7 @@
         "b": "False"
       },
       "correct_answer": "true",
-      "explanation": "Ctrl+H jumps straight to Find and Replace.",
+      "explanation": "True — Ctrl + H opens the Find and Replace dialog directly in MS Word (use Ctrl + F for Find only).",
       "question_number": 35
     },
     {

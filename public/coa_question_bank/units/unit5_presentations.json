@@ -2138,7 +2138,7 @@
         "right_text": "Starts slideshow from Slide 1"
       },
       "correct_answer": "a",
-      "explanation": "Same start-show shortcut as MS PowerPoint.",
+      "explanation": "F5 starts the slideshow from Slide 1 in LibreOffice Impress—the exact same shortcut as MS PowerPoint.",
       "question_number": 10
     },
     {
@@ -3068,7 +3068,7 @@
         "right_text": "Standard widescreen slide size"
       },
       "correct_answer": "d",
-      "explanation": "Matches modern HD monitors and projectors.",
+      "explanation": "16:9 widescreen aspect ratio matches modern HD monitors, smart TVs, and classroom projectors.",
       "question_number": 21
     },
     {
@@ -3112,7 +3112,7 @@
         "right_text": "Shows repeating circular stages"
       },
       "correct_answer": "a",
-      "explanation": "Illustrates continuous loops or workflows.",
+      "explanation": "A SmartArt Cycle Diagram shows repeating loops or continuous workflows (e.g., Plan → Do → Check → Act).",
       "question_number": 23
     },
     {
@@ -3178,7 +3178,7 @@
         "right_text": "Object leaves slide view"
       },
       "correct_answer": "c",
-      "explanation": "Animates removal of shapes or text boxes.",
+      "explanation": "An Exit Animation moves, fades, or shrinks an object off the slide after it has been displayed.",
       "question_number": 26
     },
     {

@@ -19,7 +19,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import type { AppTab, BankManifest, PdfViewerKind, QuizEntry, StoredProgress } from '../types/coa';
-import { UNIT_SHORT_NAMES } from '../types/coa';
+import { COA_DISTINCTION_PCT, UNIT_SHORT_NAMES } from '../types/coa';
 import { getUnitInsights } from '../lib/storage';
 import {
   PLAY_STORE_READER_MODE,
@@ -118,6 +118,46 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     ? progress.profile.name.trim().split(' ')[0]
     : 'Student';
 
+  const hasStudyHistory =
+    completedCount > 0 || revisedCount > 0 || Boolean(recentQuiz) || Boolean(progress.lastPdfTab);
+  const distinctionMarks50 = Math.ceil(50 * (COA_DISTINCTION_PCT / 100));
+  const ringRadius = 26;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringProgress = totalAttemptedMax >= 50 ? avgPct : readinessPct;
+  const ringOffset = ringCircumference * (1 - Math.min(100, Math.max(0, ringProgress)) / 100);
+
+  const handleHeroPrimaryCta = () => {
+    if (!hasStudyHistory) {
+      onOpenCbtSimulator?.(1);
+      return;
+    }
+    if (recommendation?.kind === 'resume_quiz' && recommendation.quizEntry) {
+      onStartQuiz(recommendation.quizEntry);
+      return;
+    }
+    if (recommendation?.kind === 'read_theory' && recommendation.subtopicId) {
+      onOpenTheorySubtopic(recommendation.subtopicId);
+      return;
+    }
+    if (recommendation?.kind === 'weak_topic' && recommendation.unitNum) {
+      onStartWeakestUnit(recommendation.unitNum);
+      return;
+    }
+    if (recommendation?.quizEntry) {
+      onStartQuiz(recommendation.quizEntry);
+      return;
+    }
+    if (recentQuiz) {
+      onStartQuiz(recentQuiz);
+      return;
+    }
+    if (progress.lastPdfTab) {
+      onOpenPdf(progress.lastPdfTab);
+      return;
+    }
+    onOpenCbtSimulator?.(1);
+  };
+
   return (
     <div className="space-y-4 px-4 pb-6 pt-4">
       {/* Course Expired Notice — reassures students 100% of learning history is preserved */}
@@ -133,100 +173,344 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </div>
         </div>
       )}
-      {/* Hero Readiness Card */}
-      <div className="rounded-3xl bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-800 p-5 text-white shadow-lg shadow-blue-950/20">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-200">
+      {/* Flagship Hero Readiness & Streak Card — ONE unmistakable primary CTA */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#05166E] via-[#132C8A] to-indigo-800 p-4 text-white shadow-xl shadow-blue-950/25 ring-1 ring-white/10 min-[360px]:p-5">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-indigo-400/20 blur-2xl"
+        />
+        <div className="relative flex items-start justify-between gap-2.5">
+          <div className="min-w-0">
+            <p className="truncate text-[11px] font-bold uppercase tracking-wider text-blue-200">
               Welcome back, {greetingName}
             </p>
-            <h1 className="mt-0.5 text-[20px] font-extrabold leading-tight tracking-tight min-[360px]:text-[21px]">
-              COA Exam — TN DoTE Prep
+            <h1 className="mt-0.5 truncate text-[19px] font-extrabold leading-tight tracking-tight min-[360px]:text-[21px]">
+              TN DoTE Readiness
             </h1>
           </div>
           {/* Daily Study Streak Pill */}
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-400/20 px-2.5 py-1 text-xs font-extrabold text-amber-300 ring-1 ring-amber-300/35">
+          <span
+            aria-label={`Study streak ${progress.streak.current} days`}
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-400/20 px-2.5 py-1 text-xs font-extrabold text-amber-200 ring-1 ring-amber-300/45"
+          >
             <Flame className="h-3.5 w-3.5 fill-amber-400 text-amber-400" strokeWidth={1.9} />
-            {progress.streak.current}d
+            <span className="tabular-nums">{progress.streak.current}d</span>
           </span>
         </div>
 
-        {/* Pass 20/50 & Distinction 40+/50 Readiness Meter */}
-        <div className="mt-4">
-          <div className="mb-1 flex justify-between text-[11.5px] font-semibold text-blue-100">
-            <span>Projected Score • {readinessPct}% Done</span>
-            <span className="tabular-nums">
-              {totalAttemptedMax > 0 ? `${projectedOutOf50} / 50` : 'Start a quiz to measure'}
-            </span>
+        {/* Circular Readiness Ring + Pass 20/50 & Distinction 40+/50 Meter */}
+        <div className="relative mt-4 flex items-center gap-3.5">
+          <div className="relative flex h-[64px] w-[64px] shrink-0 items-center justify-center">
+            <svg viewBox="0 0 64 64" className="h-full w-full -rotate-90" aria-hidden="true">
+              <defs>
+                <linearGradient id="coaHeroRingGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#FCD34D" />
+                  <stop offset="100%" stopColor="#6EE7B7" />
+                </linearGradient>
+              </defs>
+              <circle
+                cx="32"
+                cy="32"
+                r={ringRadius}
+                fill="none"
+                stroke="rgba(255,255,255,0.18)"
+                strokeWidth="6"
+              />
+              <circle
+                cx="32"
+                cy="32"
+                r={ringRadius}
+                fill="none"
+                stroke="url(#coaHeroRingGrad)"
+                strokeWidth="6"
+                strokeLinecap="round"
+                strokeDasharray={ringCircumference}
+                strokeDashoffset={ringOffset}
+                className="transition-all duration-500"
+              />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
+              <span className="tabular-nums text-[14px] font-black text-white">
+                {totalAttemptedMax >= 50 ? projectedOutOf50 : `${readinessPct}%`}
+              </span>
+              <span className="mt-0.5 text-[11px] font-semibold text-blue-200">
+                {totalAttemptedMax >= 50 ? '/50' : 'done'}
+              </span>
+            </div>
           </div>
-          <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-white/20">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-amber-300 via-emerald-300 to-teal-300 transition-all duration-500"
-              style={{ width: `${Math.max(avgPct, completedCount > 0 ? 5 : 0)}%` }}
-            />
-            {/* 40% Pass marker (20/50) */}
-            <span className="absolute top-0 bottom-0 left-[40%] w-0.5 bg-white/70" title="Pass: 20/50" />
-            {/* 80% Distinction marker (40/50) */}
-            <span className="absolute top-0 bottom-0 left-[80%] w-0.5 bg-amber-300/90" title="Distinction: 40/50" />
-          </div>
-          <div className="mt-1 flex justify-between text-[11.5px] font-bold uppercase tracking-wider text-blue-200">
-            <span>0</span>
-            <span>Pass 20/50</span>
-            <span className="text-amber-300">Distinction 40+</span>
-            <span>50</span>
+
+          <div className="min-w-0 flex-1">
+            <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-2 text-[11.5px] font-semibold text-blue-100">
+              <span>{readinessPct}% Syllabus Done</span>
+              <span className="tabular-nums font-bold text-amber-200">
+                {totalAttemptedMax >= 50
+                  ? `${avgPct}% accuracy`
+                  : totalAttemptedMax > 0
+                    ? `Est. ${projectedOutOf50}/50`
+                    : 'Measure score'}
+              </span>
+            </div>
+            <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-white/20">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-amber-300 via-emerald-300 to-teal-300 transition-all duration-500"
+                style={{ width: `${Math.max(avgPct, completedCount > 0 ? 5 : 0)}%` }}
+              />
+              {/* 40% Pass marker (20/50) */}
+              <span className="absolute top-0 bottom-0 left-[40%] w-0.5 bg-white/80" title="Pass: 20/50" />
+              {/* Distinction marker (75% = 38/50) */}
+              <span
+                className="absolute top-0 bottom-0 w-0.5 bg-amber-300/95"
+                style={{ left: `${COA_DISTINCTION_PCT}%` }}
+                title={`Distinction: ${distinctionMarks50}/50`}
+              />
+            </div>
+            <div className="relative mt-1 h-4 text-[11px] font-bold uppercase tracking-wide text-blue-200">
+              <span className="absolute left-0 hidden min-[380px]:inline">0</span>
+              <span className="absolute left-[40%] -translate-x-1/2 whitespace-nowrap">
+                Pass 20
+              </span>
+              <span
+                className="absolute -translate-x-1/2 whitespace-nowrap text-amber-200"
+                style={{ left: `${COA_DISTINCTION_PCT}%` }}
+              >
+                Dist {distinctionMarks50}+
+              </span>
+              <span className="absolute right-0 hidden min-[380px]:inline">50</span>
+            </div>
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-4 gap-1.5 text-center">
-          <div className="rounded-2xl bg-white/12 px-1.5 py-2.5 ring-1 ring-white/10">
-            <div className="tabular-nums text-sm font-extrabold">{completedCount}/{allQuizzes.length}</div>
-            <div className="text-[11.5px] font-medium text-blue-100">Quizzes</div>
+        {/* 4 Compact Stat Pills */}
+        <div className="relative mt-4 grid grid-cols-4 gap-1.5 text-center">
+          <div className="rounded-2xl bg-white/12 px-1 py-2 ring-1 ring-white/12">
+            <div className="tabular-nums text-[13px] font-extrabold min-[360px]:text-sm">
+              {completedCount}/{allQuizzes.length}
+            </div>
+            <div className="text-[11px] font-medium text-blue-100">Quizzes</div>
           </div>
-          <div className="rounded-2xl bg-white/12 px-1.5 py-2.5 ring-1 ring-white/10">
-            <div className="tabular-nums text-sm font-extrabold">
+          <div className="rounded-2xl bg-white/12 px-1 py-2 ring-1 ring-white/12">
+            <div className="tabular-nums text-[13px] font-extrabold min-[360px]:text-sm">
               {totalAttemptedMax > 0 ? `${totalEarned}` : '—'}
             </div>
-            <div className="text-[11.5px] font-medium text-blue-100">Marks</div>
+            <div className="text-[11px] font-medium text-blue-100">Marks</div>
           </div>
-          <div className="rounded-2xl bg-white/12 px-1.5 py-2.5 ring-1 ring-white/10">
-            <div className="tabular-nums text-sm font-extrabold">{revisedCount}/31</div>
-            <div className="text-[11.5px] font-medium text-blue-100">Revised</div>
+          <div className="rounded-2xl bg-white/12 px-1 py-2 ring-1 ring-white/12">
+            <div className="tabular-nums text-[13px] font-extrabold min-[360px]:text-sm">
+              {revisedCount}/31
+            </div>
+            <div className="text-[11px] font-medium text-blue-100">Revised</div>
           </div>
-          <div className="rounded-2xl bg-amber-400/20 px-1.5 py-2.5 ring-1 ring-amber-300/30">
-            <div className="tabular-nums text-sm font-extrabold text-amber-200">{progress.xp || 0}</div>
-            <div className="text-[11.5px] font-medium text-amber-100">XP · L{xpInfo.level}</div>
+          <div className="rounded-2xl bg-amber-400/22 px-1 py-2 ring-1 ring-amber-300/35">
+            <div className="tabular-nums text-[13px] font-extrabold text-amber-200 min-[360px]:text-sm">
+              {progress.xp || 0}
+            </div>
+            <div className="text-[11px] font-medium text-amber-100">XP · L{xpInfo.level}</div>
           </div>
         </div>
 
         {/* Daily Learning Goal Strip */}
-        <div className="mt-3.5 flex items-center justify-between gap-2 rounded-2xl bg-white/12 px-3 py-2 ring-1 ring-white/15">
-          <div className="min-w-0">
-            <div className="text-[11.5px] font-extrabold text-white">
+        <div className="relative mt-3 flex items-center justify-between gap-2.5 rounded-2xl bg-white/12 px-3 py-2 ring-1 ring-white/15">
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[11.5px] font-extrabold text-white">
               {dailyGoal.met
-                ? `Daily goal complete! 🎉`
+                ? 'Daily goal complete!'
                 : `Today's Goal: ${dailyGoal.completed}/${dailyGoal.target} lesson or quiz`}
             </div>
-            <div className="mt-1 h-1.5 w-full max-w-[200px] overflow-hidden rounded-full bg-white/20">
+            <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/20">
               <div
                 className="h-full rounded-full bg-emerald-300 transition-all duration-300"
                 style={{ width: `${Math.max(dailyGoal.pct, dailyGoal.completed > 0 ? 12 : 0)}%` }}
               />
             </div>
           </div>
-          <span className="tabular-nums shrink-0 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-extrabold text-emerald-200">
+          <span className="tabular-nums shrink-0 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-200">
             {dailyGoal.pct}%
           </span>
         </div>
+
+        {/* ONE Unmistakable Primary Action CTA */}
+        <button
+          type="button"
+          onClick={handleHeroPrimaryCta}
+          className="tap-press relative mt-3.5 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-300 px-4 text-sm font-black text-[#05166E] shadow-lg shadow-blue-950/30"
+        >
+          <Play className="h-4 w-4 shrink-0 fill-current" strokeWidth={2} />
+          <span>{hasStudyHistory ? 'Continue Studying' : 'Start Free CBT Mock'}</span>
+          <ChevronRight className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+        </button>
       </div>
+
+      {/* Quick-Launch Utility Row: Instant Offline Search & Shortcut Flashcards */}
+      <div className="grid grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          onClick={() => onOpenSearch?.()}
+          className="card-bento tap-press flex min-h-[48px] items-center gap-2 border-indigo-200/80 bg-white px-2.5 py-2.5 text-left min-[360px]:gap-2.5 min-[360px]:px-3"
+        >
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-[#05166E] ring-1 ring-inset ring-indigo-200/80 min-[360px]:h-9 min-[360px]:w-9">
+            <Search className="h-4 w-4" strokeWidth={2} />
+          </span>
+          <div className="min-w-0">
+            <div className="truncate text-[13px] font-bold leading-tight text-slate-900">Search</div>
+            <div className="truncate text-[11px] font-medium text-slate-500">
+              <span className="min-[360px]:hidden">Notes &amp; Qs</span>
+              <span className="hidden min-[360px]:inline">Notes, Tamil &amp; Qs</span>
+            </div>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onOpenShortcuts?.()}
+          className="card-bento tap-press flex min-h-[48px] items-center gap-2 border-amber-200/90 bg-white px-2.5 py-2.5 text-left min-[360px]:gap-2.5 min-[360px]:px-3"
+        >
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200/80 min-[360px]:h-9 min-[360px]:w-9">
+            <Keyboard className="h-4 w-4" strokeWidth={2} />
+          </span>
+          <div className="min-w-0">
+            <div className="truncate text-[13px] font-bold leading-tight text-slate-900">
+              <span className="min-[360px]:hidden">Shortcuts</span>
+              <span className="hidden min-[360px]:inline">Shortcuts {TOTAL_SHORTCUT_COUNT}</span>
+            </div>
+            <div className="truncate text-[11px] font-medium text-slate-500">
+              <span className="min-[360px]:hidden">{TOTAL_SHORTCUT_COUNT} MS↔LO</span>
+              <span className="hidden min-[360px]:inline">MS ↔ LibreOffice</span>
+            </div>
+          </div>
+        </button>
+      </div>
+
+      {/* Quick-Access 2x2 Study Library Grid (Duotone Squircles, 48px+ tactile cards) */}
+      <div className="grid grid-cols-2 gap-3">
+        <button
+          type="button"
+          onClick={() => onNavigateTab('theory')}
+          className="card-bento tap-press flex min-h-[48px] flex-col items-start p-3.5 text-left"
+        >
+          <div className="flex w-full items-center justify-between gap-1.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-indigo-50 text-[#05166E] ring-1 ring-inset ring-indigo-200/80">
+              <BookMarked className="h-5 w-5" strokeWidth={1.9} />
+            </div>
+            <span className="tabular-nums shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-extrabold text-[#05166E]">
+              {revisedCount}/31
+            </span>
+          </div>
+          <div className="mt-2.5 text-[14.5px] font-bold leading-snug text-slate-900">Study Notes</div>
+          <div className="text-[11.5px] font-medium text-slate-500">31 Notes &amp; Diagrams</div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigateTab('quizzes')}
+          className="card-bento tap-press flex min-h-[48px] flex-col items-start p-3.5 text-left"
+        >
+          <div className="flex w-full items-center justify-between gap-1.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-200/80">
+              <Play className="h-5 w-5 fill-current" strokeWidth={1.8} />
+            </div>
+            <span className="tabular-nums shrink-0 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-extrabold text-blue-800">
+              {completedCount}/{allQuizzes.length}
+            </span>
+          </div>
+          <div className="mt-2.5 text-[14.5px] font-bold leading-snug text-slate-900">Quizzes ({allQuizzes.length})</div>
+          <div className="text-[11.5px] font-medium text-slate-500">PYQs &amp; 2,030 Qs</div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onOpenPdf('practical')}
+          className="card-bento tap-press flex min-h-[48px] flex-col items-start p-3.5 text-left"
+        >
+          <div className="flex w-full items-center justify-between gap-1.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/80">
+              <FileText className="h-5 w-5" strokeWidth={1.9} />
+            </div>
+            <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-extrabold text-emerald-800">
+              112p
+            </span>
+          </div>
+          <div className="mt-2.5 text-[14.5px] font-bold leading-snug text-slate-900">Practical PDF</div>
+          <div className="text-[11.5px] font-medium text-slate-500">38 Labs &amp; e-Office</div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onOpenPdf('theory')}
+          className="card-bento tap-press flex min-h-[48px] flex-col items-start p-3.5 text-left"
+        >
+          <div className="flex w-full items-center justify-between gap-1.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-cyan-50 text-cyan-700 ring-1 ring-inset ring-cyan-200/80">
+              <BookMarked className="h-5 w-5" strokeWidth={1.9} />
+            </div>
+            <span className="shrink-0 rounded-full bg-cyan-50 px-2 py-0.5 text-[11px] font-extrabold text-cyan-800">
+              304p
+            </span>
+          </div>
+          <div className="mt-2.5 text-[14.5px] font-bold leading-snug text-slate-900">Theory PDF</div>
+          <div className="text-[11.5px] font-medium text-slate-500">Complete Book</div>
+        </button>
+      </div>
+
+      {/* Full Timed DoTE Paper-I CBT Simulator Launch Card (calm Bento contrast under Hero) */}
+      {(() => {
+        const mock1Best = progress.bestScores['CBT-MOCK-1'];
+        return (
+          <div className="card-bento border-indigo-200/90 bg-gradient-to-br from-white via-indigo-50/45 to-blue-50/60 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 text-[#05166E] ring-1 ring-inset ring-indigo-200/90">
+                  <MonitorCheck className="h-5 w-5" strokeWidth={1.9} />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="text-[15px] font-extrabold leading-snug text-slate-900">
+                    DoTE Paper-I CBT Simulator
+                  </h2>
+                  <p className="text-[11.5px] font-semibold text-indigo-700">
+                    60 Min · 50 Marks · 40 Exam Items
+                  </p>
+                </div>
+              </div>
+              <span className="shrink-0 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-emerald-800 ring-1 ring-emerald-200/80">
+                Mock #1 Free
+              </span>
+            </div>
+
+            {mock1Best && (
+              <div className="mt-2.5 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900 ring-1 ring-amber-200/80">
+                <Trophy className="h-3.5 w-3.5 text-amber-600" />
+                <span className="tabular-nums">Mock #1 Best: {mock1Best.score}/{mock1Best.maxMarks}</span>
+              </div>
+            )}
+
+            <div className="mt-3 flex gap-2">
+              <button
+                type="button"
+                onClick={() => onOpenCbtSimulator?.(1)}
+                className="tap-press inline-flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#05166E] px-3 text-xs font-extrabold text-white shadow-xs"
+              >
+                <Play className="h-3.5 w-3.5 shrink-0 fill-current text-amber-300" />
+                <span>Start 60-Min CBT</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenCbtSimulator?.(null)}
+                className="tap-press inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-xl border border-indigo-200 bg-white px-3.5 text-xs font-extrabold text-[#05166E]"
+              >
+                All Mocks
+              </button>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Explainable Personalized Next-Step Recommendation */}
       {recommendation && (
-        <div className="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-blue-50 p-4 shadow-xs">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#05166E] px-2.5 py-0.5 text-[11.5px] font-extrabold uppercase tracking-wider text-white">
-              <Sparkles className="h-3 w-3 text-amber-300" /> Your Next Step
+        <div className="card-bento border-indigo-200/80 bg-white p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-[#05166E] ring-1 ring-indigo-200/70">
+              <Sparkles className="h-3 w-3 text-amber-500" /> Your Next Step
             </span>
-            <span className="text-[11.5px] font-bold text-indigo-700">
+            <span className="text-[11px] font-bold text-indigo-700">
               {recommendation.badge}
             </span>
           </div>
@@ -234,7 +518,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <div className="mt-2 text-[15px] font-bold leading-snug text-slate-900">
             {recommendation.title}
           </div>
-          <div className="mt-0.5 text-[13px] font-medium leading-relaxed text-slate-600">
+          <div className="mt-0.5 text-[12.5px] font-medium leading-relaxed text-slate-600">
             {recommendation.subtitle}
           </div>
           <div className="mt-1.5 text-[11.5px] font-semibold text-indigo-700">
@@ -247,15 +531,15 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenTheorySubtopic(recommendation.subtopicId!)}
-                  className="tap-press inline-flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#05166E] text-xs font-extrabold text-white shadow-xs"
+                  className="tap-press inline-flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-50 text-xs font-extrabold text-[#05166E] ring-1 ring-inset ring-indigo-200"
                 >
-                  <BookMarked className="h-4 w-4 text-amber-300" strokeWidth={1.9} /> {recommendation.ctaLabel}
+                  <BookMarked className="h-4 w-4 text-[#05166E]" strokeWidth={1.9} /> {recommendation.ctaLabel}
                 </button>
                 {recommendation.quizEntry && (
                   <button
                     type="button"
                     onClick={() => onStartQuiz(recommendation.quizEntry!)}
-                    className="tap-press inline-flex min-h-[48px] items-center justify-center rounded-xl border border-indigo-200 bg-white px-4 text-xs font-bold text-[#05166E]"
+                    className="tap-press inline-flex min-h-[48px] items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700"
                   >
                     Quiz
                   </button>
@@ -266,9 +550,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 <button
                   type="button"
                   onClick={onRetryMistakes}
-                  className="tap-press inline-flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#05166E] text-xs font-extrabold text-white shadow-xs"
+                  className="tap-press inline-flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-rose-600 text-xs font-extrabold text-white shadow-xs"
                 >
-                  <Sparkles className="h-4 w-4 text-amber-300" strokeWidth={1.9} /> Revision Drill
+                  <Sparkles className="h-4 w-4 text-amber-200" strokeWidth={1.9} /> Revision Drill
                 </button>
                 <button
                   type="button"
@@ -292,167 +576,6 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </div>
         </div>
       )}
-
-      {/* Quick-Access 2x2 Action Grid (Fitts's Law — 1-tap access with consistent semantic accents) */}
-      <div className="grid grid-cols-2 gap-3">
-        <button
-          type="button"
-          onClick={() => onNavigateTab('theory')}
-          className="card-bento tap-press flex flex-col items-start p-3.5 text-left"
-        >
-          <div className="flex w-full items-center justify-between">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-50 text-[#05166E] ring-1 ring-inset ring-indigo-200/80">
-              <BookMarked className="h-5 w-5" strokeWidth={1.9} />
-            </div>
-            <span className="tabular-nums rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-extrabold text-[#05166E]">
-              {revisedCount}/31
-            </span>
-          </div>
-          <div className="mt-2.5 text-[15px] font-semibold leading-snug text-slate-900">Read Theory</div>
-          <div className="text-[12px] font-medium text-slate-500">Notes &amp; Diagrams</div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onNavigateTab('quizzes')}
-          className="card-bento tap-press flex flex-col items-start p-3.5 text-left"
-        >
-          <div className="flex w-full items-center justify-between">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-200/80">
-              <Play className="h-5 w-5 fill-current" strokeWidth={1.8} />
-            </div>
-            <span className="tabular-nums rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-extrabold text-blue-800">
-              {completedCount}/{allQuizzes.length}
-            </span>
-          </div>
-          <div className="mt-2.5 text-[15px] font-semibold leading-snug text-slate-900">Take Quiz</div>
-          <div className="text-[12px] font-medium text-slate-500">PYQs &amp; Mocks</div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onOpenPdf('practical')}
-          className="card-bento tap-press flex flex-col items-start p-3.5 text-left"
-        >
-          <div className="flex w-full items-center justify-between">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/80">
-              <FileText className="h-5 w-5" strokeWidth={1.9} />
-            </div>
-            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-extrabold text-emerald-800">
-              38 Labs
-            </span>
-          </div>
-          <div className="mt-2.5 text-[15px] font-semibold leading-snug text-slate-900">Practical Book</div>
-          <div className="text-[12px] font-medium text-slate-500">Office &amp; e-Office</div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onNavigateTab('performance')}
-          className="card-bento tap-press flex flex-col items-start p-3.5 text-left"
-        >
-          <div className="flex w-full items-center justify-between">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 ring-1 ring-inset ring-rose-200/80">
-              <Sparkles className="h-5 w-5" strokeWidth={1.9} />
-            </div>
-            <span
-              className={`tabular-nums rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
-                mistakeCount > 0
-                  ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200/70'
-                  : 'bg-emerald-50 text-emerald-700'
-              }`}
-            >
-              {mistakeCount > 0 ? `${mistakeCount} to fix` : 'Clear'}
-            </span>
-          </div>
-          <div className="mt-2.5 text-[15px] font-semibold leading-snug text-slate-900">Revision Bank</div>
-          <div className="text-[12px] font-medium text-slate-500">Smart flashcards</div>
-        </button>
-      </div>
-
-      {/* Compact Quick-Launch Row: Offline Search & Shortcut Flashcards */}
-      <div className="grid grid-cols-2 gap-2.5">
-        <button
-          type="button"
-          onClick={() => onOpenSearch?.()}
-          className="card-bento tap-press flex min-h-[48px] items-center gap-2.5 border-indigo-200/80 bg-white px-3 py-2.5 text-left"
-        >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-[#05166E] ring-1 ring-inset ring-indigo-200/80">
-            <Search className="h-4 w-4" strokeWidth={2} />
-          </span>
-          <div className="min-w-0">
-            <div className="truncate text-[13px] font-bold leading-tight text-slate-900">Search</div>
-            <div className="truncate text-[11px] font-medium text-slate-500">Notes, Tamil &amp; Qs</div>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onOpenShortcuts?.()}
-          className="card-bento tap-press flex min-h-[48px] items-center gap-2.5 border-amber-200/90 bg-white px-3 py-2.5 text-left"
-        >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200/80">
-            <Keyboard className="h-4 w-4" strokeWidth={2} />
-          </span>
-          <div className="min-w-0">
-            <div className="truncate text-[13px] font-bold leading-tight text-slate-900">
-              Shortcuts ({TOTAL_SHORTCUT_COUNT})
-            </div>
-            <div className="truncate text-[11px] font-medium text-slate-500">MS ↔ LibreOffice</div>
-          </div>
-        </button>
-      </div>
-
-      {/* Full Timed DoTE Paper-I CBT Simulator Hero Launch Card */}
-      {(() => {
-        const mock1Best = progress.bestScores['CBT-MOCK-1'];
-        return (
-          <div className="rounded-3xl border border-indigo-200 bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-800 p-4 text-white shadow-md">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-200 ring-1 ring-amber-300/35">
-                <MonitorCheck className="h-3.5 w-3.5" /> Full CBT Exam Simulator
-              </span>
-              <span className="rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-emerald-200 ring-1 ring-emerald-300/35">
-                Mock #1 FREE
-              </span>
-            </div>
-
-            <div className="mt-2.5 flex items-start justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <h2 className="text-[16.5px] font-extrabold leading-snug">
-                  DoTE Paper-I Mock Exam
-                </h2>
-                <p className="mt-0.5 text-[12px] font-medium leading-snug text-blue-100">
-                  60 Minutes · 50 Marks · 40 balanced items (MCQ, 2-Stmt, Match &amp; T/F) with live timer &amp; palette.
-                </p>
-                {mock1Best && (
-                  <div className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-200">
-                    <Trophy className="h-3 w-3 text-amber-300" />
-                    Mock #1 Best: {mock1Best.score}/{mock1Best.maxMarks}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="mt-3 flex gap-2">
-              <button
-                type="button"
-                onClick={() => onOpenCbtSimulator?.(1)}
-                className="tap-press inline-flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-amber-400 px-3 text-xs font-black text-[#05166E] shadow-xs"
-              >
-                <Play className="h-4 w-4 fill-current" /> Start Free 60-Min CBT
-              </button>
-              <button
-                type="button"
-                onClick={() => onOpenCbtSimulator?.(null)}
-                className="tap-press inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-xl bg-white/15 px-3.5 text-xs font-extrabold text-white ring-1 ring-white/25"
-              >
-                All Mocks
-              </button>
-            </div>
-          </div>
-        );
-      })()}
 
       {/* Hero Offer Banner for Unpaid Students (Hidden in Play Store Reader Mode) */}
       {!PLAY_STORE_READER_MODE && !hasAnyPaid && (
@@ -632,7 +755,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       {(recentQuiz || progress.lastPdfTab) && (
         <div className="space-y-2">
           <h2 className="text-[12px] font-bold uppercase tracking-wider text-slate-500">
-            Continue Studying
+            Recently Opened
           </h2>
           {recentQuiz && progress.recentAttempt && (
             <button

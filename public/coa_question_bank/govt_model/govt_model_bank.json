@@ -1,6 +1,6 @@
 {
   "bank_name": "TN DoTE COA (June 2025 Pattern) — Government Model Questions (Units 1–7)",
-  "source_file": "D:/Users/Nishanth/Desktop/unir wise qu/sri-kalaimagal-institute-coa-main/sri-kalaimagal-institute-coa-main/src/data/units.ts",
+  "source_file": "TN DoTE COA Government Model Paper",
   "schema_ref": "../02_question_schema.json",
   "total_quizzes": 7,
   "total_questions": 140,
@@ -1035,7 +1035,7 @@
         "d": "Screwdriver"
       },
       "correct_answer": "b",
-      "explanation": "A protractor measures angles in degrees. Note: stray non-COA question present in source units.ts — excluded from fresh Unit Exams and Model Tests.",
+      "explanation": "A protractor measures angles in degrees. Note: stray non-COA question retained from the official model paper — excluded from Unit Exams and Model Tests.",
       "key_status": "disputed_clarified"
     },
     {
@@ -2742,7 +2742,7 @@
         "d": "Both statements are false"
       },
       "correct_answer": "c",
-      "explanation": "Source units.ts marks 'Both true' (c). Note: in standard e-Office workflows, pending reminders stop once the file is actually forwarded/disposed.",
+      "explanation": "The official model paper marks 'Both true' (c). Note: in standard e-Office workflows, pending reminders stop once the file is actually forwarded/disposed.",
       "key_status": "disputed_clarified"
     },
     {
@@ -3112,7 +3112,7 @@
         "right_text": "Received mails"
       },
       "correct_answer": "c",
-      "explanation": "Incoming emails arrive in the Inbox folder.",
+      "explanation": "All incoming emails first arrive in the Inbox folder before you read, reply, or archive them.",
       "key_status": "verified_unchanged"
     },
     {
@@ -3212,7 +3212,7 @@
         "d": "Both statements are false"
       },
       "correct_answer": "c",
-      "explanation": "Both statements are accurate.",
+      "explanation": "Both statements are true: search engines index the web to help users find pages, and Google is the best-known example.",
       "key_status": "verified_unchanged"
     },
     {

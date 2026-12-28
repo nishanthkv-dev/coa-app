@@ -3838,7 +3838,7 @@
         "right_text": "Basic image drawing & editing"
       },
       "correct_answer": "g",
-      "explanation": "Built-in Windows raster graphics editor.",
+      "explanation": "MS Paint is Windows’ built-in raster graphics editor for simple cropping, drawing, and PNG/JPG saves.",
       "question_number": 27
     },
     {
@@ -3860,7 +3860,7 @@
         "right_text": "Core layer controlling hardware"
       },
       "correct_answer": "b",
-      "explanation": "Allocates CPU, RAM, and device I/O in Linux.",
+      "explanation": "The Linux Kernel is the core OS layer that manages CPU scheduling, RAM allocation, and device I/O.",
       "question_number": 28
     },
     {
@@ -3904,7 +3904,7 @@
         "right_text": "Messages one logged-in user"
       },
       "correct_answer": "i",
-      "explanation": "Sends direct terminal text to a single user.",
+      "explanation": "The Linux write command sends direct terminal text messages to a single logged-in user.",
       "question_number": 30
     },
     {

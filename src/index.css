@@ -129,12 +129,14 @@
   max-height: 90dvh;
 }
 
-.safe-pt {
-  padding-top: env(safe-area-inset-top, 0px);
-}
+@layer utilities {
+  .safe-pt {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
 
-.safe-pb {
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+  .safe-pb {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+  }
 }
 
 .shell-scroll::-webkit-scrollbar {

@@ -21,6 +21,7 @@ import {
   type Auth,
 } from 'firebase/auth';
 import {
+  arrayUnion,
   getFirestore,
   doc,
   getDoc,
@@ -266,9 +267,13 @@ export async function fetchWithAuthRefresh(
   init: RequestInit = {},
   requireAuth = true,
 ): Promise<Response> {
-  let token = await getCurrentFirebaseIdToken(false);
+  let token = await withTimeout(getCurrentFirebaseIdToken(false), 8000, 'getIdToken').catch(
+    () => null,
+  );
   if (!token && requireAuth) {
-    token = await getCurrentFirebaseIdToken(true);
+    token = await withTimeout(getCurrentFirebaseIdToken(true), 8000, 'getIdToken refresh').catch(
+      () => null,
+    );
   }
   const buildHeaders = (tok: string | null): HeadersInit => {
     const base: Record<string, string> = {};
@@ -289,12 +294,62 @@ export async function fetchWithAuthRefresh(
 
   let resp = await fetch(url, { ...init, headers: buildHeaders(token) });
   if (resp.status === 401 && token) {
-    const refreshed = await getCurrentFirebaseIdToken(true);
+    const refreshed = await withTimeout(
+      getCurrentFirebaseIdToken(true),
+      8000,
+      'getIdToken refresh',
+    ).catch(() => null);
     if (refreshed && refreshed !== token) {
       resp = await fetch(url, { ...init, headers: buildHeaders(refreshed) });
     }
   }
   return resp;
+}
+
+const SHORTCUT_PROGRESS_STORAGE_KEY = 'coa_shortcut_flashcards_v1';
+
+type ShortcutProgressMap = Record<string, 'got_it' | 'practice'>;
+
+function sanitizeShortcutMap(raw: unknown): ShortcutProgressMap {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: ShortcutProgressMap = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const key = String(k || '').trim();
+    if (key && (v === 'got_it' || v === 'practice')) out[key] = v;
+  }
+  return out;
+}
+
+function mergeShortcutMaps(localMap: ShortcutProgressMap, cloudMap: ShortcutProgressMap): ShortcutProgressMap {
+  const merged: ShortcutProgressMap = { ...sanitizeShortcutMap(cloudMap) };
+  for (const [k, v] of Object.entries(sanitizeShortcutMap(localMap))) {
+    // Conflict-safe: 'got_it' always wins over 'practice'
+    if (merged[k] === 'got_it') continue;
+    merged[k] = v;
+  }
+  return merged;
+}
+
+function readLocalShortcutMap(): ShortcutProgressMap {
+  try {
+    if (typeof localStorage === 'undefined') return {};
+    const raw = localStorage.getItem(SHORTCUT_PROGRESS_STORAGE_KEY);
+    if (!raw) return {};
+    return sanitizeShortcutMap(JSON.parse(raw));
+  } catch {
+    return {};
+  }
+}
+
+function normalizeTheorySubtopics(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return [
+    ...new Set(
+      raw
+        .filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
+        .map((s) => s.trim()),
+    ),
+  ].sort();
 }
 
 export async function syncCoaProfileToCloud(
@@ -305,6 +360,7 @@ export async function syncCoaProfileToCloud(
     mistakes?: Record<string, MistakeRecord>;
     streak?: StreakState;
     completedTheorySubtopics?: string[];
+    shortcutFlashcards?: ShortcutProgressMap;
   },
 ): Promise<boolean> {
   if (!profile.uid) return false;
@@ -346,6 +402,11 @@ export async function syncCoaProfileToCloud(
           }))
       : [];
 
+    const cleanCompletedTheory = normalizeTheorySubtopics(extra?.completedTheorySubtopics);
+    const localShortcuts = extra?.shortcutFlashcards
+      ? sanitizeShortcutMap(extra.shortcutFlashcards)
+      : readLocalShortcutMap();
+
     if (idToken) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 12_000);
@@ -369,8 +430,11 @@ export async function syncCoaProfileToCloud(
             currentStreak: extra?.streak?.current ?? 0,
             bestStreak: extra?.streak?.best ?? 0,
             lastStudyDate: extra?.streak?.lastStudyDate ?? null,
-            ...(extra?.completedTheorySubtopics
-              ? { completedTheorySubtopics: extra.completedTheorySubtopics }
+            ...(cleanCompletedTheory.length > 0
+              ? { completedTheorySubtopics: cleanCompletedTheory }
+              : {}),
+            ...(Object.keys(localShortcuts).length > 0
+              ? { shortcutFlashcards: localShortcuts }
               : {}),
           }),
         });
@@ -380,29 +444,116 @@ export async function syncCoaProfileToCloud(
       }
     }
 
-    // Fallback: direct Firestore write if backend API is unreachable (safe learning fields only)
+    // Fallback: direct Firestore write if backend API is unreachable (safe learning fields only).
+    // Performs conflict-safe union merge so newer cloud progress is never wiped.
     const { db: firestore } = ensureFirebase();
     const ref = doc(firestore, 'coa_students', profile.uid);
-    await setDoc(
-      ref,
-      {
-        uid: profile.uid,
-        email: profile.email,
-        fullName: profile.name,
-        area: profile.areaName,
-        mobile: profile.mobileNumber,
-        authProvider: profile.provider ?? 'google',
-        appNamespace: 'coa_prep',
-        quizScores,
-        ...(extra?.unitStats ? { unitStats: extra.unitStats } : {}),
-        topMistakes,
-        currentStreak: extra?.streak?.current ?? 0,
-        bestStreak: extra?.streak?.best ?? 0,
-        lastStudyDate: extra?.streak?.lastStudyDate ?? null,
-        lastActiveAt: new Date().toISOString(),
-        updatedAt: serverTimestamp(),
-      },
-      { merge: true },
+    let existingData: Record<string, unknown> | null = null;
+    try {
+      const existingSnap = await withTimeout(getDoc(ref), 12_000, 'Firestore getDoc');
+      if (existingSnap.exists()) {
+        existingData = existingSnap.data() as Record<string, unknown>;
+      }
+    } catch {
+      // Abort fallback write if cloud read fails so existing cloud progress is never overwritten.
+      return false;
+    }
+
+    const mergedQuizScores = { ...quizScores };
+    if (existingData?.quizScores && typeof existingData.quizScores === 'object') {
+      for (const [qid, rawCloud] of Object.entries(existingData.quizScores as Record<string, unknown>)) {
+        if (!rawCloud || typeof rawCloud !== 'object') continue;
+        const c = rawCloud as Record<string, unknown>;
+        const cBest = Number(c.bestScore ?? c.score ?? 0) || 0;
+        const cAttempts = Number(c.attempts ?? 1) || 1;
+        const cMax = Number(c.maxMarks ?? 0) || 0;
+        const cAt = String(c.lastAttemptedAt ?? c.lastAt ?? '');
+        const l = mergedQuizScores[qid];
+        if (!l) {
+          const passMark = cMax === 50 ? 20 : Math.ceil(cMax * 0.4);
+          mergedQuizScores[qid] = {
+            bestScore: cBest,
+            latestScore: Number(c.latestScore ?? cBest) || cBest,
+            maxMarks: cMax,
+            attempts: cAttempts,
+            passed: Boolean(c.passed) || (cMax > 0 && cBest >= passMark),
+            lastAttemptedAt: cAt || new Date().toISOString(),
+          };
+        } else {
+          const bestScore = Math.max(l.bestScore, cBest);
+          const maxMarks = Math.max(l.maxMarks, cMax);
+          const passMark = maxMarks === 50 ? 20 : Math.ceil(maxMarks * 0.4);
+          const cloudNewer = Boolean(cAt && (!l.lastAttemptedAt || cAt > l.lastAttemptedAt));
+          mergedQuizScores[qid] = {
+            bestScore,
+            latestScore: cloudNewer ? Number(c.latestScore ?? cBest) || cBest : l.latestScore,
+            maxMarks,
+            attempts: Math.max(l.attempts, cAttempts),
+            passed: l.passed || Boolean(c.passed) || (maxMarks > 0 && bestScore >= passMark),
+            lastAttemptedAt: cloudNewer ? cAt : l.lastAttemptedAt,
+          };
+        }
+      }
+    }
+
+    const mergedUnitStats: Record<string, UnitAccuracyRecord> = { ...(extra?.unitStats ?? {}) };
+    if (existingData?.unitStats && typeof existingData.unitStats === 'object') {
+      for (const [uk, rawCu] of Object.entries(existingData.unitStats as Record<string, unknown>)) {
+        if (!rawCu || typeof rawCu !== 'object') continue;
+        const cu = rawCu as Record<string, unknown>;
+        const lu = mergedUnitStats[uk];
+        mergedUnitStats[uk] = {
+          earned: Math.max(Number(cu.earned) || 0, lu?.earned || 0),
+          total: Math.max(Number(cu.total) || 0, lu?.total || 0),
+          attempts: Math.max(Number(cu.attempts) || 0, lu?.attempts || 0),
+        };
+      }
+    }
+
+    const mergedShortcuts = mergeShortcutMaps(
+      localShortcuts,
+      sanitizeShortcutMap(existingData?.shortcutFlashcards),
+    );
+    const cloudBestStreak = Math.max(0, Number(existingData?.bestStreak) || 0);
+    const cloudCurrentStreak = Math.max(0, Number(existingData?.currentStreak) || 0);
+    const cloudLastDate =
+      typeof existingData?.lastStudyDate === 'string' ? existingData.lastStudyDate : null;
+    const localLastDate = extra?.streak?.lastStudyDate ?? null;
+    const mergedLastDate =
+      cloudLastDate && (!localLastDate || cloudLastDate > localLastDate)
+        ? cloudLastDate
+        : localLastDate;
+
+    await withTimeout(
+      setDoc(
+        ref,
+        {
+          uid: profile.uid,
+          email: profile.email,
+          fullName: profile.name,
+          area: profile.areaName,
+          mobile: profile.mobileNumber,
+          authProvider: profile.provider ?? 'google',
+          appNamespace: 'coa_prep',
+          quizScores: mergedQuizScores,
+          ...(Object.keys(mergedUnitStats).length > 0 ? { unitStats: mergedUnitStats } : {}),
+          topMistakes,
+          ...(cleanCompletedTheory.length > 0
+            ? { completedTheorySubtopics: arrayUnion(...cleanCompletedTheory) }
+            : {}),
+          ...(Object.keys(mergedShortcuts).length > 0
+            ? { shortcutFlashcards: mergedShortcuts }
+            : {}),
+          currentStreak: Math.max(extra?.streak?.current ?? 0, cloudCurrentStreak),
+          bestStreak: Math.max(extra?.streak?.best ?? 0, cloudBestStreak),
+          lastStudyDate: mergedLastDate,
+          lastActiveAt: new Date().toISOString(),
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true },
+      ),
+      12_000,
+      'Firestore setDoc',
     );
     return true;
   } catch {
@@ -422,6 +573,7 @@ export async function pullCoaCloudData(uid: string): Promise<{
   accessExpiresAt?: string | null;
   isExpired?: boolean;
   completedTheorySubtopics?: string[];
+  shortcutFlashcards?: ShortcutProgressMap;
 } | null> {
   if (!uid) return null;
 
@@ -532,9 +684,8 @@ export async function pullCoaCloudData(uid: string): Promise<{
                 complete_pass: Boolean(isAll || (prac && theo && qz)),
               };
             })(),
-            completedTheorySubtopics: Array.isArray(st.completedTheorySubtopics)
-              ? (st.completedTheorySubtopics as string[])
-              : [],
+            completedTheorySubtopics: normalizeTheorySubtopics(st.completedTheorySubtopics),
+            shortcutFlashcards: sanitizeShortcutMap(st.shortcutFlashcards),
           };
         }
       }
@@ -546,7 +697,11 @@ export async function pullCoaCloudData(uid: string): Promise<{
 
   try {
     const { db: firestore } = ensureFirebase();
-    const snap = await getDoc(doc(firestore, 'coa_students', uid));
+    const snap = await withTimeout(
+      getDoc(doc(firestore, 'coa_students', uid)),
+      12_000,
+      'Firestore pull getDoc',
+    );
     if (!snap.exists()) return null;
     const data = snap.data();
     return {
@@ -563,9 +718,8 @@ export async function pullCoaCloudData(uid: string): Promise<{
       currentStreak: Math.max(0, Number(data.currentStreak) || 0),
       bestStreak: Math.max(0, Number(data.bestStreak) || 0),
       lastStudyDate: typeof data.lastStudyDate === 'string' ? data.lastStudyDate : null,
-      completedTheorySubtopics: Array.isArray(data.completedTheorySubtopics)
-        ? (data.completedTheorySubtopics as string[])
-        : [],
+      completedTheorySubtopics: normalizeTheorySubtopics(data.completedTheorySubtopics),
+      shortcutFlashcards: sanitizeShortcutMap(data.shortcutFlashcards),
     };
   } catch {
     return null;
@@ -583,7 +737,7 @@ export interface CoaAccountDeletionResult {
 /**
  * Self-service complete COA account deletion (authenticated caller UID only).
  * Backend deletes Firebase Auth user + coa_students/{uid}, evicts handoff codes,
- * anonymizes coa_payments PII (7y ledger retention), and writes a PII-free audit entry.
+ * anonymizes coa_payments PII (8y ledger retention), and writes a PII-free audit entry.
  */
 export async function deleteCoaAccountSelf(): Promise<CoaAccountDeletionResult> {
   const controller = new AbortController();

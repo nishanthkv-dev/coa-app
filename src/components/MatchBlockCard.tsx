@@ -13,15 +13,15 @@ interface MatchBlockCardProps {
 
 const PAIR_BADGE_COLORS = [
   'bg-blue-600 text-white',
-  'bg-emerald-600 text-white',
+  'bg-emerald-700 text-white',
   'bg-violet-600 text-white',
-  'bg-amber-500 text-white',
+  'bg-amber-500 text-slate-950',
   'bg-rose-600 text-white',
-  'bg-cyan-600 text-white',
+  'bg-cyan-700 text-white',
   'bg-indigo-600 text-white',
-  'bg-teal-600 text-white',
+  'bg-teal-700 text-white',
   'bg-fuchsia-600 text-white',
-  'bg-orange-600 text-white',
+  'bg-orange-700 text-white',
 ];
 
 export const MatchBlockCard: React.FC<MatchBlockCardProps> = ({
@@ -96,7 +96,7 @@ export const MatchBlockCard: React.FC<MatchBlockCardProps> = ({
               onClearAll();
               setSelectedLeftId(null);
             }}
-            className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 shadow-xs"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-md bg-white px-3 py-1 text-[11px] font-semibold text-slate-700 shadow-xs"
           >
             <RotateCcw className="h-3 w-3" /> Clear
           </button>
@@ -134,7 +134,7 @@ export const MatchBlockCard: React.FC<MatchBlockCardProps> = ({
                   type="button"
                   disabled={locked}
                   onClick={() => handleLeftTap(q)}
-                  className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                  className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 text-left"
                 >
                   <span
                     className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[11px] font-bold ${badgeClass}`}
@@ -171,7 +171,7 @@ export const MatchBlockCard: React.FC<MatchBlockCardProps> = ({
                       type="button"
                       aria-label="Undo pair"
                       onClick={() => onAssignPair(q.id, null)}
-                      className="rounded-md border border-slate-200 bg-white p-1 text-slate-500 active:bg-slate-100"
+                      className="flex h-11 w-11 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 active:bg-slate-100"
                     >
                       <Undo2 className="h-3.5 w-3.5" />
                     </button>
@@ -202,7 +202,7 @@ export const MatchBlockCard: React.FC<MatchBlockCardProps> = ({
                 type="button"
                 disabled={locked || !selectedLeftId}
                 onClick={() => handleRightTap(rc.key)}
-                className={`flex w-full items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all ${
+                className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all ${
                   selectedLeftId && !locked
                     ? 'border-blue-300 bg-blue-50/40 active:bg-blue-100'
                     : isAssigned

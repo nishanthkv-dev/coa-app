@@ -156,7 +156,7 @@
         "d": "Caret (^)"
       },
       "correct_answer": "a",
-      "explanation": "CSV stands for Comma-Separated Values.",
+      "explanation": "CSV stands for Comma-Separated Values—each comma splits a row into separate spreadsheet columns.",
       "question_number": 7
     },
     {
@@ -3750,7 +3750,7 @@
         "right_text": "e.g., $A1 or A$1"
       },
       "correct_answer": "a",
-      "explanation": "Locks either the column or the row—not both.",
+      "explanation": "A Mixed Reference locks only the column ($A1) or only the row (A$1)—never both at once.",
       "question_number": 23
     },
     {
@@ -3860,7 +3860,7 @@
         "right_text": "Free open-source spreadsheet app"
       },
       "correct_answer": "b",
-      "explanation": "Part of the LibreOffice office suite.",
+      "explanation": "LibreOffice Calc is the free, open-source spreadsheet app in the LibreOffice suite (.ods format).",
       "question_number": 28
     },
     {

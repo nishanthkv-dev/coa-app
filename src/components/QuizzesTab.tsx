@@ -130,11 +130,11 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
     return (
       <div
         key={entry.quiz_id}
-        className={`rounded-2xl border p-3.5 transition-colors ${
+        className={`rounded-2xl border p-3.5 shadow-2xs transition-colors ${
           !unlocked
             ? 'border-slate-200 bg-slate-50/90'
             : isExamStyle
-              ? 'border-blue-200 bg-blue-50/70'
+              ? 'border-blue-200 border-l-4 border-l-[#05166E] bg-gradient-to-br from-blue-50/80 via-white to-white'
               : 'border-slate-200 bg-white'
         }`}
       >
@@ -143,9 +143,9 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
             <div className="flex flex-wrap items-center gap-1.5">
               {badgeLabel && (
                 <span
-                  className={`rounded-md px-1.5 py-0.5 text-[11.5px] font-bold uppercase ${
+                  className={`rounded-md px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide ${
                     isExamStyle
-                      ? 'bg-blue-700 text-white'
+                      ? 'bg-[#05166E] text-white'
                       : 'bg-slate-100 text-slate-700'
                   }`}
                 >
@@ -153,23 +153,23 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
                 </span>
               )}
               {isFree ? (
-                <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[11.5px] font-extrabold uppercase text-emerald-800">
+                <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-extrabold uppercase text-emerald-800">
                   FREE
                 </span>
               ) : !unlocked ? (
-                <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-100 px-1.5 py-0.5 text-[11px] font-extrabold uppercase text-amber-800">
+                <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold uppercase text-amber-900">
                   <Lock className="h-3 w-3" strokeWidth={2} /> Locked
                 </span>
               ) : null}
-              <span className="text-[15px] font-semibold leading-snug text-slate-900">
-                {entry.title.replace(/^U\d\s+—\s+/, '')}
+              <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500">
+                <span className="tabular-nums">{entry.max_marks}M</span>
+                <span>•</span>
+                <Clock className="h-3 w-3" />
+                <span className="tabular-nums">{entry.duration_minutes}m</span>
               </span>
             </div>
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-slate-500">
-              <span>{entry.max_marks} Marks</span>
-              <span className="inline-flex items-center gap-0.5">
-                • <Clock className="h-3 w-3" /> {entry.duration_minutes} min
-              </span>
+            <div className="mt-1.5 text-[15px] font-bold leading-snug text-slate-900">
+              {entry.title.replace(/^U\d\s+—\s+/, '')}
             </div>
             {/* Unified Subtopic Progress: Theory Read + Best Quiz Score side-by-side */}
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -197,7 +197,7 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
                   Best: {rec.score}/{rec.maxMarks}
                 </span>
               ) : isSubtopic ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11.5px] font-semibold text-slate-500">
+                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11.5px] font-semibold text-slate-600">
                   Quiz Pending
                 </span>
               ) : null}
@@ -237,17 +237,19 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
                 ? 'Account Access'
                 : progress.unlockedModules.practical
                   ? `Complete Pass — Pay only ₹${completeInfo.price}`
-                  : `Unlock All-in-One ₹${catalog.complete_pass.priceInr} / ₹${catalog.theory_quiz_combo.priceInr} / ₹${catalog.quiz.priceInr}`}
+                  : `Unlock from ₹${catalog.quiz.priceInr}`}
             </button>
           ) : rec ? (
             <>
-              <button
-                type="button"
-                onClick={() => onStartQuiz(entry, true)}
-                className="tap-press inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-white py-2 text-xs font-bold text-blue-800 active:bg-blue-50"
-              >
-                <Eye className="h-3.5 w-3.5" strokeWidth={1.9} /> Answers
-              </button>
+              {Boolean(rec.lastAnswers && Object.keys(rec.lastAnswers).length > 0) && (
+                <button
+                  type="button"
+                  onClick={() => onStartQuiz(entry, true)}
+                  className="tap-press inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-white py-2 text-xs font-bold text-blue-800 active:bg-blue-50"
+                >
+                  <Eye className="h-3.5 w-3.5" strokeWidth={1.9} /> Answers
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => onStartQuiz(entry, false)}
@@ -357,22 +359,22 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
           <button
             type="button"
             onClick={() => onOpenCbtSimulator(null)}
-            className="tap-press block w-full rounded-3xl border border-indigo-200 bg-gradient-to-r from-[#05166E] via-blue-900 to-indigo-800 p-4 text-left text-white shadow-md"
+            className="tap-press block w-full rounded-3xl border border-indigo-200 bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-800 p-4 text-left text-white shadow-md ring-1 ring-white/10"
           >
             <div className="flex items-start justify-between gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-400/20 text-amber-300 ring-1 ring-amber-300/35">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-400/20 text-amber-300 ring-1 ring-amber-300/40">
                 <MonitorCheck className="h-6 w-6" strokeWidth={1.9} />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[14.5px] font-extrabold leading-snug text-white">
+                  <span className="text-[15px] font-extrabold leading-snug text-white">
                     60-Min Full CBT Simulator
                   </span>
-                  <span className="rounded-full bg-emerald-400/20 px-2 py-0.5 text-[11px] font-extrabold uppercase text-emerald-200 ring-1 ring-emerald-300/35">
+                  <span className="rounded-full bg-emerald-400 px-2 py-0.5 text-[11px] font-black uppercase text-slate-950">
                     Mock #1 FREE
                   </span>
                 </div>
-                <p className="mt-0.5 text-[12px] font-medium leading-snug text-blue-100">
+                <p className="mt-1 text-[12px] font-medium leading-snug text-blue-100">
                   Authentic 50-mark Paper-I: 10 MCQ + 10 Two-Stmt + 10 Match + 10 T/F with live timer, palette &amp; verdict scorecard.
                 </p>
               </div>
@@ -477,9 +479,9 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => setExpandedUnit(isOpen ? null : unitNum)}
-                  className="flex w-full items-center justify-between gap-3 p-3.5 text-left active:bg-slate-50"
+                  className="flex min-h-[60px] w-full items-center justify-between gap-3 p-3.5 text-left active:bg-slate-50"
                 >
-                  <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
                     {(() => {
                       const style = UNIT_STYLE[unitNum] ?? UNIT_STYLE[1];
                       const UIcon = style.Icon;
@@ -491,22 +493,30 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
                         </span>
                       );
                     })()}
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="shrink-0 text-[11.5px] font-extrabold uppercase tracking-wider text-slate-500">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="shrink-0 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
                           U{unitNum}
                         </span>
-                        <span className="text-[15.5px] font-bold leading-snug text-[#0F172A]">
+                        <span className="text-[15px] font-bold leading-snug text-[#0F172A]">
                           {UNIT_NAMES[unitNum]}
                         </span>
                         {unitNum === 6 && (
-                          <span className="shrink-0 rounded-full bg-teal-100 px-1.5 py-0.5 text-[11.5px] font-extrabold uppercase text-teal-800">
+                          <span className="shrink-0 rounded-full bg-teal-100 px-1.5 py-0.5 text-[11px] font-extrabold uppercase text-teal-800">
                             NEW
                           </span>
                         )}
                       </div>
-                      <div className="text-[11px] font-medium text-slate-500">
-                        {done}/{unitList.length} completed
+                      <div className="mt-1.5 flex items-center gap-2">
+                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                          <div
+                            className="h-full rounded-full bg-[#05166E] transition-all duration-300"
+                            style={{ width: `${unitList.length ? Math.round((done / unitList.length) * 100) : 0}%` }}
+                          />
+                        </div>
+                        <span className="tabular-nums shrink-0 text-[11px] font-bold text-slate-500">
+                          {done}/{unitList.length}
+                        </span>
                       </div>
                     </div>
                   </div>

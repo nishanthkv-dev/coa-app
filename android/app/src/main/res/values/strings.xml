@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">COA Exam DoTE Prep</string>
-    <string name="title_activity_main">COA Exam DoTE Prep</string>
+    <string name="app_name">COA Topper</string>
+    <string name="title_activity_main">COA Topper</string>
     <string name="package_name">com.typingthalaiva.coaprep</string>
     <string name="custom_url_scheme">com.typingthalaiva.coaprep</string>
 </resources>

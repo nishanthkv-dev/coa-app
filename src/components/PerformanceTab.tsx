@@ -130,10 +130,7 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
   const getReadableQuestionText = (q?: QuestionItem) => {
     if (!q) return 'Tap Retry Wrong Questions below to review this item.';
     if (q.question_type === 'match' && q.match_pair) {
-      return `Match: ${q.match_pair.left} → ${q.match_pair.right_text}`;
-    }
-    if (q.question_type === 'two_statement' && q.statements) {
-      return `${q.question_text} (I: ${q.statements.I})`;
+      return `Match: ${q.match_pair.left} — what does it pair with?`;
     }
     return q.question_text;
   };
@@ -541,12 +538,16 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
                       return (
                         <div
                           key={m.questionId}
-                          className="rounded-2xl border border-rose-100 bg-white p-3.5 shadow-2xs"
+                          className={`rounded-2xl border bg-white p-3.5 shadow-2xs transition-colors ${
+                            isExpanded
+                              ? 'border-emerald-300 ring-1 ring-emerald-200/70'
+                              : 'border-rose-200/80'
+                          }`}
                         >
-                          <div className="flex items-start justify-between gap-2">
-                            <p className="text-[14.5px] font-semibold leading-snug text-slate-900">
-                              {getReadableQuestionText(q)}
-                            </p>
+                          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5">
+                            <span className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-extrabold text-[#05166E] ring-1 ring-inset ring-indigo-100">
+                              Active Recall
+                            </span>
                             {m.wrongCount > 1 && (
                               <span className="tabular-nums shrink-0 rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-extrabold text-rose-700 ring-1 ring-inset ring-rose-200/80">
                                 Missed {m.wrongCount}×
@@ -554,15 +555,33 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
                             )}
                           </div>
 
+                          <p className="text-[14.5px] font-semibold leading-snug text-slate-900">
+                            {getReadableQuestionText(q)}
+                          </p>
+
+                          {q?.question_type === 'two_statement' && q.statements && (
+                            <div className="mt-2 space-y-1.5 rounded-xl border border-indigo-100 bg-indigo-50/55 p-2.5 text-[12.5px] leading-snug text-slate-800">
+                              <div>
+                                <strong className="font-extrabold text-[#05166E]">Statement I:</strong>{' '}
+                                {q.statements.I}
+                              </div>
+                              <div>
+                                <strong className="font-extrabold text-[#05166E]">Statement II:</strong>{' '}
+                                {q.statements.II}
+                              </div>
+                            </div>
+                          )}
+
                           <button
                             type="button"
+                            aria-expanded={isExpanded}
                             onClick={() =>
                               setExpandedMistakeId(isExpanded ? null : m.questionId)
                             }
-                            className={`tap-press mt-3 flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold transition-colors ${
+                            className={`tap-press mt-3 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-extrabold transition-colors active:scale-[0.98] ${
                               isExpanded
-                                ? 'bg-slate-100 text-slate-700'
-                                : 'bg-indigo-50 text-[#05166E]'
+                                ? 'border border-slate-200 bg-slate-100 text-slate-700'
+                                : 'border border-indigo-200 bg-indigo-50 text-[#05166E] shadow-2xs'
                             }`}
                           >
                             {isExpanded ? (
@@ -577,12 +596,23 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
                           </button>
 
                           {isExpanded && q && (
-                            <div className="mt-2.5 space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/85 p-3">
-                              <div className="text-xs font-extrabold text-emerald-900">
-                                ✓ Correct Answer: {getReadableAnswer(q)}
+                            <div className="mt-2.5 space-y-2.5 rounded-xl border border-emerald-200 bg-emerald-50/90 p-3 transition-opacity">
+                              {q.question_type === 'two_statement' && q.statements && (
+                                <div className="space-y-1 rounded-lg bg-white/80 px-2.5 py-2 text-[12px] leading-snug text-slate-800 ring-1 ring-inset ring-emerald-200/60">
+                                  <div>
+                                    <strong className="font-extrabold text-emerald-900">I:</strong> {q.statements.I}
+                                  </div>
+                                  <div>
+                                    <strong className="font-extrabold text-emerald-900">II:</strong> {q.statements.II}
+                                  </div>
+                                </div>
+                              )}
+                              <div className="flex items-start gap-1.5 text-[12.5px] font-extrabold leading-snug text-emerald-950">
+                                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                                <span>Correct Answer: {getReadableAnswer(q)}</span>
                               </div>
                               {q.explanation && (
-                                <p className="text-[13px] leading-relaxed text-slate-700">
+                                <p className="rounded-lg bg-white/75 px-2.5 py-2 text-[13px] leading-relaxed text-slate-800 ring-1 ring-inset ring-emerald-200/60">
                                   {q.explanation}
                                 </p>
                               )}
@@ -593,12 +623,12 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
                                 );
                                 if (!vis) return null;
                                 return (
-                                  <div className="overflow-hidden rounded-xl border border-indigo-200 bg-white p-2">
+                                  <div className="overflow-hidden rounded-xl border border-indigo-200/90 bg-white p-2 shadow-2xs">
                                     <button
                                       type="button"
                                       onClick={() => setLightboxVisual(vis)}
                                       aria-label={`Zoom ${vis.title}`}
-                                      className="relative block w-full overflow-hidden rounded-lg"
+                                      className="relative block min-h-[44px] w-full overflow-hidden rounded-lg bg-slate-50/70"
                                     >
                                       <img
                                         src={vis.src}
@@ -611,15 +641,17 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
                                             [vis.id]: true,
                                           }))
                                         }
-                                        className="mx-auto block max-h-40 w-full rounded-lg object-contain"
+                                        className="mx-auto block max-h-44 w-full rounded-lg object-contain"
                                       />
-                                      <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 rounded-full bg-[#05166E]/88 px-2 py-0.5 text-[11px] font-extrabold text-white">
+                                      <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-[#05166E]/90 px-2.5 py-1 text-[11px] font-extrabold text-white shadow-sm">
                                         <ZoomIn className="h-3 w-3 text-amber-300" /> Zoom
                                       </span>
                                     </button>
-                                    <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] font-bold text-[#05166E]">
+                                    <div className="mt-1.5 flex items-center justify-between gap-2 text-[11.5px] font-bold text-[#05166E]">
                                       <span className="truncate">{vis.title}</span>
-                                      <span className="shrink-0 text-slate-500">p. {vis.bookPage}</span>
+                                      <span className="shrink-0 rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-bold text-indigo-800">
+                                        p. {vis.bookPage}
+                                      </span>
                                     </div>
                                     <p className="mt-0.5 text-[11.5px] leading-snug text-slate-600">
                                       {vis.caption}

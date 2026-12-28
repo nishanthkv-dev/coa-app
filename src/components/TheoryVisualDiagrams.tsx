@@ -879,7 +879,7 @@ export const TheoryVisualDiagrams: React.FC<TheoryVisualDiagramsProps> = ({
             type="button"
             onClick={onZoom}
             aria-label="Enlarge visual diagram"
-            className="tap-press inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-indigo-50 px-3 text-xs font-extrabold text-[#05166E] ring-1 ring-indigo-200"
+            className="tap-press inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-50 px-3 text-xs font-extrabold text-[#05166E] ring-1 ring-indigo-200"
           >
             <Maximize2 className="h-3.5 w-3.5" /> Enlarge Visual
           </button>

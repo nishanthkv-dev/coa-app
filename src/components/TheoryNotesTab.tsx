@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -123,6 +123,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
   const [glossaryQuery, setGlossaryQuery] = useState('');
   const [highlightedGlossaryId, setHighlightedGlossaryId] = useState<string | null>(null);
   const [pricing, setPricing] = useState(() => getCachedCoaPricing());
+  const glossaryCardRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   useEffect(() => {
     if (!initialGlossaryTermId) return;
@@ -135,6 +136,17 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
     }
     onClearInitialGlossaryTerm?.();
   }, [initialGlossaryTermId, onClearInitialGlossaryTerm]);
+
+  useEffect(() => {
+    if (!glossaryOpen || !highlightedGlossaryId) return;
+    const timer = window.setTimeout(() => {
+      glossaryCardRefs.current[highlightedGlossaryId]?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [glossaryOpen, highlightedGlossaryId, glossaryUnitFilter]);
 
   const openGlossary = (unit: number | 'all' = 'all') => {
     setGlossaryUnitFilter(unit);
@@ -175,6 +187,17 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
     });
   }, [registerBackHandler, diagramZoomOpen, lightboxVisual, glossaryOpen]);
 
+  useEffect(() => {
+    if (!glossaryOpen && !diagramZoomOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (glossaryOpen) setGlossaryOpen(false);
+      else if (diagramZoomOpen) setDiagramZoomOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [glossaryOpen, diagramZoomOpen]);
+
   const filteredGlossaryTerms = useMemo(() => {
     const q = glossaryQuery.trim().toLowerCase();
     return BILINGUAL_GLOSSARY.filter((t) => {
@@ -188,6 +211,10 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
   const renderGlossaryDrawer = () => {
     if (!glossaryOpen) return null;
     const comboPricing = getEffectiveComboPrice(progress.unlockedModules, pricing);
+    const completeInfo = getEffectiveCompletePassPrice(progress.unlockedModules, pricing);
+    const isPracticalOnly = Boolean(
+      progress.unlockedModules.practical && !progress.unlockedModules.theory,
+    );
     const hasAllGlossary = isGlossaryTermUnlocked({ unit: 2 }, progress.unlockedModules);
     return (
       <div
@@ -231,11 +258,14 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                 type="text"
                 inputMode="search"
                 enterKeyHint="search"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
                 value={glossaryQuery}
                 onChange={(e) => setGlossaryQuery(e.target.value)}
                 placeholder="Search English, தமிழ், or Tanglish..."
                 aria-label="Search glossary terms"
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-11 text-[13px] font-semibold text-slate-900 placeholder:text-slate-400 focus:border-[#05166E] focus:bg-white focus:outline-none"
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-11 text-[13px] font-semibold text-slate-900 placeholder:text-slate-500 focus:border-[#05166E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-200"
               />
               {glossaryQuery && (
                 <button
@@ -269,7 +299,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
             </div>
           </div>
 
-          <div className="shell-scroll min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3.5 pb-5 pt-3">
+          <div className="shell-scroll safe-pb min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3.5 pb-6 pt-3">
             {filteredGlossaryTerms.length === 0 ? (
               <div className="rounded-2xl border border-slate-200 bg-white p-5 text-center text-[12.5px] font-semibold text-slate-500">
                 No glossary terms match “{glossaryQuery}”.
@@ -281,6 +311,9 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                 return (
                   <div
                     key={term.id}
+                    ref={(el) => {
+                      glossaryCardRefs.current[term.id] = el;
+                    }}
                     className={`rounded-2xl border bg-white p-3.5 shadow-xs ${
                       highlighted ? 'border-amber-400 ring-2 ring-amber-200' : 'border-slate-200'
                     }`}
@@ -328,7 +361,9 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                         <p className="text-[12px] font-semibold text-slate-600">
                           {PLAY_STORE_READER_MODE
                             ? 'Included with Account Access'
-                            : 'Unlock Units 2–7 bilingual Tamil & Tanglish glossary with Theory + Quiz Combo.'}
+                            : isPracticalOnly
+                              ? 'Upgrade to Complete Pass to unlock Units 2–7 bilingual Tamil & Tanglish glossary.'
+                              : 'Unlock Units 2–7 bilingual Tamil & Tanglish glossary with Theory + Quiz Combo.'}
                         </p>
                         {!PLAY_STORE_READER_MODE && (
                           <button
@@ -336,11 +371,13 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                             disabled={paymentBusyKey !== null}
                             onClick={() => {
                               setGlossaryOpen(false);
-                              onBuyModule('theory_quiz_combo');
+                              onBuyModule(isPracticalOnly ? 'complete_pass' : 'theory_quiz_combo');
                             }}
                             className="tap-press mt-2.5 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#05166E] px-4 text-[11.5px] font-extrabold text-white disabled:opacity-60"
                           >
-                            Unlock Combo — ₹{comboPricing.price}
+                            {isPracticalOnly
+                              ? `Complete Pass — Pay only ₹${completeInfo.price}`
+                              : `Unlock Combo — ₹${comboPricing.price}`}
                           </button>
                         )}
                       </div>
@@ -360,11 +397,13 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                   disabled={paymentBusyKey !== null}
                   onClick={() => {
                     setGlossaryOpen(false);
-                    onBuyModule('theory_quiz_combo');
+                    onBuyModule(isPracticalOnly ? 'complete_pass' : 'theory_quiz_combo');
                   }}
                   className="tap-press mt-2 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#05166E] px-5 text-xs font-extrabold text-white disabled:opacity-60"
                 >
-                  Theory + Quiz Combo — ₹{comboPricing.price}
+                  {isPracticalOnly
+                    ? `Complete Pass — Pay only ₹${completeInfo.price}`
+                    : `Theory + Quiz Combo — ₹${comboPricing.price}`}
                 </button>
               </div>
             )}
@@ -407,6 +446,9 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
       : fontScale === 'lg'
         ? 'text-[1.375rem]'
         : 'text-[1.25rem]';
+  const readingBodyClass = comfortMode
+    ? `${bodySizeClass} font-['Georgia','Noto_Sans_Tamil','Nirmala_UI','Latha',serif] text-[#292524]`
+    : `${bodySizeClass} text-slate-700`;
 
   const completedSet = useMemo(
     () => new Set(progress.completedTheorySubtopics || []),
@@ -457,7 +499,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
           <button
             type="button"
             onClick={() => onSelectSubtopic(null)}
-            className="tap-press inline-flex items-center gap-1 rounded-xl bg-slate-200/80 px-3 py-1.5 text-xs font-bold text-slate-800"
+            className="tap-press inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-slate-200/80 px-3.5 text-xs font-bold text-slate-800"
           >
             <ArrowLeft className="h-4 w-4" /> Back to Theory
           </button>
@@ -485,26 +527,34 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
 
     return (
       <div className={`flex min-h-full flex-col transition-colors ${comfortMode ? 'reading-comfort' : 'bg-[#F8FAFC]'}`}>
-        {/* Sticky Compact Top Reading Bar with >=48dp A- / Reset / A+ / Comfort Controls */}
+        {/* Sticky Compact Top Reading Bar with >=44/48dp Controls + Prominent EN / தமிழ் Pill */}
         <div
-          className={`sticky top-0 z-10 border-b px-3 py-1.5 backdrop-blur-md ${
+          className={`sticky top-0 z-10 border-b px-3 pb-1.5 pt-2 backdrop-blur-md ${
             comfortMode
               ? 'border-[#e7dfd0] bg-[#fbf8f1]/95'
               : 'border-slate-200/90 bg-white/95'
           }`}
         >
-          <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <div className="flex items-center justify-between gap-1.5">
             <button
               type="button"
               onClick={() => onSelectSubtopic(null)}
-              className="tap-press inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-slate-100 px-2.5 text-xs font-extrabold text-slate-800"
+              className={`tap-press inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl px-3 text-xs font-extrabold ${
+                comfortMode
+                  ? 'bg-[#efe8d8] text-[#292524]'
+                  : 'bg-slate-100 text-slate-800'
+              }`}
             >
               <ArrowLeft className="h-3.5 w-3.5" /> Topics
             </button>
 
-            <div className="flex items-center gap-1">
+            <div className="flex shrink-0 items-center gap-1.5">
               <div
-                className="inline-flex items-center rounded-xl bg-slate-100/90 ring-1 ring-slate-200"
+                className={`inline-flex items-center rounded-xl ring-1 ${
+                  comfortMode
+                    ? 'bg-[#f4eee0] ring-[#dfd5c0]'
+                    : 'bg-slate-100/90 ring-slate-200'
+                }`}
                 role="group"
                 aria-label="Text size controls"
               >
@@ -513,7 +563,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                   aria-label="Decrease text size"
                   disabled={fontScale === 'sm'}
                   onClick={() => updateFontScale(fontScale === 'lg' ? 'md' : 'sm')}
-                  className="flex min-h-[48px] min-w-[44px] items-center justify-center rounded-l-xl text-xs font-black text-slate-700 disabled:opacity-35"
+                  className="flex min-h-[48px] min-w-[44px] items-center justify-center rounded-l-xl text-xs font-black text-slate-800 disabled:opacity-35"
                 >
                   A-
                 </button>
@@ -544,27 +594,42 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                 onClick={toggleComfortMode}
                 className={`tap-press flex min-h-[48px] min-w-[44px] items-center justify-center rounded-xl ring-1 transition-colors ${
                   comfortMode
-                    ? 'bg-amber-100 text-amber-900 ring-amber-300'
-                    : 'bg-slate-100 text-slate-600 ring-slate-200'
+                    ? 'bg-amber-200 text-amber-950 ring-amber-400'
+                    : 'bg-slate-100 text-slate-700 ring-slate-200'
                 }`}
               >
                 <SunMedium className="h-4 w-4" />
               </button>
-
-              <button
-                type="button"
-                onClick={() => onOpenFullPdf()}
-                className="tap-press inline-flex min-h-[44px] items-center gap-1 rounded-full bg-indigo-50 px-2.5 text-[11.5px] font-extrabold text-[#05166E] ring-1 ring-indigo-200"
-              >
-                <FileText className="h-3.5 w-3.5 text-[#05166E]" />
-                <span>PDF</span>
-                <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-black leading-none text-emerald-800">
-                  304p
-                </span>
-              </button>
             </div>
           </div>
-          <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-slate-200/70">
+
+          <div className="mt-1.5 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => openGlossary(note.unit)}
+              className="tap-press inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full bg-rose-50 px-3 text-[12px] font-extrabold text-rose-800 ring-1 ring-inset ring-rose-300/90 shadow-2xs"
+            >
+              <Languages className="h-4 w-4 shrink-0 text-rose-700" />
+              <span>EN / தமிழ்</span>
+              <span className="rounded bg-white/90 px-1.5 py-0.5 text-[11px] font-extrabold leading-none text-rose-700 ring-1 ring-rose-200/80">
+                Glossary
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenFullPdf()}
+              className="tap-press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-indigo-50 px-3 text-[12px] font-extrabold text-[#05166E] ring-1 ring-inset ring-indigo-200"
+            >
+              <FileText className="h-3.5 w-3.5 text-[#05166E]" />
+              <span>PDF</span>
+              <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-black leading-none text-emerald-800">
+                304p
+              </span>
+            </button>
+          </div>
+
+          <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-slate-200/70">
             <div
               className="h-full rounded-full bg-gradient-to-r from-[#05166E] to-emerald-500 transition-all duration-300"
               style={{ width: `${positionPct}%` }}
@@ -621,20 +686,24 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
           </div>
 
           {/* 1b. Plain-English "Big Idea" Card */}
-          <div className="rounded-2xl border border-indigo-200 bg-indigo-50/75 p-3.5">
+          <div
+            className={`rounded-2xl border p-4 ${
+              comfortMode
+                ? 'border-[#e0d3b8] bg-[#fffdf8]'
+                : 'border-indigo-200 bg-indigo-50/75'
+            }`}
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-[11.5px] font-black uppercase tracking-wider text-[#05166E]">
                 <Sparkles className="h-3.5 w-3.5 text-amber-500" /> The Big Idea
               </div>
-              <button
-                type="button"
-                onClick={() => openGlossary(note.unit)}
-                className="tap-press inline-flex min-h-[44px] items-center gap-1 rounded-full bg-white px-3 text-[11px] font-extrabold text-rose-700 ring-1 ring-inset ring-rose-200"
-              >
-                <Languages className="h-3.5 w-3.5" /> EN / தமிழ்
-              </button>
+              {comfortMode && (
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">
+                  Warm Serif Mode
+                </span>
+              )}
             </div>
-            <p className={`mt-1 font-semibold text-slate-800 ${bodySizeClass}`}>
+            <p className={`mt-1.5 font-semibold ${readingBodyClass}`}>
               {visual.concepts[0]?.body ||
                 visual.concepts[0]?.subItems?.[0] ||
                 note.title}
@@ -684,9 +753,9 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenFullPdf(v.bookPage)}
-                        className="tap-press inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-[#05166E] ring-1 ring-indigo-200/80"
+                        className="tap-press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-indigo-50 px-3 text-[11.5px] font-extrabold text-[#05166E] ring-1 ring-indigo-200/90"
                       >
-                        <BookOpen className="h-3 w-3 shrink-0" />
+                        <BookOpen className="h-3.5 w-3.5 shrink-0" />
                         From Theory Book · p. {v.bookPage}
                       </button>
                     </div>
@@ -739,7 +808,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
               </button>
               {exampleExpanded && (
                 <div className="space-y-2 p-3.5">
-                  <ol className={`list-decimal space-y-1.5 pl-5 font-medium text-slate-800 ${bodySizeClass}`}>
+                  <ol className={`list-decimal space-y-1.5 pl-5 font-medium ${readingBodyClass}`}>
                     {visual.example.steps.map((st, idx) => (
                       <li key={idx}>{st}</li>
                     ))}
@@ -779,9 +848,13 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                         {card.subItems.map((sub, sIdx) => (
                           <div
                             key={sIdx}
-                            className={`flex items-start gap-2 rounded-xl bg-slate-50 px-2.5 py-2 ring-1 ring-slate-200/70 ${bodySizeClass} text-slate-800`}
+                            className={`flex items-start gap-2 rounded-xl px-2.5 py-2 ring-1 ${
+                              comfortMode
+                                ? 'bg-[#f6f1e6] ring-[#e4dac5]'
+                                : 'bg-slate-50 ring-slate-200/70'
+                            } ${readingBodyClass}`}
                           >
-                            <span className="tabular-nums mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-indigo-100 text-[11.5px] font-black text-[#05166E]">
+                            <span className="tabular-nums mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-indigo-100 font-sans text-[11.5px] font-black text-[#05166E]">
                               {sIdx + 1}
                             </span>
                             <span className="font-medium leading-snug">{sub}</span>
@@ -789,7 +862,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                         ))}
                       </div>
                     ) : (
-                      <p className={`mt-1 text-slate-700 ${bodySizeClass}`}>
+                      <p className={`mt-1.5 ${readingBodyClass}`}>
                         {card.body}
                       </p>
                     )}
@@ -994,12 +1067,12 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
           )}
 
           {/* Subtle Prev / Next Navigation */}
-          <div className="grid grid-cols-2 gap-2 pt-1">
+          <div className="grid grid-cols-2 gap-2.5 pt-1">
             {prevNote ? (
               <button
                 type="button"
                 onClick={() => onSelectSubtopic(prevNote.id)}
-                className="tap-press flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-700"
+                className="tap-press flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800 shadow-2xs"
               >
                 <ArrowLeft className="h-3.5 w-3.5" /> {prevNote.id}
               </button>
@@ -1010,7 +1083,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectSubtopic(nextNote.id)}
-                className="tap-press flex items-center justify-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 py-2.5 text-xs font-extrabold text-[#05166E]"
+                className="tap-press flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 text-xs font-extrabold text-[#05166E] shadow-2xs"
               >
                 Next: {nextNote.id} <ArrowRight className="h-3.5 w-3.5" />
               </button>
@@ -1035,7 +1108,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
               className={`tap-press flex min-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-2xl px-3.5 py-3 text-xs font-extrabold transition-all ${
                 isDone
                   ? 'border-2 border-emerald-500 bg-emerald-50 text-emerald-800'
-                  : 'border border-emerald-200 bg-emerald-600 text-white shadow-xs'
+                  : 'border border-emerald-200 bg-emerald-700 text-white shadow-xs'
               }`}
             >
               {isDone ? <CheckCircle2 className="h-4 w-4" /> : <Circle className="h-4 w-4" />}
@@ -1073,6 +1146,9 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
             aria-modal="true"
             aria-label="Enlarged visual diagram"
             className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setDiagramZoomOpen(false);
+            }}
           >
             <div className="shell-scroll modal-max-h w-full max-w-lg overflow-auto rounded-3xl bg-white p-4 shadow-2xl">
               <div className="mb-3 flex items-center justify-between gap-2 border-b border-slate-200 pb-2">
@@ -1135,13 +1211,13 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
 
         {/* Seamless Mode Switch: Subtopic Notes vs Live 304-Page Theory PDF */}
         <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-2xl bg-white/10 p-1">
-          <div className="flex items-center justify-center gap-1.5 rounded-xl bg-white py-2 text-[11px] font-extrabold text-[#05166E] shadow-xs">
+          <div className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-white text-[11px] font-extrabold text-[#05166E] shadow-xs">
             <BookMarked className="h-3.5 w-3.5" /> Study Notes (31)
           </div>
           <button
             type="button"
             onClick={() => onOpenFullPdf()}
-            className="tap-press flex min-h-[44px] items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-extrabold text-white transition-colors hover:bg-white/10"
+            className="tap-press flex min-h-[44px] items-center justify-center gap-1 rounded-xl text-[11px] font-extrabold text-white transition-colors hover:bg-white/10"
           >
             {hasFullTheory ? (
               <FileText className="h-3.5 w-3.5 text-amber-200" />
@@ -1158,10 +1234,15 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
         <button
           type="button"
           onClick={() => openGlossary('all')}
-          className="tap-press mt-2 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-2xl bg-white/15 px-3 text-[11.5px] font-extrabold text-white ring-1 ring-white/20 transition-colors hover:bg-white/20"
+          className="tap-press mt-2.5 flex min-h-[44px] w-full items-center justify-between gap-2 rounded-2xl bg-gradient-to-r from-amber-300/22 via-white/16 to-rose-300/22 px-3.5 text-[12px] font-extrabold text-white ring-1 ring-amber-300/45 transition-colors hover:bg-white/25"
         >
-          <Languages className="h-4 w-4 text-amber-300" />
-          <span>EN / தமிழ் Glossary ({TOTAL_GLOSSARY_COUNT} Terms · Tanglish)</span>
+          <span className="flex min-w-0 items-center gap-2">
+            <Languages className="h-4 w-4 shrink-0 text-amber-300" />
+            <span className="truncate">EN / தமிழ் Glossary ({TOTAL_GLOSSARY_COUNT})</span>
+          </span>
+          <span className="shrink-0 rounded-full bg-emerald-400 px-2 py-0.5 text-[11px] font-black uppercase text-slate-950">
+            U1 Free
+          </span>
         </button>
       </div>
 
@@ -1231,7 +1312,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                 )}
               </div>
             </div>
-            <span className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-xl bg-[#05166E] px-3 text-xs font-extrabold text-white">
+            <span className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl bg-[#05166E] px-3.5 text-xs font-extrabold text-white shadow-2xs">
               Open <ArrowRight className="h-3.5 w-3.5 text-amber-300" />
             </span>
           </button>
@@ -1354,7 +1435,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                                 ~{note.readMinutes}m
                               </span>
                               {isFree && (
-                                <span className="rounded bg-emerald-600 px-1.5 py-0.5 text-[11.5px] font-black uppercase text-white">
+                                <span className="rounded bg-emerald-700 px-1.5 py-0.5 text-[11.5px] font-black uppercase text-white">
                                   FREE Preview
                                 </span>
                               )}

@@ -132,33 +132,39 @@ try {
     const seen = new Set();
     const cache = new Map();
     let count = 0;
-    for (const e of allEntries) {
-      const fp = path.join(ROOT, 'public/coa_question_bank', e.json_path);
-      assert.ok(fs.existsSync(fp), `Missing file ${e.json_path}`);
-      if (!cache.has(fp)) cache.set(fp, JSON.parse(fs.readFileSync(fp, 'utf8')));
-      const qs = cache.get(fp).questions.filter((q) => q.quiz_id === e.quiz_id);
-      assert.equal(qs.length, e.question_count, `Count mismatch ${e.quiz_id}`);
-      assert.equal(
-        qs.reduce((s, q) => s + q.marks, 0),
-        e.max_marks,
-        `Marks mismatch ${e.quiz_id}`,
-      );
-      for (const q of qs) {
-        count += 1;
-        assert.ok(!seen.has(q.id), `Duplicate ID ${q.id}`);
-        seen.add(q.id);
-        assert.ok(q.question_text?.trim(), `Empty question ${q.id}`);
-        assert.ok(String(q.correct_answer ?? '').trim(), `Empty answer ${q.id}`);
-        if (q.question_type === 'mcq' || q.question_type === 'two_statement') {
-          assert.ok(q.options?.[q.correct_answer], `Missing option ${q.id}`);
-          assert.ok(Object.keys(q.options).length >= 2, `Too few options ${q.id}`);
-        } else if (q.question_type === 'true_false') {
-          assert.ok(['true', 'false'].includes(String(q.correct_answer).toLowerCase()));
-        } else if (q.question_type === 'match') {
-          assert.ok(q.match_pair?.left && q.match_pair?.right_text);
+      for (const e of allEntries) {
+        const fp = path.join(ROOT, 'public/coa_question_bank', e.json_path);
+        assert.ok(fs.existsSync(fp), `Missing file ${e.json_path}`);
+        if (!cache.has(fp)) cache.set(fp, JSON.parse(fs.readFileSync(fp, 'utf8')));
+        const qs = cache.get(fp).questions.filter((q) => q.quiz_id === e.quiz_id);
+        assert.equal(qs.length, e.question_count, `Count mismatch ${e.quiz_id}`);
+        assert.equal(
+          qs.reduce((s, q) => s + q.marks, 0),
+          e.max_marks,
+          `Marks mismatch ${e.quiz_id}`,
+        );
+        for (const q of qs) {
+          count += 1;
+          assert.ok(!seen.has(q.id), `Duplicate ID ${q.id}`);
+          seen.add(q.id);
+          assert.ok(q.question_text?.trim(), `Empty question ${q.id}`);
+          assert.ok(String(q.correct_answer ?? '').trim(), `Empty answer ${q.id}`);
+          const exp = String(q.explanation ?? '').trim();
+          assert.ok(exp.length >= 45, `Explanation too short (${exp.length}c) on ${q.id}: ${exp}`);
+          assert.ok(
+            !/\b(wait[—\- ]|for balance|make key|below for|fix this|todo|fixme|oops|placeholder)\b|units\.ts|sri-kalaimagal|nishanth|kvn\s*techno|[A-Z]:\//i.test(exp),
+            `Authoring-note or internal leak in explanation of ${q.id}: ${exp}`,
+          );
+          if (q.question_type === 'mcq' || q.question_type === 'two_statement') {
+            assert.ok(q.options?.[q.correct_answer], `Missing option ${q.id}`);
+            assert.ok(Object.keys(q.options).length >= 2, `Too few options ${q.id}`);
+          } else if (q.question_type === 'true_false') {
+            assert.ok(['true', 'false'].includes(String(q.correct_answer).toLowerCase()));
+          } else if (q.question_type === 'match') {
+            assert.ok(q.match_pair?.left && q.match_pair?.right_text);
+          }
         }
       }
-    }
     assert.equal(count, 2030);
   });
 
@@ -492,6 +498,126 @@ try {
     assert.equal(restored[1].at.getDate(), 26); // overnight shifted to next morning
     assert.equal(restored[2].id, 91004);
     assert.equal(restored[2].at.getHours(), 19);
+  });
+
+  await test('Notifications', 'Zomato+Duolingo pool (30+ templates, Tamil/Tanglish, COA hooks, 14/14 unique, 0 leaks, length & route guards)', () => {
+    const base = storage.readProgress();
+    const worstCase = {
+      ...base,
+      profile: {
+        ...(base.profile || {}),
+        name: 'Sundarapandianathan Subramanian',
+      },
+      streak: { current: 147, best: 180, lastStudyDate: storage.localDateKey(new Date()) },
+      completedTheorySubtopics: Array.from({ length: 15 }, (_, i) => `U${Math.min(7, Math.floor(i / 2) + 1)}-ST${(i % 2) + 1}`),
+      mistakes: Object.fromEntries(
+        Array.from({ length: 125 }, (_, i) => [`Q-${i}`, { unit: 'U1', count: 1, lastWrongAt: new Date().toISOString() }]),
+      ),
+      notificationPref: {
+        ...base.notificationPref,
+        enabled: true,
+        pausedUntil: null,
+        maxPerDay: 2,
+        reminderHour: 19,
+        reminderMinute: 0,
+        quietStartHour: 21,
+        quietEndHour: 7,
+        categories: {
+          dailyGoal: true,
+          weakTopics: true,
+          streakMilestones: true,
+          weeklySummary: true,
+        },
+      },
+    };
+    const zeroCase = {
+      ...base,
+      profile: { ...(base.profile || {}), name: '' },
+      streak: { current: 0, best: 0, lastStudyDate: null },
+      completedTheorySubtopics: [],
+      mistakes: {},
+      notificationPref: {
+        ...worstCase.notificationPref,
+      },
+    };
+
+    const morning = notif.buildMorningMessages(worstCase);
+    const evening = notif.buildEveningMessages(worstCase, false);
+    const studied = notif.buildStudiedTodayMessages(worstCase);
+    const milestones = notif.buildMilestoneMessages(worstCase);
+
+    assert.ok(morning.length >= 12, `Expected >=12 morning templates, got ${morning.length}`);
+    assert.ok(evening.length >= 12, `Expected >=12 evening templates, got ${evening.length}`);
+    assert.ok(studied.length >= 6, `Expected >=6 studied-today templates, got ${studied.length}`);
+    assert.ok(milestones.length >= 6, `Expected >=6 milestone templates, got ${milestones.length}`);
+
+    const allWorst = [...morning, ...evening, ...studied, ...milestones];
+    const allZero = [
+      ...notif.buildMorningMessages(zeroCase),
+      ...notif.buildEveningMessages(zeroCase, false),
+      ...notif.buildStudiedTodayMessages(zeroCase),
+      ...notif.buildMilestoneMessages(zeroCase),
+    ];
+
+    const distinctIds = new Set(allWorst.map((t) => t.id).filter(Boolean));
+    assert.ok(distinctIds.size >= 30, `Expected 30+ distinct template IDs, got ${distinctIds.size}`);
+
+    // Verify 14/14 distinct planned slots for maxPerDay=2
+    const morningNow = new Date(2026, 11, 25, 6, 30, 0);
+    const planMax2 = notif.planUpcomingNotifications(zeroCase, morningNow);
+    const dailyMax2 = planMax2.filter((n) => n.id < 91020);
+    assert.equal(dailyMax2.length, 14, `Expected 14 planned daily slots for maxPerDay=2, got ${dailyMax2.length}`);
+    const plannedIds = new Set(dailyMax2.map((n) => n.template.id).filter(Boolean));
+    assert.equal(plannedIds.size, 14, `Expected 14/14 distinct templates for maxPerDay=2, got ${plannedIds.size}`);
+    for (const item of planMax2) {
+      assert.equal(notif.isHourInQuietHours(item.at.getHours(), 21, 7), false, `Quiet hour violated: ${item.at.toISOString()}`);
+    }
+
+    // Tamil, Tanglish & thinkable COA exam hooks
+    const joinedText = allWorst.map((t) => `${t.title} ${t.body}`).join('\n');
+    assert.ok(/[\u0B80-\u0BFF]/.test(joinedText), 'Notification pool must include valid UTF-8 Tamil characters');
+    assert.ok(/pannu|irukku|kidaikkum|podhum|maarum/i.test(joinedText), 'Notification pool must include Tanglish copy');
+    for (const hook of [/chmod/i, /Ctrl\+H/i, /VLOOKUP/i, /e-Office|Green Note/i]) {
+      assert.ok(hook.test(joinedText), `Missing expected COA exam hook: ${hook}`);
+    }
+
+    // Forbidden price/payment/promo/brand strings + placeholder leaks + UTF-16 length caps
+    const forbidden = /₹|\bRs\.?\b|\bINR\b|\bprice\b|\boffer\b|\bdiscount\b|\bbuy\b|\bpay\b|PhonePe|\bUPI\b|\bKVN\b|coa-buy-course|COA Exam DoTE Prep/i;
+    const badPlaceholder = /\bundefined\b|\bnull\b|\bNaN\b|\{|\}/;
+    const validTargets = new Set(['quizzes', 'theory', 'performance', 'shortcuts', 'cbt', 'home']);
+    for (const t of [...allWorst, ...allZero, ...planMax2.map((p) => p.template)]) {
+      assert.ok(t.title.length <= 60, `Title > 60 UTF-16 chars (${t.title.length}): ${t.title}`);
+      assert.ok(t.body.length <= 140, `Body > 140 UTF-16 chars (${t.body.length}): ${t.body}`);
+      assert.ok(!forbidden.test(t.title), `Forbidden string in title: ${t.title}`);
+      assert.ok(!forbidden.test(t.body), `Forbidden string in body: ${t.body}`);
+      assert.ok(!badPlaceholder.test(t.title), `Bad placeholder in title: ${t.title}`);
+      assert.ok(!badPlaceholder.test(t.body), `Bad placeholder in body: ${t.body}`);
+      const resolved = notif.resolveNotificationTarget({ targetTab: t.targetTab, targetRoute: t.targetRoute, subtopicId: t.subtopicId }, true);
+      assert.ok(validTargets.has(resolved.route || resolved.tab), `Invalid resolved route for ${t.id}: ${JSON.stringify(resolved)}`);
+    }
+
+    // Milestone builder helper
+    for (const key of ['streak_3', 'streak_7', 'streak_14', 'cbt_first', 'revision_zero', 'topics_halfway']) {
+      const m = notif.buildMilestoneNotification(worstCase, key);
+      assert.equal(m.milestoneKey, key, `buildMilestoneNotification mismatch for ${key}`);
+      assert.ok(m.title.length > 0 && m.body.length > 0);
+    }
+
+    // Smart tap routing & Reader Mode blocking courses
+    assert.equal(notif.resolveNotificationTarget({ targetTab: 'quizzes' }, true).tab, 'quizzes');
+    assert.equal(notif.resolveNotificationTarget({ targetTab: 'theory', subtopicId: 'U2-ST5' }, true).subtopicId, 'U2-ST5');
+    assert.equal(notif.resolveNotificationTarget({ targetTab: 'performance' }, true).tab, 'performance');
+    assert.equal(notif.resolveNotificationTarget({ targetTab: 'home', targetRoute: 'shortcuts' }, true).route, 'shortcuts');
+    assert.equal(notif.resolveNotificationTarget({ targetTab: 'home', targetRoute: 'cbt' }, true).route, 'cbt');
+    assert.equal(notif.resolveNotificationTarget({ targetTab: 'home' }, true).tab, 'home');
+    assert.equal(notif.resolveNotificationTarget({ targetTab: 'courses' }, false).tab, 'courses');
+    assert.equal(notif.resolveNotificationTarget({ targetTab: 'courses' }, true).tab, 'home');
+
+    // Static check: inexact scheduling + quiet hours 21:00-07:00
+    const notifSrc = fs.readFileSync(path.join(ROOT, 'src/lib/notificationService.ts'), 'utf8');
+    assert.ok(notifSrc.includes('isExactNotification: false'), 'notificationService.ts must set isExactNotification: false');
+    assert.ok(/quietStart\s*=\s*pref\.quietStartHour\s*\?\?\s*21/.test(notifSrc), 'Default quiet start must be 21');
+    assert.ok(/quietEnd\s*=\s*pref\.quietEndHour\s*\?\?\s*7/.test(notifSrc), 'Default quiet end must be 7');
   });
 
   await test('Notifications', 'Duolingo-style studied-today helper, streak tiers & deep links stay shame-free', () => {
@@ -913,7 +1039,14 @@ try {
       for (const bad of ['₹397', '₹248', '₹169', '₹150', '₹120', '₹70', '₹249', '₹499', '₹597']) {
         assert.ok(!pp.includes(bad) && !buyHtml.includes(bad), `Unexpected legacy price ${bad}`);
       }
-      assert.ok(pp.includes('mrpInr: 299') && pp.includes('mrpInr: 199') && pp.includes('mrpInr: 99'));
+      assert.ok(
+        pp.includes('mrp: 299') &&
+          pp.includes('mrp: 199') &&
+          pp.includes('mrp: 99') &&
+          pp.includes('mrpInr: DEFAULT_COA_PRICING_SNAPSHOT.products.complete_pass.mrp') &&
+          pp.includes('mrpInr: DEFAULT_COA_PRICING_SNAPSHOT.products.theory_quiz_combo.mrp') &&
+          pp.includes('mrpInr: DEFAULT_COA_PRICING_SNAPSHOT.products.quiz.mrp'),
+      );
       assert.ok(buyHtml.includes('SAVE 50%') && buyHtml.includes('Upgrade Credit Applied'));
     });
 
@@ -1087,9 +1220,10 @@ try {
 
       const profileSrc = fs.readFileSync(path.join(ROOT, 'src/components/ProfileTab.tsx'), 'utf8');
       const saveIdx = profileSrc.indexOf('onSaveProfile(merged);');
-      const mergeIdx = profileSrc.indexOf('onMergeCloudScores(cloud.bestScores);');
+      const mergeIdx = profileSrc.indexOf('const mergedProgress = mergeCloudProgress(cloud);');
+      const mergeScoresIdx = profileSrc.indexOf('onMergeCloudScores(mergedProgress.bestScores);');
       const unlockIdx = profileSrc.indexOf('onUpdateUnlockedModules(cloud.unlockedModules');
-      assert.ok(saveIdx > 0 && saveIdx < mergeIdx && mergeIdx < unlockIdx);
+      assert.ok(saveIdx > 0 && saveIdx < mergeIdx && mergeIdx < mergeScoresIdx && mergeScoresIdx < unlockIdx);
       assert.ok(!profileSrc.includes('cloudExtra'));
       assert.ok(!profileSrc.includes('syncCoaProfileToCloud(merged, progress.bestScores'));
       assert.ok(!profileSrc.includes('syncCoaProfileToCloud(updated, progress.bestScores'));
@@ -1820,7 +1954,7 @@ try {
       assert.ok(ymlSrc.includes('zlib.decompress'), 'CI PDF scan must decompress FlateDecode streams via zlib');
     });
 
-    await test('TheoryBookVisuals', '31/31 subtopics mapped to valid WebP files (<= 6 MB total) and spoiler-free Quiz/Revision gating', async () => {
+    await test('TheoryBookVisuals', '31/31 subtopics mapped to valid WebP files (<= 8 MB total) and spoiler-free Quiz/Revision gating', async () => {
       const tbv = await loadTsWithMocks('src/lib/theoryBookVisuals.ts');
       const notesMod = await loadTsWithMocks('src/data/theoryNotes.ts');
       const noteIds = notesMod.THEORY_NOTES.map((n) => n.id);
@@ -1829,7 +1963,7 @@ try {
       const seenFiles = new Set();
       for (const id of noteIds) {
         const list = tbv.getTheoryBookVisuals(id);
-        assert.ok(list.length >= 1, `Subtopic ${id} must have at least 1 mapped visual`);
+        assert.ok(list.length >= 2, `Subtopic ${id} must have at least 2 mapped visuals (got ${list.length})`);
         for (const v of list) {
           assert.ok(v.src.startsWith('./visuals/') && v.src.endsWith('.webp'), `Invalid visual src: ${v.src}`);
           assert.ok(v.bookPage >= 1 && v.bookPage <= 304, `Invalid bookPage ${v.bookPage} for ${v.id}`);
@@ -1843,7 +1977,10 @@ try {
           }
         }
       }
-      assert.ok(totalBytes <= 6 * 1024 * 1024, `public/visuals/ exceeds 6 MB budget (${totalBytes} B)`);
+      assert.equal(seenFiles.size, 62, `Expected 62 mapped WebP visuals (2 per subtopic × 31), got ${seenFiles.size}`);
+      const diskWebps = fs.readdirSync(path.join(ROOT, 'public/visuals')).filter((f) => f.endsWith('.webp'));
+      assert.equal(diskWebps.length, seenFiles.size, `Orphan WebP files in public/visuals/: disk=${diskWebps.length} mapped=${seenFiles.size}`);
+      assert.ok(totalBytes <= 8 * 1024 * 1024, `public/visuals/ exceeds 8 MB budget (${totalBytes} B)`);
       assert.equal(tbv.resolveSubtopicIdFromQuestion('U1_S1_intro_history_types', 'PYQ-FEB26-B1'), 'U1-ST1');
       assert.equal(tbv.resolveSubtopicIdFromQuestion('U7_S4_cloud_gadgets', 'MOCK-1'), 'U7-ST4');
       assert.equal(tbv.resolveSubtopicIdFromQuestion(undefined, 'U4-ST2'), 'U4-ST2');
@@ -2149,11 +2286,17 @@ try {
         assert.ok(t.english && t.tamil && t.tanglish, `Incomplete bilingual term ${t.id}`);
       }
 
-      // GlobalSearchModal covers Notes, Visuals, Quizzes, Shortcuts, Glossary with EN/Tamil/Tanglish + Back handler
+      // GlobalSearchModal covers Notes, Visuals, Quizzes, Shortcuts, Glossary with EN/Tamil/Tanglish + Back handler in App.tsx
       const gsmSrc = fs.readFileSync(path.join(ROOT, 'src/components/GlobalSearchModal.tsx'), 'utf8');
-      for (const tok of ['THEORY_NOTES', 'SHORTCUT_FLASHCARDS', 'BILINGUAL_GLOSSARY', 'THEORY_BOOK_VISUALS', 'registerBackHandler', 'modal-max-h']) {
+      const appSrcForSearch = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
+      for (const tok of ['THEORY_NOTES', 'SHORTCUT_FLASHCARDS', 'BILINGUAL_GLOSSARY', 'THEORY_BOOK_VISUALS', 'modal-max-h']) {
         assert.ok(gsmSrc.includes(tok), `GlobalSearchModal missing ${tok}`);
       }
+      assert.ok(
+        gsmSrc.includes('registerBackHandler') ||
+          /if\s*\(\s*searchOpen\s*\)\s*\{\s*setSearchOpen\(false\)/.test(appSrcForSearch),
+        'GlobalSearchModal must be handled by Android Back button (registerBackHandler or App.tsx searchOpen guard)',
+      );
       assert.ok(gsmSrc.includes('tamil') && gsmSrc.includes('tanglish'));
     });
 
@@ -2234,6 +2377,546 @@ try {
       assert.ok(cbtSrc.slice(reviewBlockStart).includes('getTheoryBookVisuals'), 'Post-submit Review must include Visual Concept Refresh');
     });
   }
+
+  console.log('\n=== 8. PERF, CLOUD SYNC, A11Y & PACKAGING HYGIENE SUITE ===');
+
+  await test('CloudSync-UnionMerge', 'completedTheorySubtopics union merge, shortcut got_it precedence, non-regressing quizScores, and firebaseService sync paths', () => {
+    localStorage.clear();
+    // Cross-account switch wipes shortcut flashcard progress too
+    storage.saveProfile({
+      uid: 'uid_alice',
+      email: 'alice@example.com',
+      name: 'Alice',
+      areaName: 'Chennai',
+      mobileNumber: '9876543210',
+      updatedAt: new Date().toISOString(),
+    });
+    storage.toggleTheoryCompleted('U1-ST1');
+    storage.toggleTheoryCompleted('U2-ST1');
+    localStorage.setItem(
+      'coa_shortcut_flashcards_v1',
+      JSON.stringify({ SC01: 'got_it', SC02: 'practice' }),
+    );
+    storage.recordAttempt({
+      quiz_id: 'CBT-MOCK-1',
+      title: 'Mock 1',
+      mode: 'exam',
+      score: 36,
+      max_marks: 50,
+      passed: true,
+      attempted_at: '2026-12-28T10:00:00.000Z',
+      duration_seconds: 1800,
+      section_scores: {},
+      unit_breakdown: { U1: { earned: 8, total: 10 } },
+      wrong_question_ids: [],
+      correct_question_ids: ['U1-ST1-001'],
+    });
+
+    // Union merge with overlapping & stale cloud snapshot must never wipe newer local progress
+    const merged = storage.mergeCloudProgress({
+      completedTheorySubtopics: ['U1-ST1', 'U3-ST2', '  ', 'U3-ST2'],
+      shortcutFlashcards: { SC01: 'practice', SC02: 'got_it', SC03: 'practice' },
+      bestScores: {
+        'CBT-MOCK-1': {
+          score: 22,
+          latestScore: 22,
+          maxMarks: 50,
+          attempts: 1,
+          lastMode: 'exam',
+          lastAt: '2026-12-20T10:00:00.000Z',
+        },
+        'U1-ST2': {
+          score: 25,
+          latestScore: 25,
+          maxMarks: 30,
+          attempts: 2,
+          lastMode: 'practice',
+          lastAt: '2026-12-27T10:00:00.000Z',
+        },
+      },
+    });
+    assert.deepEqual(merged.completedTheorySubtopics, ['U1-ST1', 'U2-ST1', 'U3-ST2']);
+    assert.deepEqual(merged.rewardedTheorySubtopics, ['U1-ST1', 'U2-ST1', 'U3-ST2']);
+    assert.equal(merged.bestScores['CBT-MOCK-1'].score, 36);
+    assert.equal(merged.bestScores['CBT-MOCK-1'].latestScore, 36);
+    assert.equal(merged.bestScores['U1-ST2'].score, 25);
+    const scAfter = storage.readStoredShortcutProgress();
+    assert.equal(scAfter.SC01, 'got_it');
+    assert.equal(scAfter.SC02, 'got_it');
+    assert.equal(scAfter.SC03, 'practice');
+
+    // Dedicated mergeCompletedTheory helper also unions cleanly
+    const merged2 = storage.mergeCompletedTheory(['U4-ST1', 'U1-ST1']);
+    assert.deepEqual(merged2.completedTheorySubtopics, ['U1-ST1', 'U2-ST1', 'U3-ST2', 'U4-ST1']);
+
+    // Cross-account switch clears shortcut flashcards along with local progress
+    storage.saveProfile({
+      uid: 'uid_bob',
+      email: 'bob@example.com',
+      name: 'Bob',
+      areaName: 'Madurai',
+      mobileNumber: '9123456780',
+      updatedAt: new Date().toISOString(),
+    });
+    assert.equal(localStorage.getItem('coa_shortcut_flashcards_v1'), null);
+
+    // firebaseService.ts uses union merge in BOTH API sync and Firestore fallback
+    const fbSrc = fs.readFileSync(path.join(ROOT, 'src/lib/firebaseService.ts'), 'utf8');
+    assert.ok(fbSrc.includes('arrayUnion'), 'firebaseService must use Firestore arrayUnion for completedTheorySubtopics');
+    assert.ok(fbSrc.includes('completedTheorySubtopics: arrayUnion(...cleanCompletedTheory)'));
+    assert.ok((fbSrc.match(/completedTheorySubtopics:/g) || []).length >= 4, 'Both sync & pull paths must carry completedTheorySubtopics');
+    assert.ok(fbSrc.includes('mergeShortcutMaps') && fbSrc.includes('shortcutFlashcards'));
+    assert.ok(fbSrc.includes("if (merged[k] === 'got_it') continue;"));
+  });
+
+  await test('BundleSplitting', 'vite.config.ts manualChunks and App.tsx React.lazy heavy chunks configured', () => {
+    const viteSrc = fs.readFileSync(path.join(ROOT, 'vite.config.ts'), 'utf8');
+    assert.ok(viteSrc.includes('manualChunks'), 'vite.config.ts must configure manualChunks');
+    assert.ok(viteSrc.includes("return 'pdfjs-dist'"), 'manualChunks must split pdfjs-dist');
+    assert.ok(viteSrc.includes("return 'firebase'"), 'manualChunks must split firebase');
+    assert.ok(viteSrc.includes("return 'lucide-react'"), 'manualChunks must split lucide-react');
+    assert.ok(viteSrc.includes("target: ['es2019', 'chrome79']"), 'Must preserve low-WebView build target');
+
+    const appSrc = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
+    for (const chunkName of [
+      'CbtExamSimulator',
+      'ShortcutFlashcardsModal',
+      'GlobalSearchModal',
+      'PdfReaderTab',
+    ]) {
+      assert.ok(
+        new RegExp(`const\\s+${chunkName}\\s*=\\s*lazy\\(`).test(appSrc),
+        `App.tsx must React.lazy-load ${chunkName}`,
+      );
+    }
+    assert.ok(appSrc.includes('Suspense'), 'App.tsx must wrap lazy chunks in Suspense');
+  });
+
+  await test('PdfLowRam', 'PdfReaderTab enforces adaptive DPR cap (<=1.5 low-RAM, <=2 default) and full cleanup/destroy', () => {
+    const pdfSrc = fs.readFileSync(path.join(ROOT, 'src/components/PdfReaderTab.tsx'), 'utf8');
+    assert.ok(/deviceMemory[\s\S]{0,120}<=\s*3\s*\)\s*\?\s*1\.5\s*:\s*2/.test(pdfSrc), 'Must cap DPR to <=1.5 when deviceMemory <= 3, else <=2');
+    assert.ok(pdfSrc.includes('Math.min(window.devicePixelRatio || 1, maxDpr)'));
+    assert.ok((pdfSrc.match(/\.destroy\(\)/g) || []).length >= 3, 'Must destroy loadingTask and pdfDoc on cancel/unmount');
+    assert.ok(pdfSrc.includes('pdfDoc.destroy()'));
+    assert.ok(pdfSrc.includes('renderTaskRef.current?.cancel()'));
+    assert.ok(pdfSrc.includes('canvas.width = 0') && pdfSrc.includes('canvas.height = 0'));
+  });
+
+  await test('ProfileMountGuard', 'ProfileTab guards async state updates with isMountedRef and permission effect cancellation', () => {
+    const profSrc = fs.readFileSync(path.join(ROOT, 'src/components/ProfileTab.tsx'), 'utf8');
+    assert.ok(profSrc.includes('const isMountedRef = useRef(true);'));
+    assert.ok(profSrc.includes('isMountedRef.current = false;'));
+    const guardCount = (profSrc.match(/isMountedRef\.current/g) || []).length;
+    assert.ok(guardCount >= 8, `Expected >= 8 isMountedRef guards across async handlers, got ${guardCount}`);
+    assert.ok(/let cancelled = false;[\s\S]*?!cancelled && isMountedRef\.current/.test(profSrc));
+    assert.ok(profSrc.includes('mergeCloudProgress(cloud)'));
+  });
+
+  await test('TheoryA11y', 'TheoryNotesTab interactive control buttons enforce min-h-[44px] (card/image wrappers excluded)', () => {
+    const tnSrc = fs.readFileSync(path.join(ROOT, 'src/components/TheoryNotesTab.tsx'), 'utf8');
+    const tags = [];
+    let i = 0;
+    while (i < tnSrc.length) {
+      const idx = tnSrc.indexOf('<button', i);
+      if (idx === -1) break;
+      const nc = tnSrc[idx + 7];
+      if (nc && /[A-Za-z0-9_]/.test(nc)) { i = idx + 7; continue; }
+      let j = idx + 7, depth = 0, quote = null;
+      while (j < tnSrc.length) {
+        const ch = tnSrc[j];
+        if (quote) {
+          if (ch === '\\') { j += 2; continue; }
+          if (ch === quote) quote = null;
+        } else {
+          if (ch === '"' || ch === "'" || ch === '`') quote = ch;
+          else if (ch === '{') depth++;
+          else if (ch === '}') depth--;
+          else if (ch === '>' && depth === 0) break;
+        }
+        j++;
+      }
+      const line = tnSrc.slice(0, idx).split(/\r?\n/).length;
+      tags.push({ line, tag: tnSrc.slice(idx, j + 1).replace(/\s+/g, ' ') });
+      i = j + 1;
+    }
+    assert.ok(tags.length >= 25, `Expected >= 25 buttons in TheoryNotesTab.tsx, got ${tags.length}`);
+    const under44 = tags.filter((b) => {
+      if (/min-h-\[(4[4-9]|[5-9]\d)px\]|\bh-(11|12|14)\b/.test(b.tag)) return false;
+      // Exclude full-width tall card/accordion/image wrappers (naturally >= 56–250px high)
+      if (/Zoom into /.test(b.tag)) return false;
+      if (/w-full/.test(b.tag) && /\bp-3(?:\.5)?\b/.test(b.tag) && /text-left/.test(b.tag)) return false;
+      return true;
+    });
+    assert.deepEqual(
+      under44.map((b) => `L${b.line}: ${b.tag.slice(0, 80)}`),
+      [],
+      'Found interactive control button(s) without min-h-[44px] in TheoryNotesTab.tsx',
+    );
+  });
+
+  await test('PricingAndAssetsHygiene', 'zero hardcoded rupee+digit runtime literals in src/, zero old prices/KVN Techno, and play_store_assets outside public/', () => {
+    const walkSrc = (dir) => {
+      let out = [];
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) out = out.concat(walkSrc(p));
+        else if (/\.(ts|tsx|css|html)$/.test(e.name)) out.push(p);
+      }
+      return out;
+    };
+    const files = [...walkSrc(path.join(ROOT, 'src')), path.join(ROOT, 'index.html')];
+    const rupeeViolations = [];
+    const oldOrKvnViolations = [];
+    const oldRe = /\u20B9\s*(?:397|248|169|150|120|70|249|499|597|999)\b|\b(?:397|248|169|150|120|70|249|499|597|999)\s*(?:\/-|INR|Rs)\b|113-?Page|113\s+pages|KVN\s*Techno|KVN\s*Tech/gi;
+    for (const fp of files) {
+      const rel = path.relative(ROOT, fp).replace(/\\/g, '/');
+      const lines = fs.readFileSync(fp, 'utf8').split(/\r?\n/);
+      lines.forEach((ln, idx) => {
+        const t = ln.trim();
+        const isComment = t.startsWith('//') || t.startsWith('*') || t.startsWith('/*') || t.startsWith('{/*');
+        if (!isComment && /\u20B9\s*\d+/.test(ln)) {
+          rupeeViolations.push(`${rel}:${idx + 1}`);
+        }
+        const scrubbed = ln.replace(/support\.kvntech@gmail\.com/gi, '');
+        if (rel === 'src/lib/storage.ts' && /return\s+999\b/.test(scrubbed)) return;
+        if (oldRe.test(scrubbed) || /\bkvn\b/i.test(scrubbed)) {
+          oldOrKvnViolations.push(`${rel}:${idx + 1}`);
+        }
+        oldRe.lastIndex = 0;
+      });
+    }
+    assert.deepEqual(rupeeViolations, [], 'Hardcoded rupee+digit literals must stay inside DEFAULT_COA_PRICING_SNAPSHOT numeric fields');
+    assert.deepEqual(oldOrKvnViolations, [], 'Found legacy price, 113-Page, or KVN brand string in src/');
+
+    const ppSrc = fs.readFileSync(path.join(ROOT, 'src/lib/phonepeService.ts'), 'utf8');
+    assert.ok(ppSrc.includes('DEFAULT_COA_PRICING_SNAPSHOT.products.complete_pass.amount'));
+    assert.ok(ppSrc.includes('DEFAULT_COA_PRICING_SNAPSHOT.products.practical.amount'));
+    assert.ok(ppSrc.includes('DEFAULT_COA_PRICING_SNAPSHOT.products.theory_quiz_combo.amount'));
+    assert.ok(ppSrc.includes('DEFAULT_COA_PRICING_SNAPSHOT.products.quiz.amount'));
+
+    assert.equal(fs.existsSync(path.join(ROOT, 'public/play_store_assets')), false, 'play_store_assets/ must NOT be inside public/');
+    assert.equal(fs.existsSync(path.join(ROOT, 'public/img/logo-dark.png')), false, 'Unused logo-dark.png must stay deleted');
+    assert.equal(fs.existsSync(path.join(ROOT, 'public/img/logo-light.png')), false, 'Unused logo-light.png must stay deleted');
+  });
+
+  console.log('\n=== 9. STAGE 3 REGRESSION TESTS ===');
+
+  await test('Stage3-DistinctionConst', 'COA_DISTINCTION_PCT === 75 shared across types, cbtPaperBuilder, QuizEngine, and HomeDashboard', async () => {
+    const typesMod = await loadTsWithMocks('src/types/coa.ts');
+    assert.equal(typesMod.COA_DISTINCTION_PCT, 75);
+    for (const rel of [
+      'src/lib/cbtPaperBuilder.ts',
+      'src/components/QuizEngine.tsx',
+      'src/components/HomeDashboard.tsx',
+    ]) {
+      const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+      assert.ok(src.includes('COA_DISTINCTION_PCT'), `${rel} must import/use COA_DISTINCTION_PCT`);
+    }
+  });
+
+  await test('Stage3-StorageHardening', 'saveProfile(null) wipes state & legacy keys, savePdfPage short-circuits, isExpired locks all 3 paths, wrong_question_units & draft filtering work', () => {
+    localStorage.clear();
+    // 1) saveProfile(null) wipes learning state + shortcut & legacy keys while keeping prefs
+    storage.saveNotificationPref({ ...storage.DEFAULT_NOTIFICATION_PREF, reminderHour: 8 });
+    storage.saveDailyGoalTarget(3);
+    storage.saveProfile({
+      uid: 'uid_signout',
+      email: 'so@example.com',
+      name: 'Sign Out User',
+      areaName: 'Chennai',
+      mobileNumber: '9876543210',
+      updatedAt: new Date().toISOString(),
+    });
+    storage.toggleTheoryCompleted('U1-ST1');
+    storage.saveQuizDraft({
+      quizId: 'U1-ST1',
+      answers: { 'U1-ST1-001': 'A' },
+      flagged: {},
+      stepIndex: 0,
+      secondsLeft: 600,
+      savedAt: new Date().toISOString(),
+    });
+    localStorage.setItem('coa_shortcut_flashcards_v1', JSON.stringify({ 'SC-01': 'got_it' }));
+    localStorage.setItem('coa_prep_progress_v1', JSON.stringify({ xp: 999 }));
+    const wiped = storage.saveProfile(null);
+    assert.equal(wiped.profile, null);
+    assert.equal(wiped.profileUid, null);
+    assert.equal(wiped.xp, 0);
+    assert.equal(wiped.completedTheorySubtopics.length, 0);
+    assert.equal(wiped.notificationPref.reminderHour, 8);
+    assert.equal(wiped.dailyGoalTarget, 3);
+    assert.equal(localStorage.getItem('coa_shortcut_flashcards_v1'), null);
+    assert.equal(localStorage.getItem('coa_prep_progress_v1'), null);
+    assert.equal(storage.readQuizDraft('U1-ST1'), null);
+
+    // 2) savePdfPage skips redundant write when page & tab match
+    storage.savePdfPage('practical', 5);
+    let setCalls = 0;
+    const origSet = localStorage.setItem;
+    localStorage.setItem = (k, v) => {
+      setCalls += 1;
+      origSet(k, v);
+    };
+    try {
+      storage.savePdfPage('practical', 5);
+      assert.equal(setCalls, 0, 'Duplicate savePdfPage must not rewrite localStorage');
+      storage.savePdfPage('practical', 6);
+      assert.equal(setCalls, 1, 'Changed savePdfPage must persist');
+    } finally {
+      localStorage.setItem = origSet;
+    }
+
+    // 3) isExpired: true forces DEFAULT_UNLOCKED in readProgress, saveUnlockedModules, mergeCloudProgress
+    localStorage.clear();
+    localStorage.setItem(
+      'coa_prep_progress_v2',
+      JSON.stringify({
+        isExpired: true,
+        unlockedModules: { practical: true, theory: true, quiz: true, theory_quiz_combo: true, complete_pass: true },
+      }),
+    );
+    const readExp = storage.readProgress();
+    assert.equal(readExp.isExpired, true);
+    assert.deepEqual(readExp.unlockedModules, storage.DEFAULT_UNLOCKED);
+
+    const savedWhileExp = storage.saveUnlockedModules({ complete_pass: true }, true);
+    assert.deepEqual(savedWhileExp.unlockedModules, storage.DEFAULT_UNLOCKED);
+
+    const mergedWhileExp = storage.mergeCloudProgress({
+      unlockedModules: { practical: true, theory: true, quiz: true, theory_quiz_combo: true, complete_pass: true },
+      isExpired: true,
+    });
+    assert.deepEqual(mergedWhileExp.unlockedModules, storage.DEFAULT_UNLOCKED);
+
+    // Renewal with isExpired: false unlocks cleanly
+    const renewed = storage.saveUnlockedModules({ complete_pass: true }, true, { isExpired: false });
+    assert.equal(renewed.isExpired, false);
+    assert.equal(renewed.unlockedModules.complete_pass, true);
+
+    // 4) recordAttempt prefers wrong_question_units over regex fallback (and corrects old misattribution)
+    localStorage.clear();
+    storage.recordAttempt({
+      quiz_id: 'PYQ-FEB26-B1',
+      title: 'PYQ',
+      mode: 'exam',
+      score: 0,
+      max_marks: 10,
+      passed: false,
+      attempted_at: new Date().toISOString(),
+      duration_seconds: 60,
+      section_scores: {},
+      wrong_question_ids: ['PYQ-FEB26-001', 'MOCK-01-002'],
+      wrong_question_units: { 'PYQ-FEB26-001': 'U6' },
+      correct_question_ids: [],
+    });
+    let st = storage.readProgress();
+    assert.equal(st.mistakes['PYQ-FEB26-001'].unit, 'U6');
+    assert.equal(st.mistakes['MOCK-01-002'].unit, 'U1'); // fallback when missing
+
+    storage.recordAttempt({
+      quiz_id: 'CBT-MOCK-1',
+      title: 'CBT',
+      mode: 'exam',
+      score: 0,
+      max_marks: 50,
+      passed: false,
+      attempted_at: new Date().toISOString(),
+      duration_seconds: 60,
+      section_scores: {},
+      wrong_question_ids: ['MOCK-01-002'],
+      wrong_question_units: { 'MOCK-01-002': 'U4' },
+      correct_question_ids: [],
+    });
+    st = storage.readProgress();
+    assert.equal(st.mistakes['MOCK-01-002'].unit, 'U4');
+
+    // 5) findLatestQuizDraft filters by allowedQuizIds so CBT-MOCK-* doesn't hide unit drafts
+    localStorage.clear();
+    storage.saveQuizDraft({
+      quizId: 'U1-ST1',
+      answers: { 'U1-ST1-001': 'A' },
+      flagged: {},
+      stepIndex: 0,
+      secondsLeft: 500,
+      savedAt: '2026-12-28T09:00:00.000Z',
+    });
+    storage.saveQuizDraft({
+      quizId: 'CBT-MOCK-1',
+      answers: { 'MOCK-01-001': 'B' },
+      flagged: {},
+      stepIndex: 1,
+      secondsLeft: 3200,
+      savedAt: '2026-12-28T10:00:00.000Z',
+    });
+    assert.equal(storage.findLatestQuizDraft()?.quizId, 'CBT-MOCK-1');
+    assert.equal(storage.findLatestQuizDraft(new Set(['U1-ST1']))?.quizId, 'U1-ST1');
+    const engSrc = fs.readFileSync(path.join(ROOT, 'src/lib/engagementEngine.ts'), 'utf8');
+    assert.ok(engSrc.includes('findLatestQuizDraft(new Set(allQuizzes.map((q) => q.quiz_id)))'));
+  });
+
+  await test('Stage3-PricingAndPhonePe', 'sanitizePricingSnapshot rejects coerced types, quiz upgrade mentions 304-Page Theory Book PDF, catalog highlights match SKUs', async () => {
+    localStorage.clear();
+    const prevFetch = globalThis.fetch;
+    try {
+      const outfile = path.join(tmpDir, 'pp_stage3_test.mjs');
+      await esbuild.build({
+        entryPoints: [path.join(ROOT, 'src/lib/phonepeService.ts')],
+        outfile,
+        bundle: true,
+        platform: 'node',
+        format: 'esm',
+        plugins: [{
+          name: 'mock-fb-s3',
+          setup(build) {
+            build.onResolve({ filter: /firebaseService$/ }, (args) => ({ path: args.path, namespace: 'mfb-s3' }));
+            build.onLoad({ filter: /.*/, namespace: 'mfb-s3' }, () => ({
+              contents: `
+                export const COA_API_BASE = 'https://example.invalid';
+                export const getCurrentFirebaseIdToken = async () => null;
+                export const fetchWithAuthRefresh = async (u, i) => globalThis.fetch(u, i);
+              `,
+              loader: 'js',
+            }));
+            build.onResolve({ filter: /^@capacitor\// }, (args) => ({ path: args.path, namespace: 'mc-s3' }));
+            build.onLoad({ filter: /.*/, namespace: 'mc-s3' }, () => ({
+              contents: `export const Capacitor = { isNativePlatform: () => false };`,
+              loader: 'js',
+            }));
+          },
+        }],
+        define: { 'import.meta.env': '{}' },
+      });
+      const pp = await import(pathToFileURL(outfile).href);
+
+      for (const badVal of ['149', true, [149]]) {
+        globalThis.fetch = async () => ({
+          ok: true,
+          status: 200,
+          json: async () => ({
+            products: {
+              complete_pass: { amount: badVal, mrp: 299 },
+              theory_quiz_combo: { amount: 99, mrp: 199 },
+              practical: { amount: 99, mrp: 199 },
+              quiz: { amount: 49, mrp: 99 },
+            },
+          }),
+        });
+        const snap = await pp.fetchLiveCoaPricing(true);
+        assert.equal(snap.isDefault, true, `sanitizePricingSnapshot must reject amount=${JSON.stringify(badVal)}`);
+        assert.equal(localStorage.getItem('coa_live_pricing_v1'), null);
+      }
+
+      const quizUpgrade = pp.getEffectiveCompletePassPrice({
+        practical: false,
+        theory: false,
+        quiz: true,
+        theory_quiz_combo: false,
+        complete_pass: false,
+      });
+      assert.ok(quizUpgrade.label.includes('304-Page Theory Book PDF'));
+      assert.ok(quizUpgrade.label.includes('31 Visual Theory Notes'));
+      assert.ok(quizUpgrade.label.includes('112-Page Practical Workbook PDF'));
+
+      const cat = pp.COA_MODULE_CATALOG;
+      for (const sku of ['complete_pass', 'theory_quiz_combo']) {
+        assert.ok(cat[sku].highlights.includes('60-Min Timed CBT Mocks'));
+        assert.ok(cat[sku].highlights.includes('68 MS↔LibreOffice Shortcuts'));
+        assert.ok(cat[sku].highlights.includes('68 EN/தமிழ் Glossary Terms'));
+      }
+      assert.ok(cat.quiz.highlights.includes('60-Min Timed CBT Mocks'));
+      assert.ok(cat.quiz.highlights.includes('68 MS↔LibreOffice Shortcuts'));
+      assert.ok(!cat.quiz.highlights.includes('68 EN/தமிழ் Glossary Terms'));
+      assert.ok(!cat.practical.highlights.includes('60-Min Timed CBT Mocks'));
+      assert.ok(!cat.practical.highlights.includes('68 MS↔LibreOffice Shortcuts'));
+      assert.ok(!cat.practical.highlights.includes('68 EN/தமிழ் Glossary Terms'));
+    } finally {
+      globalThis.fetch = prevFetch;
+    }
+
+    const fbSrc = fs.readFileSync(path.join(ROOT, 'src/lib/firebaseService.ts'), 'utf8');
+    assert.ok((fbSrc.match(/withTimeout\(\s*getCurrentFirebaseIdToken\(/g) || []).length >= 3);
+    assert.ok(fbSrc.includes("withTimeout(getDoc(ref), 12_000, 'Firestore getDoc')"));
+    assert.ok(fbSrc.includes("'Firestore setDoc'") && fbSrc.includes("'Firestore pull getDoc'"));
+    assert.ok(fbSrc.includes('return false;'));
+    assert.ok(fbSrc.includes('8y ledger retention') && !fbSrc.includes('7y ledger retention'));
+
+    const mainSrc = fs.readFileSync(path.join(ROOT, 'src/main.tsx'), 'utf8');
+    const mountIdx = mainSrc.indexOf('createRoot(');
+    assert.ok(mountIdx > 0);
+    const preamble = mainSrc.slice(0, mountIdx);
+    for (const poly of ["'hasOwn'", "'at'", "'replaceAll'"]) {
+      assert.ok(preamble.includes(poly), `src/main.tsx must guard ${poly} before createRoot`);
+    }
+    assert.ok(!preamble.includes("globalThis.structuredClone ="));
+  });
+
+  await test('Stage3-CbtWrongUnits', 'computeCbtAttempt populates wrong_question_units from each wrong question unit', async () => {
+    const cbt = await loadTsWithMocks('src/lib/cbtPaperBuilder.ts');
+    const fakePaper = {
+      mockNumber: 1,
+      quizId: 'CBT-MOCK-1',
+      title: 'Mock 1',
+      isRandomized: false,
+      seed: 1,
+      durationSeconds: 3600,
+      maxMarks: 2,
+      matchBlockId: 'M',
+      unitCounts: { U5: 1, U7: 1 },
+      questions: [
+        { id: 'Q-A', unit: 'U5', subtopic: 'S', quiz_type: 'model_test', quiz_id: 'CBT-MOCK-1', question_type: 'mcq', marks: 1, platform_tag: 'general', difficulty: 'easy', source_tag: 'T', question_text: 'A?', options: { A: '1', B: '2' }, correct_answer: 'A', explanation: 'E' },
+        { id: 'Q-B', unit: 'U7', subtopic: 'S', quiz_type: 'model_test', quiz_id: 'CBT-MOCK-1', question_type: 'mcq', marks: 1, platform_tag: 'general', difficulty: 'easy', source_tag: 'T', question_text: 'B?', options: { A: '1', B: '2' }, correct_answer: 'A', explanation: 'E' },
+      ],
+    };
+    const attempt = cbt.computeCbtAttempt(fakePaper, { 'Q-A': 'B', 'Q-B': 'A' }, 120);
+    assert.deepEqual(attempt.wrong_question_ids, ['Q-A']);
+    assert.deepEqual(attempt.wrong_question_units, { 'Q-A': 'U5' });
+  });
+
+  await test('Stage3-UIAndContentFixes', 'TheoryNotesTab glossary routing, PerformanceTab spoiler/statements.II, SC-18/19/45, glossary backticks, Search +/கணினி, PdfReader legacy & canvas, safe-pt/pb @layer', async () => {
+    const tnSrc = fs.readFileSync(path.join(ROOT, 'src/components/TheoryNotesTab.tsx'), 'utf8');
+    assert.ok(tnSrc.includes('getEffectiveCompletePassPrice'), 'TheoryNotesTab must compute complete pass upgrade price for glossary');
+    assert.ok(
+      /isPracticalOnly\s*=\s*Boolean\(\s*progress\.unlockedModules\.practical\s*&&\s*!progress\.unlockedModules\.theory/.test(tnSrc) &&
+        tnSrc.includes("onBuyModule(isPracticalOnly ? 'complete_pass' : 'theory_quiz_combo')"),
+      'TheoryNotesTab glossary must route practical-only owners to complete_pass',
+    );
+
+    const ptSrc = fs.readFileSync(path.join(ROOT, 'src/components/PerformanceTab.tsx'), 'utf8');
+    assert.ok(!ptSrc.includes('Match: ${q.match_pair.left} → ${q.match_pair.right_text}'), 'Revision Bank front must not spoil match_pair.right_text');
+    assert.ok(ptSrc.includes('q.statements.II'), 'Revision Bank must render statements.II');
+
+    const sc = await loadTsWithMocks('src/lib/shortcutFlashcards.ts');
+    const byId = new Map(sc.SHORTCUT_FLASHCARDS.map((c) => [c.id, c]));
+    const sc18 = byId.get('SC-18');
+    const sc19 = byId.get('SC-19');
+    const sc45 = byId.get('SC-45');
+    assert.match(`${sc18.loKeys} ${sc18.examTip}`, /not\b|does\s*not|doesn't|no default|activities/i, 'SC-18 must clarify Ubuntu GNOME default');
+    assert.match(`${sc19.loKeys} ${sc19.examTip}`, /log\s*out|power\s*off/i, 'SC-19 must clarify Ctrl+Alt+Del opens Log Out/Power Off on Ubuntu GNOME');
+    assert.match(`${sc45.loKeys} ${sc45.examTip}`, /track\s*changes/i, 'SC-45 must clarify LO 7.3+ Edit -> Track Changes -> Record');
+    assert.match(`${sc45.loKeys} ${sc45.examTip}`, /7\.3|7\.2/i, 'SC-45 must reference LO 7.3+/<=7.2 distinction');
+
+    const gl = await loadTsWithMocks('src/lib/bilingualGlossary.ts');
+    for (const term of gl.BILINGUAL_GLOSSARY) {
+      for (const field of ['term', 'acronymExpansion', 'english', 'tamil', 'tanglish', 'examTrap']) {
+        if (typeof term[field] === 'string') {
+          assert.ok(!term[field].includes('`'), `Literal backtick found in ${term.id}.${field}`);
+        }
+      }
+    }
+
+    const gsmSrc = fs.readFileSync(path.join(ROOT, 'src/components/GlobalSearchModal.tsx'), 'utf8');
+    assert.ok(/replace\(\/\\s\*\\\+\\s\*\/g,\s*['"]\+['"]\)/.test(gsmSrc), 'GlobalSearchModal must normalize + spacing');
+    assert.ok(gsmSrc.includes("'கணினி'"), "GlobalSearchModal chips must include 'கணினி'");
+    assert.ok(!/QUICK_CHIPS[\s\S]{0,400}'தமிழ்'/.test(gsmSrc), "GlobalSearchModal QUICK_CHIPS must not contain 'தமிழ்'");
+
+    const pdfSrc = fs.readFileSync(path.join(ROOT, 'src/components/PdfReaderTab.tsx'), 'utf8');
+    assert.ok(pdfSrc.includes("from 'pdfjs-dist/legacy/build/pdf.mjs'"), 'PdfReaderTab must import pdfjs-dist/legacy/build/pdf.mjs');
+    assert.ok(pdfSrc.includes('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'), 'PdfReaderTab must import legacy worker');
+    assert.ok(/useEffect\(\(\)\s*=>\s*\{[\s\S]{0,600}const canvas = canvasRef\.current;/.test(pdfSrc), 'PdfReaderTab must capture canvas inside render effect setup');
+
+    const cssSrc = fs.readFileSync(path.join(ROOT, 'src/index.css'), 'utf8');
+    assert.ok(/@layer\s+utilities\s*\{[\s\S]*\.safe-pt\s*\{[\s\S]*\.safe-pb\s*\{/.test(cssSrc), 'src/index.css must wrap .safe-pt and .safe-pb inside @layer utilities');
+  });
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 }

@@ -259,8 +259,8 @@ export const SHORTCUT_FLASHCARDS: ShortcutFlashcard[] = [
     category: 'Windows/Linux',
     action: 'Open File Explorer / File Manager',
     msKeys: 'Win + E',
-    loKeys: 'Super + E  (or Files icon in Ubuntu)',
-    examTip: 'Quick way to browse drives (C:, D:) in Windows or /home folders in Ubuntu.',
+    loKeys: 'Activities / Super → Files  (no default Super + E)',
+    examTip: 'Ubuntu GNOME does NOT bind Super + E to Files by default — press Super/Activities and open Files (or add a custom shortcut).',
     isFree: false,
   },
   {
@@ -269,8 +269,8 @@ export const SHORTCUT_FLASHCARDS: ShortcutFlashcard[] = [
     category: 'Windows/Linux',
     action: 'Open Task Manager / System Monitor',
     msKeys: 'Ctrl + Shift + Esc',
-    loKeys: 'Ctrl + Alt + Del / System Monitor CLI: top',
-    examTip: 'Ctrl + Shift + Esc opens Task Manager directly without showing the blue lock menu.',
+    loKeys: 'System Monitor  (gnome-system-monitor / CLI: top)',
+    examTip: 'Ctrl + Shift + Esc opens Windows Task Manager directly. On Ubuntu GNOME, Ctrl + Alt + Del opens the Log Out / Power Off dialog — NOT System Monitor.',
     isFree: false,
   },
   {
@@ -531,8 +531,8 @@ export const SHORTCUT_FLASHCARDS: ShortcutFlashcard[] = [
     category: 'Word/Writer',
     action: 'Toggle Track Changes (Review mode)',
     msKeys: 'Ctrl + Shift + E',
-    loKeys: 'Ctrl + Shift + C',
-    examTip: 'Word uses Ctrl + Shift + E; LibreOffice Writer uses Ctrl + Shift + C for Record Track Changes.',
+    loKeys: 'Edit → Track Changes → Record  (LO ≤7.2: Ctrl + Shift + C)',
+    examTip: 'Word uses Ctrl + Shift + E. LibreOffice 7.3+ removed default Ctrl + Shift + C for Record Track Changes — use Edit → Track Changes → Record (legacy LO ≤7.2: Ctrl + Shift + C).',
     isFree: false,
   },
   {

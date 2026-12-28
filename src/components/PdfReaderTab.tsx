@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import * as pdfjsLib from 'pdfjs-dist';
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
+import pdfWorkerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import {
   FileWarning,
   List,
@@ -54,9 +54,20 @@ const LazyPdfPage: React.FC<LazyPageProps> = ({
 
     const loadObs = new IntersectionObserver(
       (entries) => {
-        if (entries[0]?.isIntersecting) setIsNear(true);
+        const near = Boolean(entries[0]?.isIntersecting);
+        setIsNear(near);
+        if (!near) {
+          renderTaskRef.current?.cancel();
+          renderTaskRef.current = null;
+          setRenderedKey('');
+          const canvas = canvasRef.current;
+          if (canvas) {
+            canvas.width = 0;
+            canvas.height = 0;
+          }
+        }
       },
-      { rootMargin: '700px 0px' },
+      { rootMargin: '1400px 0px' },
     );
 
     const activeObs = new IntersectionObserver(
@@ -90,7 +101,9 @@ const LazyPdfPage: React.FC<LazyPageProps> = ({
         const baseVp = pdfPage.getViewport({ scale: 1 });
         const scale = roundedW / baseVp.width;
         const vp = pdfPage.getViewport({ scale });
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        // Adaptive DPR cap for low-RAM Android 8–11 devices (<= 3 GB RAM)
+        const maxDpr = (typeof (navigator as { deviceMemory?: number }).deviceMemory === 'number' && (navigator as { deviceMemory?: number }).deviceMemory! <= 3) ? 1.5 : 2;
+        const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
 
         const canvas = canvasRef.current;
         const ctx = canvas.getContext('2d');
@@ -119,7 +132,19 @@ const LazyPdfPage: React.FC<LazyPageProps> = ({
     };
   }, [isNear, pdfDoc, pageNumber, displayWidth, renderedKey]);
 
+  // Release backing canvas bitmap memory when lazy page unmounts (capture node in setup for React 18)
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    return () => {
+      if (canvas) {
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+    };
+  }, []);
+
   const estHeight = Math.round(displayWidth * aspectRatio);
+  const isRendered = renderedKey === `${pageNumber}@${Math.round(displayWidth)}`;
 
   return (
     <div
@@ -131,9 +156,23 @@ const LazyPdfPage: React.FC<LazyPageProps> = ({
       }`}
     >
       <canvas ref={canvasRef} className="block select-none" />
-      {renderedKey !== `${pageNumber}@${Math.round(displayWidth)}` && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-xs font-medium text-slate-400">
-          Page {pageNumber}
+      {!isRendered && (
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 flex flex-col justify-between p-5 ${
+            isNear ? 'animate-pulse' : ''
+          }`}
+        >
+          <div className="space-y-2.5">
+            <div className={`h-3.5 w-3/5 rounded ${darkBg ? 'bg-slate-700/80' : 'bg-slate-200/80'}`} />
+            <div className={`h-2.5 w-full rounded ${darkBg ? 'bg-slate-700/50' : 'bg-slate-100'}`} />
+            <div className={`h-2.5 w-5/6 rounded ${darkBg ? 'bg-slate-700/50' : 'bg-slate-100'}`} />
+            <div className={`h-2.5 w-4/5 rounded ${darkBg ? 'bg-slate-700/50' : 'bg-slate-100'}`} />
+          </div>
+          <div className="flex items-center justify-center text-xs font-medium text-slate-400">
+            Page {pageNumber}
+          </div>
+          <div className={`h-16 w-full rounded-lg ${darkBg ? 'bg-slate-700/35' : 'bg-slate-100/80'}`} />
         </div>
       )}
     </div>
@@ -151,6 +190,23 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
 }) => {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const pinchStartRef = useRef<{ dist: number; startZoom: number } | null>(null);
+  const pinchRafRef = useRef<number | null>(null);
+  const pendingZoomRef = useRef<number | null>(null);
+  const onPageChangeRef = useRef(onPageChange);
+  const lastVisiblePageRef = useRef(Math.max(1, initialPage));
+
+  useEffect(() => {
+    onPageChangeRef.current = onPageChange;
+  }, [onPageChange]);
+
+  useEffect(() => {
+    return () => {
+      if (pinchRafRef.current !== null) {
+        window.cancelAnimationFrame(pinchRafRef.current);
+        pinchRafRef.current = null;
+      }
+    };
+  }, []);
 
   const [pdfDoc, setPdfDoc] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
   const [numPages, setNumPages] = useState(0);
@@ -191,25 +247,37 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
   useEffect(() => {
     let cancelled = false;
     let scrollTimer: number | null = null;
+    let loadingTask: pdfjsLib.PDFDocumentLoadingTask | null = null;
+    let loadedDoc: pdfjsLib.PDFDocumentProxy | null = null;
     setLoading(true);
     setMissing(false);
     setPdfDoc(null);
 
     const load = async () => {
       try {
-        const doc = await pdfjsLib.getDocument(pdfUrl).promise;
+        loadingTask = pdfjsLib.getDocument(pdfUrl);
+        const doc = await loadingTask.promise;
+        loadedDoc = doc;
         if (cancelled) {
-          void doc.destroy();
+          void doc.destroy().catch(() => undefined);
+          loadedDoc = null;
           return;
         }
         const p1 = await doc.getPage(1);
+        if (cancelled) {
+          void doc.destroy().catch(() => undefined);
+          loadedDoc = null;
+          return;
+        }
         const vp1 = p1.getViewport({ scale: 1 });
         setAspectRatio(vp1.height / vp1.width);
         setPdfDoc(doc);
+        loadedDoc = null;
         setNumPages(doc.numPages);
         setLoading(false);
 
         const target = Math.min(Math.max(1, initialPage), doc.numPages);
+        lastVisiblePageRef.current = target;
         setCurrentPage(target);
         if (target > 1) {
           scrollTimer = window.setTimeout(() => {
@@ -219,6 +287,10 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
           }, 180);
         }
       } catch {
+        if (loadedDoc) {
+          void loadedDoc.destroy().catch(() => undefined);
+          loadedDoc = null;
+        }
         if (!cancelled) {
           setMissing(true);
           setLoading(false);
@@ -230,6 +302,7 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
     return () => {
       cancelled = true;
       if (scrollTimer !== null) window.clearTimeout(scrollTimer);
+      if (loadingTask) void loadingTask.destroy().catch(() => undefined);
     };
   }, [pdfUrl, retryNonce]);
 
@@ -242,15 +315,14 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
     };
   }, [pdfDoc]);
 
-  const handleVisible = useCallback(
-    (pg: number) => {
-      setCurrentPage(pg);
-      onPageChange(pg);
-    },
-    [onPageChange],
-  );
+  const handleVisible = useCallback((pg: number) => {
+    if (lastVisiblePageRef.current === pg) return;
+    lastVisiblePageRef.current = pg;
+    setCurrentPage(pg);
+    onPageChangeRef.current(pg);
+  }, []);
 
-  // Two-finger pinch-to-zoom handlers
+  // Two-finger pinch-to-zoom handlers (rAF-throttled)
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     if (e.touches.length === 2) {
       const dx = e.touches[0].clientX - e.touches[1].clientX;
@@ -266,20 +338,38 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
       const dist = Math.hypot(dx, dy);
       if (pinchStartRef.current.dist > 10) {
         const ratio = dist / pinchStartRef.current.dist;
-        setZoom(clampZoom(pinchStartRef.current.startZoom * ratio));
+        pendingZoomRef.current = clampZoom(pinchStartRef.current.startZoom * ratio);
+        if (pinchRafRef.current === null) {
+          pinchRafRef.current = window.requestAnimationFrame(() => {
+            pinchRafRef.current = null;
+            if (pendingZoomRef.current !== null) {
+              setZoom(pendingZoomRef.current);
+              pendingZoomRef.current = null;
+            }
+          });
+        }
       }
     }
   };
 
   const handleTouchEnd = () => {
     pinchStartRef.current = null;
+    if (pinchRafRef.current !== null) {
+      window.cancelAnimationFrame(pinchRafRef.current);
+      pinchRafRef.current = null;
+    }
+    if (pendingZoomRef.current !== null) {
+      setZoom(pendingZoomRef.current);
+      pendingZoomRef.current = null;
+    }
   };
 
   const jumpTo = (target: number) => {
     const clamped = Math.min(Math.max(1, target), Math.max(1, numPages));
     setDrawerOpen(false);
+    lastVisiblePageRef.current = clamped;
     setCurrentPage(clamped);
-    onPageChange(clamped);
+    onPageChangeRef.current(clamped);
     document.getElementById(`pdf-page-${clamped}`)?.scrollIntoView({ behavior: 'smooth' });
   };
 
@@ -294,33 +384,33 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
     >
       {/* Top Reader Bar with Fit / - / % / + */}
       <div
-        className={`flex shrink-0 items-center justify-between gap-1.5 border-b px-2.5 py-2 ${
+        className={`flex shrink-0 items-center justify-between gap-1 border-b px-2 py-2 ${
           darkBg ? 'border-slate-700 bg-[#05166E]' : 'border-blue-950/20 bg-[#05166E]'
         } text-white`}
       >
-        <div className="flex min-w-0 items-center gap-1.5">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-label="Quick jump chapters"
-            className="tap-press flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white active:bg-white/25"
+            className="tap-press flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white active:bg-white/25"
           >
             <List className="h-4 w-4" strokeWidth={2} />
           </button>
           <div className="min-w-0">
-            <div className="text-[13px] font-extrabold leading-tight">{title}</div>
+            <div className="truncate text-[13px] font-extrabold leading-tight">{title}</div>
             <div className="text-[11px] font-medium text-blue-200">
               {numPages > 0 ? `p. ${currentPage} / ${numPages}` : 'Reader'}
             </div>
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-0.5 min-[360px]:gap-1">
           <button
             type="button"
             onClick={() => setZoom((z) => clampZoom(z - 0.2))}
             aria-label="Zoom out"
-            className="tap-press flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 text-white active:bg-white/25"
+            className="tap-press flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 text-white active:bg-white/25"
           >
             <ZoomOut className="h-4 w-4" strokeWidth={1.9} />
           </button>
@@ -328,7 +418,7 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
             type="button"
             onClick={() => setZoom(1.0)}
             title="Reset to Fit"
-            className="tap-press min-h-[36px] rounded-xl bg-white/15 px-2.5 py-1 text-[11px] font-extrabold text-white active:bg-white/25"
+            className="tap-press min-h-[44px] min-w-[44px] rounded-xl bg-white/15 px-2 py-1 text-[11px] font-extrabold text-white active:bg-white/25"
           >
             {zoom === 1 ? 'Fit' : `${Math.round(zoom * 100)}%`}
           </button>
@@ -336,7 +426,7 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
             type="button"
             onClick={() => setZoom((z) => clampZoom(z + 0.2))}
             aria-label="Zoom in"
-            className="tap-press flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 text-white active:bg-white/25"
+            className="tap-press flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 text-white active:bg-white/25"
           >
             <ZoomIn className="h-4 w-4" strokeWidth={1.9} />
           </button>
@@ -344,7 +434,7 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
             type="button"
             onClick={() => setDarkBg((d) => !d)}
             aria-label="Toggle reading theme"
-            className="tap-press flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 text-amber-300 active:bg-white/25"
+            className="tap-press flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 text-amber-300 active:bg-white/25"
           >
             {darkBg ? <Sun className="h-4 w-4" strokeWidth={1.9} /> : <Moon className="h-4 w-4" strokeWidth={1.9} />}
           </button>
@@ -357,7 +447,8 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        className="shell-scroll min-h-0 flex-1 overflow-auto px-2.5 py-3"
+        onTouchCancel={handleTouchEnd}
+        className="shell-scroll min-h-0 flex-1 overflow-auto px-2.5 pb-20 pt-3"
       >
         {loading && (
           <div className="mx-auto max-w-md space-y-3 py-4" role="status" aria-label="Opening book">
@@ -441,20 +532,20 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
 
       {/* Floating Translucent Bottom Zoom & Page Pill */}
       {!missing && numPages > 0 && (
-        <div className="pointer-events-auto absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/20 bg-[#05166E]/88 px-2 py-1 text-white shadow-xl backdrop-blur-md">
+        <div className="pointer-events-auto absolute bottom-[max(0.75rem,env(safe-area-inset-bottom,0px))] left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/20 bg-[#05166E]/90 px-2 py-1 text-white shadow-xl backdrop-blur-md">
           <button
             type="button"
             onClick={() => setZoom((z) => clampZoom(z - 0.2))}
             aria-label="Zoom out"
-            className="tap-press flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white"
+            className="tap-press flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white"
           >
-            <ZoomOut className="h-3.5 w-3.5" />
+            <ZoomOut className="h-4 w-4" />
           </button>
           <button
             type="button"
             onClick={() => setZoom(1.0)}
             title="Reset zoom to Fit"
-            className="tabular-nums tap-press rounded-full bg-white/15 px-2.5 py-1 text-[11.5px] font-extrabold text-amber-200"
+            className="tabular-nums tap-press min-h-[44px] min-w-[44px] rounded-full bg-white/15 px-3 py-1 text-[11.5px] font-extrabold text-amber-200"
           >
             {zoom === 1 ? 'Fit' : `${Math.round(zoom * 100)}%`}
           </button>
@@ -462,15 +553,15 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
             type="button"
             onClick={() => setZoom((z) => clampZoom(z + 0.2))}
             aria-label="Zoom in"
-            className="tap-press flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white"
+            className="tap-press flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white"
           >
-            <ZoomIn className="h-3.5 w-3.5" />
+            <ZoomIn className="h-4 w-4" />
           </button>
-          <span className="mx-0.5 h-4 w-px bg-white/25" />
+          <span className="mx-0.5 h-5 w-px bg-white/25" />
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
-            className="tabular-nums tap-press rounded-full px-2.5 py-1 text-[11.5px] font-extrabold text-white"
+            className="tabular-nums tap-press min-h-[44px] rounded-full px-3 py-1 text-[11.5px] font-extrabold text-white"
           >
             {currentPage}/{numPages}
           </button>
@@ -492,7 +583,7 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
                 type="button"
                 aria-label="Close quick jump drawer"
                 onClick={() => setDrawerOpen(false)}
-                className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+                className="flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -503,7 +594,7 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
                   key={u.key}
                   type="button"
                   onClick={() => jumpTo(u.page)}
-                  className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-xs font-semibold active:bg-blue-100 ${
+                  className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-xs font-semibold active:bg-blue-100 ${
                     currentPage === u.page
                       ? 'border-blue-400 bg-blue-50 text-blue-900'
                       : 'border-slate-200 hover:bg-slate-50'

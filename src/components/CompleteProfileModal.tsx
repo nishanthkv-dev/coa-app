@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowRight, Loader2, MapPin, User } from 'lucide-react';
 import type { StudentProfile } from '../types/coa';
 import { UserAvatar } from './UserAvatar';
@@ -25,6 +25,14 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({
 
   const firstName = (name.trim() || profile.name.trim() || 'Student').split(/\s+/)[0];
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !busy) onSkip();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [busy, onSkip]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -50,7 +58,12 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-3 backdrop-blur-xs sm:items-center">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="complete-profile-title"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-3 backdrop-blur-xs sm:items-center"
+    >
       <div className="shell-scroll modal-max-h w-full max-w-md overflow-y-auto rounded-3xl bg-white shadow-2xl">
         <div className="flex flex-col items-center bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-800 px-5 pb-5 pt-6 text-center text-white">
           <UserAvatar
@@ -60,7 +73,7 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({
             size="lg"
             showVerifiedDot
           />
-          <h2 className="mt-3 text-[20px] font-black tracking-tight">
+          <h2 id="complete-profile-title" className="mt-3 text-[20px] font-black tracking-tight">
             Welcome, {firstName}! 👋
           </h2>
           <p className="mt-1 max-w-xs text-[13px] font-medium leading-snug text-blue-100">
@@ -86,7 +99,7 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Your full name"
-              className="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 outline-none focus:border-[#05166E] focus:bg-white focus:ring-2 focus:ring-indigo-100"
+              className="min-h-[44px] w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 outline-none focus:border-[#05166E] focus:bg-white focus:ring-2 focus:ring-indigo-100"
             />
           </div>
 
@@ -99,7 +112,7 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({
               value={city}
               onChange={(e) => setCity(e.target.value)}
               placeholder="e.g., Chennai, Madurai, Gummidipoondi"
-              className="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 outline-none focus:border-[#05166E] focus:bg-white focus:ring-2 focus:ring-indigo-100"
+              className="min-h-[44px] w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 outline-none focus:border-[#05166E] focus:bg-white focus:ring-2 focus:ring-indigo-100"
             />
           </div>
 

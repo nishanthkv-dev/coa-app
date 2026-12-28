@@ -278,7 +278,7 @@
         "d": "Ctrl + A"
       },
       "correct_answer": "b",
-      "explanation": "Ctrl + N creates a brand new blank document.",
+      "explanation": "Ctrl + N opens a brand-new blank document (N = New); use Ctrl + O to Open an existing file.",
       "question_number": 13
     },
     {
@@ -812,7 +812,7 @@
         "right_text": "Italicize selected text"
       },
       "correct_answer": "c",
-      "explanation": "Applies slanted italic typeface formatting.",
+      "explanation": "Ctrl + I toggles slanted italic formatting on selected text (memory hook: I = Italic).",
       "question_number": 8
     },
     {
@@ -3728,7 +3728,7 @@
         "right_text": "Text slightly below baseline"
       },
       "correct_answer": "h",
-      "explanation": "Used for chemical formulas like H₂O.",
+      "explanation": "Subscript (Ctrl + =) lowers text slightly below the baseline for chemical formulas like H₂O.",
       "question_number": 22
     },
     {

@@ -51,6 +51,7 @@ import {
   PLAY_STORE_READER_MODE,
   fetchLiveCoaPricing,
   getCachedCoaPricing,
+  getDynamicModuleCatalog,
   getEffectiveCompletePassPrice,
   isPdfUnlocked,
   subscribeCoaPricing,
@@ -73,7 +74,7 @@ export interface CbtExamSimulatorProps {
   onRequestUnlock: () => void;
   onOpenTheoryBookPage?: (page: number) => void;
   onExit: () => void;
-  registerBackHandler?: (fn: () => boolean) => void;
+  registerBackHandler?: (fn: () => boolean) => void | (() => void);
 }
 
 type SimulatorPhase = 'lobby' | 'loading' | 'exam' | 'scorecard' | 'review';
@@ -140,11 +141,25 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
   const startedAtRef = useRef<number>(Date.now());
   const submittedRef = useRef<boolean>(false);
   const answersRef = useRef<Record<string, string>>({});
+  const markedStepsRef = useRef<Record<number, boolean>>({});
+  const stepIndexRef = useRef<number>(0);
+  const secondsLeftRef = useRef<number>(CBT_DURATION_SECONDS);
+  const hasSavedDraftRef = useRef<boolean>(false);
+  const lastDraftSaveAtRef = useRef<number>(0);
   const initialLaunchedRef = useRef<boolean>(false);
 
   useEffect(() => {
     answersRef.current = answers;
   }, [answers]);
+  useEffect(() => {
+    markedStepsRef.current = markedSteps;
+  }, [markedSteps]);
+  useEffect(() => {
+    stepIndexRef.current = stepIndex;
+  }, [stepIndex]);
+  useEffect(() => {
+    secondsLeftRef.current = secondsLeft;
+  }, [secondsLeft]);
 
   // Build ordered navigation steps (Sections I, II, III as 10-pair Match block, IV)
   const steps = useMemo<CbtStep[]>(() => {
@@ -286,12 +301,15 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
           setMarkedSteps(draft.flagged ?? {});
           setStepIndex(draft.stepIndex ?? 0);
           setSecondsLeft(Math.min(CBT_DURATION_SECONDS, draft.secondsLeft));
+          hasSavedDraftRef.current = true;
+          lastDraftSaveAtRef.current = Date.now();
           startedAtRef.current = Date.now() - (CBT_DURATION_SECONDS - draft.secondsLeft) * 1000;
           setResumeBanner(
             `Resumed your saved draft (${Object.keys(draft.answers).length}/${built.questions.length} answered).`,
           );
         } else {
           if (draft) clearQuizDraft(built.quizId);
+          hasSavedDraftRef.current = false;
           setAnswers({});
           answersRef.current = {};
           setMarkedSteps({});
@@ -319,24 +337,70 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
     }
   }, [initialMockNumber, progress.unlockedModules, launchMock]);
 
-  // Persist draft for deterministic mocks so backgrounding never loses answers
+  // Immediate draft save on answer/flag/step changes (and clear when last answer is cleared)
   useEffect(() => {
     if (phase !== 'exam' || !paper || paper.isRandomized) return;
-    if (Object.keys(answers).length === 0) return;
+    if (Object.keys(answers).length === 0) {
+      if (hasSavedDraftRef.current) {
+        clearQuizDraft(paper.quizId);
+        hasSavedDraftRef.current = false;
+      }
+      return;
+    }
     saveQuizDraft({
       quizId: paper.quizId,
       answers,
       flagged: markedSteps,
       stepIndex: safeStepIndex,
+      secondsLeft: secondsLeftRef.current,
+      savedAt: new Date().toISOString(),
+    });
+    hasSavedDraftRef.current = true;
+    lastDraftSaveAtRef.current = Date.now();
+  }, [phase, paper, answers, markedSteps, safeStepIndex]);
+
+  // Throttle timer-only draft writes to every 15s + visibilitychange (hidden)
+  useEffect(() => {
+    if (phase !== 'exam' || !paper || paper.isRandomized) return;
+    if (Object.keys(answersRef.current).length === 0) return;
+    if (Date.now() - lastDraftSaveAtRef.current < 15000) return;
+    saveQuizDraft({
+      quizId: paper.quizId,
+      answers: answersRef.current,
+      flagged: markedStepsRef.current,
+      stepIndex: stepIndexRef.current,
       secondsLeft,
       savedAt: new Date().toISOString(),
     });
-  }, [phase, paper, answers, markedSteps, safeStepIndex, secondsLeft]);
+    hasSavedDraftRef.current = true;
+    lastDraftSaveAtRef.current = Date.now();
+  }, [phase, paper, secondsLeft]);
+
+  useEffect(() => {
+    if (phase !== 'exam' || !paper || paper.isRandomized) return;
+    const onVisibility = () => {
+      if (document.visibilityState !== 'hidden') return;
+      if (submittedRef.current || Object.keys(answersRef.current).length === 0) return;
+      saveQuizDraft({
+        quizId: paper.quizId,
+        answers: answersRef.current,
+        flagged: markedStepsRef.current,
+        stepIndex: stepIndexRef.current,
+        secondsLeft: secondsLeftRef.current,
+        savedAt: new Date().toISOString(),
+      });
+      hasSavedDraftRef.current = true;
+      lastDraftSaveAtRef.current = Date.now();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [phase, paper]);
 
   const finalizeSubmit = useCallback(() => {
     if (!paper || submittedRef.current) return;
     submittedRef.current = true;
     if (!paper.isRandomized) clearQuizDraft(paper.quizId);
+    hasSavedDraftRef.current = false;
     const elapsedSeconds = Math.max(
       1,
       Math.round((Date.now() - startedAtRef.current) / 1000),
@@ -374,7 +438,7 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
   // Android Back Button handler (peels back one modal / view cleanly)
   useEffect(() => {
     if (!registerBackHandler) return;
-    registerBackHandler(() => {
+    const unregister = registerBackHandler(() => {
       if (lightboxVisual) {
         setLightboxVisual(null);
         return true;
@@ -406,6 +470,9 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
       onExit();
       return true;
     });
+    return () => {
+      if (typeof unregister === 'function') unregister();
+    };
   }, [
     registerBackHandler,
     lightboxVisual,
@@ -439,12 +506,13 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
 
   const timerToneClass =
     secondsLeft < 120
-      ? 'bg-rose-600 text-white ring-1 ring-rose-300 animate-pulse'
+      ? 'bg-rose-600 text-white ring-2 ring-rose-200 shadow-sm animate-pulse'
       : secondsLeft < 600
-        ? 'bg-amber-400 text-slate-950 ring-1 ring-amber-200'
-        : 'bg-white/15 text-white ring-1 ring-white/25';
+        ? 'bg-amber-400 text-slate-950 ring-2 ring-amber-200 shadow-xs'
+        : 'bg-white/18 text-white ring-1 ring-white/30';
 
   const completePriceInfo = getEffectiveCompletePassPrice(progress.unlockedModules, pricing);
+  const catalog = getDynamicModuleCatalog(pricing);
   const theoryBookUnlocked = isPdfUnlocked('theory', progress.unlockedModules);
 
   // ---------------- PHASE 1: LOADING ----------------
@@ -468,12 +536,12 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
       ? 'Included with Account Access'
       : completePriceInfo.isUpgrade
         ? `Upgrade Complete Pass — ₹${completePriceInfo.price}`
-        : `Unlock All Mocks — from ₹${completePriceInfo.price}`;
+        : `Unlock All Mocks — from ₹${catalog.quiz.priceInr}`;
 
     return (
       <div className="flex h-full min-h-0 flex-col bg-[#f6f8fc]">
-        <header className="safe-pt shrink-0 bg-[#05166E] px-4 py-3 text-white shadow-sm">
-          <div className="flex items-center gap-2.5">
+        <header className="safe-pt shrink-0 bg-[#05166E] text-white shadow-sm">
+          <div className="flex items-center gap-2.5 px-4 py-3">
             <button
               type="button"
               onClick={onExit}
@@ -496,7 +564,7 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
           </div>
         </header>
 
-        <div className="shell-scroll min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-8 pt-4">
+        <div className="shell-scroll min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-[max(2rem,env(safe-area-inset-bottom,0px))] pt-4">
           {/* Exam Blueprint Hero Card */}
           <div className="rounded-3xl bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-800 p-4 text-white shadow-md">
             <div className="flex items-center justify-between gap-2">
@@ -631,7 +699,7 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
                           onClick={() => void launchMock(preset, false)}
                           className={`tap-press inline-flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-extrabold text-white shadow-xs ${
                             preset.isFree
-                              ? 'bg-emerald-600 active:bg-emerald-700'
+                              ? 'bg-emerald-700 active:bg-emerald-800'
                               : 'bg-[#05166E] active:opacity-90'
                           }`}
                         >
@@ -702,8 +770,8 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
 
     return (
       <div className="flex h-full min-h-0 flex-col bg-[#f6f8fc]">
-        <header className="safe-pt shrink-0 bg-[#05166E] px-4 py-3 text-white shadow-sm">
-          <div className="flex items-center justify-between gap-2">
+        <header className="safe-pt shrink-0 bg-[#05166E] text-white shadow-sm">
+          <div className="flex items-center justify-between gap-2 px-4 py-3">
             <button
               type="button"
               onClick={() => setPhase('lobby')}
@@ -730,7 +798,7 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
           </div>
         </header>
 
-        <div className="shell-scroll min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-8 pt-4">
+        <div className="shell-scroll min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-[max(2rem,env(safe-area-inset-bottom,0px))] pt-4">
           {/* Verdict Hero */}
           <div className={`rounded-3xl border-2 bg-white p-5 text-center shadow-sm ${verdict.cardBorderClass}`}>
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-[#05166E]">
@@ -751,7 +819,7 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
 
             <div className="tabular-nums mt-3 text-[36px] font-black leading-none text-slate-900">
               {attempt.score}
-              <span className="text-[20px] font-bold text-slate-400"> / {attempt.max_marks}</span>
+              <span className="text-[20px] font-bold text-slate-500"> / {attempt.max_marks}</span>
             </div>
             <div className="mt-1 text-xs font-bold text-slate-600">
               {pct}% Overall · Time Taken: {formatClock(attempt.duration_seconds)} / {CBT_DURATION_MINUTES}:00
@@ -760,6 +828,33 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
             <p className="mt-3 text-[12.5px] font-medium leading-relaxed text-slate-700">
               {verdict.message}
             </p>
+
+            {/* 4-Tier Verdict Readiness Scale */}
+            <div className="mt-3.5 grid grid-cols-2 gap-1.5 text-left min-[360px]:grid-cols-4">
+              {(
+                [
+                  { tier: 'distinction', label: 'Distinction', range: '75%+', active: 'bg-emerald-100 text-emerald-900 ring-2 ring-emerald-500' },
+                  { tier: 'first_class', label: 'First Class', range: '60%+', active: 'bg-indigo-100 text-[#05166E] ring-2 ring-[#05166E]' },
+                  { tier: 'pass', label: 'Pass', range: '40%+', active: 'bg-blue-100 text-blue-900 ring-2 ring-blue-500' },
+                  { tier: 'needs_revision', label: 'Needs Revision', range: '<40%', active: 'bg-amber-100 text-amber-950 ring-2 ring-amber-500' },
+                ] as const
+              ).map((item) => {
+                const isCurrent = verdict.tier === item.tier;
+                return (
+                  <div
+                    key={item.tier}
+                    className={`rounded-xl px-2 py-1.5 text-center transition-colors ${
+                      isCurrent
+                        ? item.active
+                        : 'bg-slate-50 text-slate-500 ring-1 ring-inset ring-slate-200/80'
+                    }`}
+                  >
+                    <div className="text-[11px] font-extrabold leading-tight">{item.label}</div>
+                    <div className="tabular-nums text-[11px] font-semibold opacity-90">{item.range}</div>
+                  </div>
+                );
+              })}
+            </div>
 
             <div className="mt-4 grid grid-cols-3 gap-2 text-center">
               <div className="rounded-xl bg-emerald-50 py-2 ring-1 ring-emerald-200/70">
@@ -845,16 +940,24 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
                       ? 'bg-indigo-600'
                       : upct >= 40
                         ? 'bg-blue-600'
-                        : 'bg-amber-500';
+                        : 'bg-rose-400';
+                const pillTone =
+                  upct >= 75
+                    ? 'bg-emerald-50 text-emerald-800'
+                    : upct >= 60
+                      ? 'bg-indigo-50 text-[#05166E]'
+                      : upct >= 40
+                        ? 'bg-blue-50 text-blue-800'
+                        : 'bg-rose-50 text-rose-700';
                 return (
                   <div key={unitCode}>
-                    <div className="flex items-center justify-between text-[12px] font-semibold text-slate-800">
-                      <span>{getUnitDisplayLabel(unitCode)}</span>
-                      <span className="tabular-nums font-bold">
+                    <div className="flex items-center justify-between gap-2 text-[12px] font-semibold text-slate-800">
+                      <span className="truncate">{getUnitDisplayLabel(unitCode)}</span>
+                      <span className={`tabular-nums shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${pillTone}`}>
                         {val.earned}/{val.total}M ({upct}%)
                       </span>
                     </div>
-                    <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100">
+                    <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-slate-100">
                       <div
                         className={`h-full rounded-full transition-all duration-300 ${barTone}`}
                         style={{ width: `${upct}%` }}
@@ -874,7 +977,13 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
               className="tap-press inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#05166E] px-4 text-xs font-extrabold text-white shadow-sm"
             >
               <Eye className="h-4 w-4 text-amber-300" />
-              Answers &amp; Explanations Review ({wrongCount + skippedCount} Missed)
+              {wrongCount > 0 && skippedCount > 0
+                ? `Review All (${wrongCount} Wrong · ${skippedCount} Skipped)`
+                : wrongCount > 0
+                  ? `Review All (${wrongCount} Wrong)`
+                  : skippedCount > 0
+                    ? `Review All (${skippedCount} Skipped)`
+                    : 'Review Answers & Explanations'}
             </button>
             <div className="grid grid-cols-2 gap-2.5">
               <button
@@ -931,8 +1040,8 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
 
     return (
       <div className="flex h-full min-h-0 flex-col bg-[#f6f8fc]">
-        <header className="safe-pt shrink-0 bg-[#05166E] px-3 py-2.5 text-white shadow-sm">
-          <div className="flex items-center justify-between gap-2">
+        <header className="safe-pt shrink-0 bg-[#05166E] text-white shadow-sm">
+          <div className="flex items-center justify-between gap-2 px-3 py-2.5">
             <button
               type="button"
               onClick={() => setPhase('scorecard')}
@@ -957,9 +1066,9 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
           <button
             type="button"
             onClick={() => setReviewFilter('all')}
-            className={`min-h-[40px] rounded-full px-4 text-[11.5px] font-extrabold ${
+            className={`min-h-[44px] rounded-full px-4 text-[12px] font-extrabold ${
               reviewFilter === 'all'
-                ? 'bg-[#05166E] text-white'
+                ? 'bg-[#05166E] text-white shadow-2xs'
                 : 'bg-slate-100 text-slate-700'
             }`}
           >
@@ -968,17 +1077,17 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
           <button
             type="button"
             onClick={() => setReviewFilter('wrong')}
-            className={`min-h-[40px] rounded-full px-4 text-[11.5px] font-extrabold ${
+            className={`min-h-[44px] rounded-full px-4 text-[12px] font-extrabold ${
               reviewFilter === 'wrong'
-                ? 'bg-rose-600 text-white'
-                : 'bg-rose-50 text-rose-700'
+                ? 'bg-rose-600 text-white shadow-2xs'
+                : 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200/80'
             }`}
           >
             Missed / Wrong ({missedCount})
           </button>
         </div>
 
-        <div className="shell-scroll min-h-0 flex-1 space-y-3 overflow-y-auto px-4 pb-8 pt-3">
+        <div className="shell-scroll min-h-0 flex-1 space-y-3 overflow-y-auto px-4 pb-[max(2rem,env(safe-area-inset-bottom,0px))] pt-3">
           {displayedItems.length === 0 ? (
             <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-center text-sm font-extrabold text-emerald-800">
               Perfect 50/50! Zero missed questions in this mock exam.
@@ -1097,7 +1206,7 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
                             type="button"
                             onClick={() => setLightboxVisual(visual)}
                             aria-label={`Zoom ${visual.title}`}
-                            className="relative block w-full overflow-hidden rounded-lg"
+                            className="relative block min-h-[44px] w-full overflow-hidden rounded-lg border border-indigo-100 bg-slate-50/70"
                           >
                             <img
                               src={visual.src}
@@ -1109,11 +1218,17 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
                               }
                               className="mx-auto block max-h-48 w-full rounded-lg object-contain"
                             />
-                            <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-[#05166E]/90 px-2.5 py-1 text-[11px] font-extrabold text-white">
-                              <ZoomIn className="h-3.5 w-3.5 text-amber-300" /> Zoom
+                            <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-[#05166E]/90 px-2.5 py-1 text-[11px] font-extrabold text-white shadow-sm">
+                              <ZoomIn className="h-3.5 w-3.5 text-amber-300" /> Tap to zoom
                             </span>
                           </button>
-                          <p className="mt-1.5 text-[11.5px] font-medium leading-snug text-slate-600">
+                          <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] font-bold text-[#05166E]">
+                            <span className="truncate">{visual.title}</span>
+                            <span className="shrink-0 rounded bg-indigo-50 px-1.5 py-0.5 text-indigo-800">
+                              p. {visual.bookPage}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-[11.5px] font-medium leading-snug text-slate-600">
                             {visual.caption}
                           </p>
                         </div>
@@ -1158,8 +1273,9 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
 
   return (
     <div className="relative flex h-full min-h-0 flex-col bg-[#f6f8fc]">
-      {/* Exam Console Header */}
-      <header className="safe-pt shrink-0 bg-[#05166E] px-3 pb-2.5 pt-2.5 text-white shadow-sm">
+      {/* Exam Console Header (safe-pt outer wrapper clears Android status bar/notch) */}
+      <header className="safe-pt shrink-0 bg-[#05166E] text-white shadow-sm">
+        <div className="px-3 pb-2.5 pt-2.5">
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
@@ -1175,7 +1291,7 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
               {paper.isRandomized ? 'Randomized Paper-I CBT' : `Mock Test #${paper.mockNumber}`}
             </div>
             <div className="tabular-nums mt-0.5 text-[11px] font-semibold text-blue-200">
-              {answeredQuestionCount}/{paper.questions.length} answered · Submit to reveal
+              {answeredQuestionCount}/{paper.questions.length} answered
             </div>
           </div>
 
@@ -1183,16 +1299,16 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
             <div
               role="timer"
               aria-live="off"
-              className={`tabular-nums inline-flex min-h-[38px] items-center gap-1 rounded-xl px-2.5 text-[12px] font-black transition-colors ${timerToneClass}`}
+              className={`tabular-nums inline-flex min-h-[44px] items-center gap-1 rounded-xl px-2.5 text-[13px] font-black transition-colors ${timerToneClass}`}
             >
-              <Clock className="h-3.5 w-3.5 shrink-0" />
+              <Clock className={`h-3.5 w-3.5 shrink-0 ${secondsLeft >= 600 ? 'text-amber-300' : ''}`} />
               {formatClock(secondsLeft)}
             </div>
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
               aria-label="Open question palette"
-              className="tap-press flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white active:bg-white/25"
+              className="tap-press flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white ring-1 ring-white/20 active:bg-white/25"
             >
               <Grid2x2 className="h-5 w-5" />
             </button>
@@ -1205,26 +1321,31 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
             const meta = CBT_SECTION_META[secKey];
             const prog = sectionProgress[secKey];
             const isCurrentSec = currentStep.section === secKey;
+            const isSecDone = prog.total > 0 && prog.answered === prog.total;
             return (
               <button
                 key={secKey}
                 type="button"
                 onClick={() => setStepIndex(prog.firstStepIdx)}
-                className={`min-h-[40px] rounded-xl px-1.5 py-1 text-center transition-all ${
+                className={`min-h-[44px] rounded-xl px-1.5 py-1 text-center transition-all ${
                   isCurrentSec
-                    ? 'bg-amber-400 text-slate-950 shadow-xs'
-                    : 'bg-white/12 text-blue-50 active:bg-white/20'
+                    ? 'bg-amber-400 text-slate-950 shadow-xs ring-2 ring-white/75'
+                    : 'bg-white/14 text-white ring-1 ring-white/15 active:bg-white/25'
                 }`}
               >
-                <div className="text-[11px] font-extrabold leading-tight">
-                  {meta.roman} · {meta.shortLabel}
+                <div className="flex items-center justify-center gap-0.5 text-[11px] font-extrabold leading-tight">
+                  <span>{meta.roman} · {meta.shortLabel}</span>
                 </div>
                 <div
-                  className={`tabular-nums text-[11px] font-semibold leading-tight ${
-                    isCurrentSec ? 'text-slate-800' : 'text-blue-200'
+                  className={`tabular-nums text-[11px] font-bold leading-tight ${
+                    isCurrentSec
+                      ? 'text-slate-900'
+                      : isSecDone
+                        ? 'text-emerald-300'
+                        : 'text-blue-100'
                   }`}
                 >
-                  {prog.answered}/{prog.total}
+                  {prog.answered}/{prog.total}{isSecDone ? ' ✓' : ''}
                 </div>
               </button>
             );
@@ -1237,6 +1358,7 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
             style={{ width: `${progressPct}%` }}
           />
         </div>
+        </div>
       </header>
 
       {/* Active Question Body */}
@@ -1248,7 +1370,7 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
               type="button"
               onClick={() => setResumeBanner(null)}
               aria-label="Dismiss resume notice"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-amber-800"
+              className="-mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-amber-800"
             >
               <X className="h-4 w-4" />
             </button>
@@ -1327,14 +1449,16 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
                     <button
                       key={val}
                       type="button"
+                      aria-pressed={selected}
                       onClick={() => setSingleAnswer(singleQ.id, val)}
-                      className={`tap-press min-h-[64px] rounded-2xl border-2 text-base font-extrabold uppercase tracking-wide shadow-xs ${
+                      className={`tap-press flex min-h-[64px] items-center justify-center gap-2 rounded-2xl border-2 text-base font-extrabold uppercase tracking-wide shadow-xs transition-all ${
                         selected
-                          ? 'border-[#05166E] bg-indigo-50 text-[#05166E] ring-2 ring-indigo-200'
+                          ? 'border-[#05166E] bg-indigo-50/90 text-[#05166E] ring-2 ring-[#05166E]/25'
                           : 'border-slate-200 bg-white text-slate-800 active:bg-slate-50'
                       }`}
                     >
-                      {val}
+                      <span>{val}</span>
+                      {selected && <CheckCircle2 className="h-5 w-5 shrink-0 text-[#05166E]" />}
                     </button>
                   );
                 })}
@@ -1350,10 +1474,11 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
                       <button
                         key={key}
                         type="button"
+                        aria-pressed={selected}
                         onClick={() => setSingleAnswer(singleQ.id, key)}
-                        className={`tap-press flex min-h-[52px] w-full items-start gap-3 rounded-2xl border-2 px-3.5 py-3 text-left text-[14.5px] font-semibold leading-snug shadow-xs ${
+                        className={`tap-press flex min-h-[52px] w-full items-start gap-3 rounded-2xl border-2 px-3.5 py-3 text-left text-[14.5px] font-semibold leading-snug shadow-xs transition-all ${
                           selected
-                            ? 'border-[#05166E] bg-indigo-50 text-blue-950 ring-2 ring-indigo-200'
+                            ? 'border-[#05166E] bg-indigo-50/90 text-[#05166E] ring-2 ring-[#05166E]/25'
                             : 'border-slate-200 bg-white text-slate-900 active:bg-slate-50'
                         }`}
                       >
@@ -1365,6 +1490,9 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
                           {key}
                         </span>
                         <span className="flex-1">{label}</span>
+                        {selected && (
+                          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#05166E]" />
+                        )}
                       </button>
                     );
                   })}
@@ -1392,7 +1520,8 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
       </div>
 
       {/* Bottom Exam Navigation Bar */}
-      <footer className="safe-pb flex shrink-0 items-center justify-between gap-2 border-t border-slate-200 bg-white px-3 pt-2.5">
+      <footer className="safe-pb shrink-0 border-t border-slate-200 bg-white">
+        <div className="flex items-center justify-between gap-2 px-3 pt-2.5 pb-1">
         <button
           type="button"
           disabled={safeStepIndex === 0}
@@ -1423,16 +1552,22 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
           <button
             type="button"
             onClick={() => setSubmitModalOpen(true)}
-            className="tap-press inline-flex min-h-[48px] flex-1 items-center justify-center rounded-xl bg-emerald-600 px-4 text-xs font-extrabold text-white shadow-xs active:bg-emerald-700"
+            className="tap-press inline-flex min-h-[48px] flex-1 items-center justify-center rounded-xl bg-emerald-700 px-4 text-xs font-extrabold text-white shadow-xs active:bg-emerald-800"
           >
             Submit Exam ({answeredQuestionCount}/{paper.questions.length})
           </button>
         )}
+        </div>
       </footer>
 
       {/* Accidental-Exit Leave Guard Modal */}
       {leaveModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setLeaveModalOpen(false);
+          }}
+        >
           <div className="modal-max-h w-full max-w-sm overflow-y-auto rounded-3xl bg-white p-5 text-center shadow-2xl">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-800">
               <AlertTriangle className="h-6 w-6" />
@@ -1473,6 +1608,7 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
                   type="button"
                   onClick={() => {
                     if (!paper.isRandomized) clearQuizDraft(paper.quizId);
+                    hasSavedDraftRef.current = false;
                     setLeaveModalOpen(false);
                     setPhase('lobby');
                   }}
@@ -1490,7 +1626,12 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
 
       {/* Submit Summary Confirmation Modal */}
       {submitModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSubmitModalOpen(false);
+          }}
+        >
           <div className="modal-max-h w-full max-w-sm overflow-y-auto rounded-3xl bg-white p-5 text-center shadow-2xl">
             <h3 className="text-base font-extrabold text-slate-900">
               Submit Paper-I CBT?
@@ -1529,7 +1670,7 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
               <button
                 type="button"
                 onClick={finalizeSubmit}
-                className="tap-press min-h-[48px] rounded-xl bg-emerald-600 text-xs font-extrabold text-white active:bg-emerald-700"
+                className="tap-press min-h-[48px] rounded-xl bg-emerald-700 text-xs font-extrabold text-white active:bg-emerald-800"
               >
                 Confirm Submit
               </button>
@@ -1569,13 +1710,16 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
 
             <div className="mt-2.5 flex shrink-0 flex-wrap gap-3 text-[11.5px] font-bold text-slate-700">
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded-sm bg-emerald-500" /> Answered
+                <span className="h-3 w-3 rounded-sm bg-emerald-700" /> Answered
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded-sm bg-amber-400" /> Marked
+                <span className="h-3 w-3 rounded-sm bg-amber-400 ring-1 ring-amber-500/40" /> Marked
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded-sm bg-slate-200" /> Unanswered
+                <span className="h-3 w-3 rounded-sm border border-slate-300 bg-slate-100" /> Unanswered
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-3 w-3 rounded-sm bg-white ring-2 ring-[#05166E]" /> Current
               </span>
             </div>
 
@@ -1586,10 +1730,14 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
                   .filter(({ s }) => s.section === secKey);
                 if (secSteps.length === 0) return null;
                 const meta = CBT_SECTION_META[secKey];
+                const sp = sectionProgress[secKey];
                 return (
                   <div key={secKey}>
-                    <div className="mb-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                      {meta.title}
+                    <div className="mb-1.5 flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                      <span>{meta.title}</span>
+                      <span className="tabular-nums text-[#05166E]">
+                        {sp.answered}/{sp.total}
+                      </span>
                     </div>
                     <div
                       className={`grid gap-2 ${
@@ -1608,14 +1756,14 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
                               setStepIndex(idx);
                               setPaletteOpen(false);
                             }}
-                            className={`min-h-[44px] rounded-xl text-[12px] font-extrabold transition-all ${
-                              isCurrent ? 'ring-2 ring-[#05166E] ring-offset-1' : ''
+                            className={`tabular-nums min-h-[44px] rounded-xl text-[12px] font-extrabold transition-all ${
+                              isCurrent ? 'ring-2 ring-[#05166E] ring-offset-2' : ''
                             } ${
                               isMarked
-                                ? 'bg-amber-400 text-amber-950'
+                                ? 'bg-amber-400 text-slate-950 ring-1 ring-amber-500/40'
                                 : done
-                                  ? 'bg-emerald-500 text-white'
-                                  : 'bg-slate-200 text-slate-700'
+                                  ? 'bg-emerald-700 text-white'
+                                  : 'border border-slate-300 bg-slate-100 text-slate-800'
                             }`}
                           >
                             {s.kind === 'match_block'
@@ -1630,17 +1778,19 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
               })}
             </div>
 
-            <div className="safe-pb shrink-0 border-t border-slate-200 pt-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setPaletteOpen(false);
-                  setSubmitModalOpen(true);
-                }}
-                className="tap-press min-h-[48px] w-full rounded-xl bg-emerald-600 text-xs font-extrabold text-white shadow-xs"
-              >
-                Submit Exam ({answeredQuestionCount}/{paper.questions.length})
-              </button>
+            <div className="safe-pb shrink-0 border-t border-slate-200">
+              <div className="pt-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPaletteOpen(false);
+                    setSubmitModalOpen(true);
+                  }}
+                  className="tap-press min-h-[48px] w-full rounded-xl bg-emerald-700 text-xs font-extrabold text-white shadow-xs active:bg-emerald-800"
+                >
+                  Submit Exam ({answeredQuestionCount}/{paper.questions.length})
+                </button>
+              </div>
             </div>
           </div>
         </div>

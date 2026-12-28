@@ -7,6 +7,8 @@ export type AppTab = 'home' | 'quizzes' | 'practical' | 'theory' | 'courses' | '
 export type PdfViewerKind = 'practical' | 'theory';
 export type CoaModuleKey = 'complete_pass' | 'theory_quiz_combo' | 'quiz' | 'practical';
 
+export const COA_DISTINCTION_PCT = 75;
+
 export interface UnlockedModules {
   practical: boolean;
   theory: boolean;
@@ -105,6 +107,7 @@ export interface QuizAttempt {
   answers?: Record<string, string>;
   unit_breakdown?: Record<string, { earned: number; total: number }>;
   wrong_question_ids?: string[];
+  wrong_question_units?: Record<string, string>;
   correct_question_ids?: string[];
 }
 

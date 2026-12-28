@@ -41,170 +41,6 @@ export interface CoaModuleSpec {
   isHero?: boolean;
 }
 
-export const COA_TRUST_LINE = PLAY_STORE_READER_MODE
-  ? 'Included with your enrolled student account'
-  : 'One-Time Payment • No Auto-Renewal • Instant UPI / PhonePe Unlock';
-
-export const COA_UPGRADE_REASSURANCE = PLAY_STORE_READER_MODE
-  ? ''
-  : 'Start with ₹49 — upgrade anytime by paying only the price difference. Zero money wasted.';
-
-export const COA_LAUNCH_TAG = PLAY_STORE_READER_MODE
-  ? ''
-  : 'Student Launch Price • One-Time Exam Pass';
-
-export const COA_MODULE_ORDER: CoaModuleKey[] = [
-  'complete_pass',
-  'theory_quiz_combo',
-  'practical',
-  'quiz',
-];
-
-const EMPTY_READER_MODULE = (key: CoaModuleKey, title: string): CoaModuleSpec => ({
-  key,
-  title,
-  shortTitle: title,
-  categoryLabel: '',
-  priceInr: 0,
-  mrpInr: 0,
-  savingsBadge: '',
-  valuePill: '',
-  valueLine: '',
-  subtitle: 'Included with your enrolled student account.',
-  highlights: [],
-});
-
-export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = PLAY_STORE_READER_MODE
-  ? {
-      complete_pass: EMPTY_READER_MODULE('complete_pass', 'Complete COA Mastery'),
-      theory_quiz_combo: EMPTY_READER_MODULE('theory_quiz_combo', 'Theory & Quizzes'),
-      quiz: EMPTY_READER_MODULE('quiz', 'COA Quizzes'),
-      practical: EMPTY_READER_MODULE('practical', 'COA Practical Book'),
-    }
-  : {
-  complete_pass: {
-    key: 'complete_pass',
-    title: 'All-in-One Complete Pass',
-    shortTitle: 'Complete Pass',
-    categoryLabel: 'BEST VALUE • ALL-IN-ONE',
-    priceInr: 149,
-    mrpInr: 299,
-    savingsBadge: 'SAVE 50%',
-    valuePill: '🍗 Less than 1 Chicken Biryani • One-time exam pass',
-    valueLine: 'Worth ₹198 separately (Practical ₹99 + Theory & Quiz ₹99) — Save ₹49 instantly!',
-    bonusBadge: 'Student Launch Price • One-Time Exam Pass',
-    isHero: true,
-    subtitle: 'Everything needed for TN DoTE COA Paper I & II in one pass.',
-    highlights: [
-      '112-Page DoTE Practical Workbook PDF (Instant Offline Access)',
-      '31 Visual Theory Notes + Inline Concept Diagrams',
-      'All 62 Unit & Model Quizzes (2,030 Exam Qs) + Smart Revision Bank',
-      '304-Page COA Theory Book PDF (Instant Offline Access)',
-    ],
-  },
-  theory_quiz_combo: {
-    key: 'theory_quiz_combo',
-    title: 'Theory + Quiz Combo',
-    shortTitle: 'Theory + Quiz Combo',
-    categoryLabel: 'STUDY + PRACTICE',
-    priceInr: 99,
-    mrpInr: 199,
-    savingsBadge: 'SAVE 50%',
-    upgradePriceInr: 50,
-    valuePill: '🌯 Less than 1 Chicken Roll',
-    valueLine: '31 Visual Theory Notes + All 62 Quizzes (2,030 Exam Qs) + 304-Page Theory Book PDF.',
-    bonusBadge: 'Includes 304-Page Theory Book PDF',
-    isHero: false,
-    subtitle: 'Master every June 2025 concept with visual notes, diagrams & instant quiz testing.',
-    highlights: [
-      '31 Visual Theory Notes + Inline Concept Diagrams',
-      'All 62 Unit & Model Quizzes (2,030 Exam Qs) + Smart Revision Bank',
-      '304-Page COA Theory Book PDF (Instant Offline Access)',
-    ],
-    missing: ['Practical Workbook PDF (112 pages)'],
-    upgradeNudge: '+₹50 gets you Practical too in Complete Pass',
-  },
-  quiz: {
-    key: 'quiz',
-    title: 'Quiz Only',
-    shortTitle: 'Quiz Only',
-    categoryLabel: 'STARTER PACK',
-    priceInr: 49,
-    mrpInr: 99,
-    savingsBadge: 'SAVE 50%',
-    valuePill: '🫖 Less than 2 Teas & Snacks',
-    valueLine: 'All 62 Unit & Model Quizzes (2,030 Exam Qs) + Smart Revision Bank.',
-    subtitle: 'Fast exam practice & mock tests — upgrade anytime by paying only the difference.',
-    highlights: [
-      'All 62 Unit & Model Quizzes (2,030 Exam Qs)',
-      'Smart Revision Bank for weak areas',
-    ],
-    missing: [
-      '31 Visual Theory Notes',
-      'Practical Workbook PDF (112 pages)',
-    ],
-    upgradeNudge: 'Upgrade to Complete Pass anytime by paying only the difference!',
-  },
-  practical: {
-    key: 'practical',
-    title: 'Practical Workbook',
-    shortTitle: 'Practical Workbook',
-    categoryLabel: 'LAB & RECORD PREP',
-    priceInr: 99,
-    mrpInr: 199,
-    savingsBadge: 'SAVE 50%',
-    valuePill: '🌯 Less than 1 Chicken Roll',
-    valueLine: '112-Page DoTE Practical Workbook PDF (Instant Offline Access).',
-    subtitle: 'All 38 Practical Exercises, NIC e-Office v7 & DoTE Model Forms inside the smooth reader.',
-    highlights: [
-      '112-Page DoTE Practical Workbook PDF (Instant Offline Access)',
-      '38 Practical Exercises: G.O., Letters, Excel, PPT, e-Office & Internet',
-    ],
-    missing: ['62 Quizzes & 31 Visual Theory Notes'],
-    upgradeNudge: '+₹50 gets you everything in Complete Pass',
-  },
-};
-
-export interface CoaInitiatePaymentResponse {
-  ok: boolean;
-  error?: string;
-  code?: string;
-  payment?: {
-    txnId: string;
-    moduleKey: CoaModuleKey;
-    amount: number;
-    status: string;
-    isUpgrade?: boolean;
-  };
-  gateway?: {
-    configured: boolean;
-    initiated: boolean;
-    redirectUrl: string | null;
-    error: string | null;
-  };
-  unlockedModules?: UnlockedModules;
-}
-
-export interface CoaPaymentStatusResponse {
-  ok: boolean;
-  error?: string;
-  code?: string;
-  verified?: boolean;
-  unlocked?: boolean;
-  isExpired?: boolean;
-  status?: 'PENDING' | 'PAID' | 'FAILED';
-  message?: string;
-  payment?: {
-    txnId: string;
-    moduleKey: CoaModuleKey;
-    amount: number;
-    status: 'PENDING' | 'PAID' | 'FAILED';
-    verified?: boolean;
-    unlocked?: boolean;
-  };
-  unlockedModules?: UnlockedModules;
-}
-
 export interface CoaPricingProduct {
   key: CoaModuleKey;
   amount: number;
@@ -302,6 +138,178 @@ export const DEFAULT_COA_PRICING_SNAPSHOT: CoaPricingSnapshot = PLAY_STORE_READE
       version: 0,
     };
 
+export const COA_TRUST_LINE = PLAY_STORE_READER_MODE
+  ? 'Included with your enrolled student account'
+  : 'One-Time Payment • No Auto-Renewal • Instant UPI / PhonePe Unlock';
+
+export const COA_UPGRADE_REASSURANCE = PLAY_STORE_READER_MODE
+  ? ''
+  : `Start with ₹${DEFAULT_COA_PRICING_SNAPSHOT.products.quiz.amount} — upgrade anytime by paying only the price difference. Zero money wasted.`;
+
+export const COA_LAUNCH_TAG = PLAY_STORE_READER_MODE
+  ? ''
+  : 'Student Launch Price • One-Time Exam Pass';
+
+export const COA_MODULE_ORDER: CoaModuleKey[] = [
+  'complete_pass',
+  'theory_quiz_combo',
+  'practical',
+  'quiz',
+];
+
+const EMPTY_READER_MODULE = (key: CoaModuleKey, title: string): CoaModuleSpec => ({
+  key,
+  title,
+  shortTitle: title,
+  categoryLabel: '',
+  priceInr: 0,
+  mrpInr: 0,
+  savingsBadge: '',
+  valuePill: '',
+  valueLine: '',
+  subtitle: 'Included with your enrolled student account.',
+  highlights: [],
+});
+
+export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = PLAY_STORE_READER_MODE
+  ? {
+      complete_pass: EMPTY_READER_MODULE('complete_pass', 'Complete COA Mastery'),
+      theory_quiz_combo: EMPTY_READER_MODULE('theory_quiz_combo', 'Theory & Quizzes'),
+      quiz: EMPTY_READER_MODULE('quiz', 'COA Quizzes'),
+      practical: EMPTY_READER_MODULE('practical', 'COA Practical Book'),
+    }
+  : {
+  complete_pass: {
+    key: 'complete_pass',
+    title: 'All-in-One Complete Pass',
+    shortTitle: 'Complete Pass',
+    categoryLabel: 'BEST VALUE • ALL-IN-ONE',
+    priceInr: DEFAULT_COA_PRICING_SNAPSHOT.products.complete_pass.amount,
+    mrpInr: DEFAULT_COA_PRICING_SNAPSHOT.products.complete_pass.mrp,
+    savingsBadge: DEFAULT_COA_PRICING_SNAPSHOT.products.complete_pass.savingsBadge,
+    valuePill: '🍗 Less than 1 Chicken Biryani • One-time exam pass',
+    valueLine: `Worth ₹${DEFAULT_COA_PRICING_SNAPSHOT.separateTotal} separately (Practical ₹${DEFAULT_COA_PRICING_SNAPSHOT.products.practical.amount} + Theory & Quiz ₹${DEFAULT_COA_PRICING_SNAPSHOT.products.theory_quiz_combo.amount}) — Save ₹${DEFAULT_COA_PRICING_SNAPSHOT.bundleSavings} instantly!`,
+    bonusBadge: 'Student Launch Price • One-Time Exam Pass',
+    isHero: true,
+    subtitle: 'Everything needed for TN DoTE COA Paper I & II in one pass.',
+    highlights: [
+      '112-Page DoTE Practical Workbook PDF (Instant Offline Access)',
+      '31 Visual Theory Notes + Inline Concept Diagrams',
+      'All 62 Unit & Model Quizzes (2,030 Exam Qs) + Smart Revision Bank',
+      '304-Page COA Theory Book PDF (Instant Offline Access)',
+      '60-Min Timed CBT Mocks',
+      '68 MS↔LibreOffice Shortcuts',
+      '68 EN/தமிழ் Glossary Terms',
+    ],
+  },
+  theory_quiz_combo: {
+    key: 'theory_quiz_combo',
+    title: 'Theory + Quiz Combo',
+    shortTitle: 'Theory + Quiz Combo',
+    categoryLabel: 'STUDY + PRACTICE',
+    priceInr: DEFAULT_COA_PRICING_SNAPSHOT.products.theory_quiz_combo.amount,
+    mrpInr: DEFAULT_COA_PRICING_SNAPSHOT.products.theory_quiz_combo.mrp,
+    savingsBadge: DEFAULT_COA_PRICING_SNAPSHOT.products.theory_quiz_combo.savingsBadge,
+    upgradePriceInr: DEFAULT_COA_PRICING_SNAPSHOT.upgrades.quiz_to_combo,
+    valuePill: '🌯 Less than 1 Chicken Roll',
+    valueLine: '31 Visual Theory Notes + All 62 Quizzes (2,030 Exam Qs) + 304-Page Theory Book PDF.',
+    bonusBadge: 'Includes 304-Page Theory Book PDF',
+    isHero: false,
+    subtitle: 'Master every June 2025 concept with visual notes, diagrams & instant quiz testing.',
+    highlights: [
+      '31 Visual Theory Notes + Inline Concept Diagrams',
+      'All 62 Unit & Model Quizzes (2,030 Exam Qs) + Smart Revision Bank',
+      '304-Page COA Theory Book PDF (Instant Offline Access)',
+      '60-Min Timed CBT Mocks',
+      '68 MS↔LibreOffice Shortcuts',
+      '68 EN/தமிழ் Glossary Terms',
+    ],
+    missing: ['Practical Workbook PDF (112 pages)'],
+    upgradeNudge: `+₹${DEFAULT_COA_PRICING_SNAPSHOT.upgrades.combo_to_complete} gets you Practical too in Complete Pass`,
+  },
+  quiz: {
+    key: 'quiz',
+    title: 'Quiz Only',
+    shortTitle: 'Quiz Only',
+    categoryLabel: 'STARTER PACK',
+    priceInr: DEFAULT_COA_PRICING_SNAPSHOT.products.quiz.amount,
+    mrpInr: DEFAULT_COA_PRICING_SNAPSHOT.products.quiz.mrp,
+    savingsBadge: DEFAULT_COA_PRICING_SNAPSHOT.products.quiz.savingsBadge,
+    valuePill: '🫖 Less than 2 Teas & Snacks',
+    valueLine: 'All 62 Unit & Model Quizzes (2,030 Exam Qs) + Smart Revision Bank.',
+    subtitle: 'Fast exam practice & mock tests — upgrade anytime by paying only the difference.',
+    highlights: [
+      'All 62 Unit & Model Quizzes (2,030 Exam Qs)',
+      'Smart Revision Bank for weak areas',
+      '60-Min Timed CBT Mocks',
+      '68 MS↔LibreOffice Shortcuts',
+    ],
+    missing: [
+      '31 Visual Theory Notes',
+      'Practical Workbook PDF (112 pages)',
+    ],
+    upgradeNudge: 'Upgrade to Complete Pass anytime by paying only the difference!',
+  },
+  practical: {
+    key: 'practical',
+    title: 'Practical Workbook',
+    shortTitle: 'Practical Workbook',
+    categoryLabel: 'LAB & RECORD PREP',
+    priceInr: DEFAULT_COA_PRICING_SNAPSHOT.products.practical.amount,
+    mrpInr: DEFAULT_COA_PRICING_SNAPSHOT.products.practical.mrp,
+    savingsBadge: DEFAULT_COA_PRICING_SNAPSHOT.products.practical.savingsBadge,
+    valuePill: '🌯 Less than 1 Chicken Roll',
+    valueLine: '112-Page DoTE Practical Workbook PDF (Instant Offline Access).',
+    subtitle: 'All 38 Practical Exercises, NIC e-Office v7 & DoTE Model Forms inside the smooth reader.',
+    highlights: [
+      '112-Page DoTE Practical Workbook PDF (Instant Offline Access)',
+      '38 Practical Exercises: G.O., Letters, Excel, PPT, e-Office & Internet',
+    ],
+    missing: ['62 Quizzes & 31 Visual Theory Notes'],
+    upgradeNudge: `+₹${DEFAULT_COA_PRICING_SNAPSHOT.upgrades.practical_to_complete} gets you everything in Complete Pass`,
+  },
+};
+
+export interface CoaInitiatePaymentResponse {
+  ok: boolean;
+  error?: string;
+  code?: string;
+  payment?: {
+    txnId: string;
+    moduleKey: CoaModuleKey;
+    amount: number;
+    status: string;
+    isUpgrade?: boolean;
+  };
+  gateway?: {
+    configured: boolean;
+    initiated: boolean;
+    redirectUrl: string | null;
+    error: string | null;
+  };
+  unlockedModules?: UnlockedModules;
+}
+
+export interface CoaPaymentStatusResponse {
+  ok: boolean;
+  error?: string;
+  code?: string;
+  verified?: boolean;
+  unlocked?: boolean;
+  isExpired?: boolean;
+  status?: 'PENDING' | 'PAID' | 'FAILED';
+  message?: string;
+  payment?: {
+    txnId: string;
+    moduleKey: CoaModuleKey;
+    amount: number;
+    status: 'PENDING' | 'PAID' | 'FAILED';
+    verified?: boolean;
+    unlocked?: boolean;
+  };
+  unlockedModules?: UnlockedModules;
+}
+
 function sanitizePricingSnapshot(raw: unknown): CoaPricingSnapshot | null {
   if (PLAY_STORE_READER_MODE) return DEFAULT_COA_PRICING_SNAPSHOT;
   try {
@@ -314,8 +322,9 @@ function sanitizePricingSnapshot(raw: unknown): CoaPricingSnapshot | null {
     for (const k of keys) {
       const item = rawProducts[k];
       if (!item || typeof item !== 'object') return null;
-      const amount = Number(item.amount);
-      const mrp = Number(item.mrp);
+      if (typeof item.amount !== 'number' || typeof item.mrp !== 'number') return null;
+      const amount = item.amount;
+      const mrp = item.mrp;
       if (!Number.isInteger(amount) || !Number.isInteger(mrp)) return null;
       if (amount < 1 || amount > 9999 || mrp < amount || mrp > 9999) return null;
       const discountPct = mrp > amount ? Math.round(((mrp - amount) / mrp) * 100) : 0;
@@ -556,7 +565,7 @@ export function getEffectiveCompletePassPrice(
       creditAmount: qz.amount,
       creditLabel: `Upgrade Credit Applied (-₹${qz.amount})`,
       isUpgrade: true,
-      label: `Pay only ₹${diff} more to unlock 31 Visual Theory Notes & 112-Page Practical Workbook PDF!`,
+      label: `Pay only ₹${diff} more to unlock 31 Visual Theory Notes, 304-Page Theory Book PDF & 112-Page Practical Workbook PDF!`,
     };
   }
   const worthLine =

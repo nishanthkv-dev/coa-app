@@ -812,7 +812,7 @@
         "right_text": "1 Gigabyte (GB)"
       },
       "correct_answer": "c",
-      "explanation": "In binary memory units, 1024 MB equals 1 GB.",
+      "explanation": "In binary storage units, 1024 MB equals 1 GB (just as 1024 KB = 1 MB and 1024 GB = 1 TB).",
       "question_number": 8
     },
     {
@@ -878,7 +878,7 @@
         "right_text": "4 bits"
       },
       "correct_answer": "b",
-      "explanation": "Half a byte (4 bits) is called a nibble.",
+      "explanation": "A nibble equals 4 bits (exactly half of an 8-bit byte) and represents 1 hexadecimal digit.",
       "question_number": 11
     },
     {
@@ -944,7 +944,7 @@
         "d": "DDR SDRAM"
       },
       "correct_answer": "c",
-      "explanation": "Nibble equals a group of 4 binary bits.",
+      "explanation": "A nibble equals a group of 4 binary bits—remember: 4 bits = 1 nibble, 8 bits = 1 byte.",
       "question_number": 14
     },
     {

@@ -166,21 +166,23 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
             {completeInfo.label}
           </p>
 
-          <ul className="mt-3 space-y-1.5 text-[11.5px] font-semibold text-blue-50">
-            {catalog.complete_pass.highlights.map((h, idx) => (
-              <li key={h} className="flex items-start gap-2">
-                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300" />
-                <span>
-                  {h}
-                  {completeInfo.isUpgrade && completePillarOwned[idx] && (
-                    <span className="ml-1.5 inline-block rounded-full bg-emerald-400/20 px-1.5 py-0.5 text-[11px] font-bold text-emerald-200">
-                      Unlocked
-                    </span>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
+          {catalog.complete_pass.highlights.length > 0 && (
+            <ul className="mt-3 space-y-1.5 text-[11.5px] font-semibold text-blue-50">
+              {catalog.complete_pass.highlights.map((h, idx) => (
+                <li key={h} className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300" />
+                  <span>
+                    {h}
+                    {completeInfo.isUpgrade && completePillarOwned[idx] && (
+                      <span className="ml-1.5 inline-block rounded-full bg-emerald-400/20 px-1.5 py-0.5 text-[11px] font-bold text-emerald-200">
+                        Unlocked
+                      </span>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
 
           {error && (
             <div className="mt-3 space-y-2 rounded-xl border border-amber-300 bg-amber-50/15 px-3 py-2.5 text-xs font-semibold text-amber-100">
@@ -259,7 +261,7 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
                       : `Quiz Only Starter Pack — ₹${catalog.quiz.priceInr}${catalog.quiz.mrpInr > catalog.quiz.priceInr ? ` (MRP ₹${catalog.quiz.mrpInr}${catalog.quiz.savingsBadge ? ` • ${catalog.quiz.savingsBadge}` : ''})` : ''}`}
                   </span>
                   <span className="mt-0.5 text-[11px] font-medium text-blue-200/85">
-                    Upgrade anytime by paying only the difference!
+                    Upgrade anytime for just +₹{pricing.upgrades.quiz_to_complete} difference!
                   </span>
                 </button>
               )}
@@ -277,7 +279,7 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
           )}
         </div>
 
-        {showIndividualOptions && (
+        {showIndividualOptions && !unlockedModules?.quiz && (
           <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-center text-[11.5px] font-bold text-emerald-950">
             {getUpgradeReassuranceText(pricing)}
           </p>
@@ -328,21 +330,41 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
           {completeInfo.isUpgrade ? 'Complete Your All-in-One Pass' : catalog.complete_pass.title}
         </h3>
         <p className="mt-1 text-xs font-semibold text-amber-100">{completeInfo.label}</p>
-        <ul className="mt-3 space-y-1.5 text-[11.5px] font-semibold text-blue-50">
-          {catalog.complete_pass.highlights.map((h, idx) => (
-            <li key={h} className="flex items-start gap-2">
-              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300" />
-              <span>
-                {h}
-                {completeInfo.isUpgrade && completePillarOwned[idx] && (
-                  <span className="ml-1.5 inline-block rounded-full bg-emerald-400/20 px-1.5 py-0.5 text-[11px] font-bold text-emerald-200">
-                    Unlocked
-                  </span>
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
+        {catalog.complete_pass.highlights.length > 0 && (
+          <ul className="mt-3 space-y-1.5 text-[11.5px] font-semibold text-blue-50">
+            {catalog.complete_pass.highlights.map((h, idx) => (
+              <li key={h} className="flex items-start gap-2">
+                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300" />
+                <span>
+                  {h}
+                  {completeInfo.isUpgrade && completePillarOwned[idx] && (
+                    <span className="ml-1.5 inline-block rounded-full bg-emerald-400/20 px-1.5 py-0.5 text-[11px] font-bold text-emerald-200">
+                      Unlocked
+                    </span>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {error && (
+          <div className="mt-3 space-y-2 rounded-xl border border-amber-300 bg-amber-50/15 px-3 py-2.5 text-xs font-semibold text-amber-100">
+            <p className="break-words">{sanitizePaymentErrorMessage(error)}</p>
+            <button
+              type="button"
+              onClick={() =>
+                void openCoaWebCheckoutWithAutoLogin(
+                  showIndividualOptions ? moduleKey : 'complete_pass',
+                )
+              }
+              className="tap-press inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-[11.5px] font-extrabold text-amber-200 ring-1 ring-amber-300/40"
+            >
+              <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+              Pay on Secure Web Checkout
+            </button>
+          </div>
+        )}
+
         <button
           type="button"
           disabled={busyKey !== null}
@@ -379,9 +401,11 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
                 </div>
                 <div className="min-w-0">
                   <div className="flex flex-wrap gap-1">
-                    <span className="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-black text-emerald-800">
-                      {spec.savingsBadge}
-                    </span>
+                    {spec.savingsBadge && (
+                      <span className="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-black text-emerald-800">
+                        {spec.savingsBadge}
+                      </span>
+                    )}
                     <span className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-amber-900">
                       {spec.valuePill}
                     </span>
@@ -390,7 +414,9 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
                 </div>
               </div>
               <div className="shrink-0 text-right">
-                <div className="tabular-nums text-[11px] font-bold text-slate-400 line-through">₹{spec.mrpInr}</div>
+                {spec.mrpInr > spec.priceInr && (
+                  <div className="tabular-nums text-[11px] font-bold text-slate-400 line-through">₹{spec.mrpInr}</div>
+                )}
                 <div className="tabular-nums text-base font-black text-[#05166E]">₹{spec.priceInr}</div>
               </div>
             </div>
@@ -420,25 +446,13 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
                 {(() => {
                   const diff = Math.max(1, completeInfo.price - spec.priceInr);
                   if (unlockedModules?.quiz) {
-                    return `+₹${diff} gets you 31 Visual Theory Notes + Theory Book PDF too in Complete Pass`;
+                    return diff <= 1
+                      ? `Just +₹${diff} more unlocks 31 Visual Theory Notes + 304-Page Theory PDF in Complete Pass`
+                      : `+₹${diff} gets you 31 Visual Theory Notes + 304-Page Theory Book PDF too in Complete Pass`;
                   }
-                  return `+₹${diff} gets you everything in Complete Pass`;
+                  return spec.upgradeNudge;
                 })()}
               </p>
-            )}
-
-            {error && (
-              <div className="mt-3 space-y-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs font-semibold text-amber-950">
-                <p className="break-words">{sanitizePaymentErrorMessage(error)}</p>
-                <button
-                  type="button"
-                  onClick={() => void openCoaWebCheckoutWithAutoLogin(moduleKey)}
-                  className="tap-press inline-flex items-center gap-1.5 rounded-lg bg-[#05166E] px-2.5 py-1.5 text-[11.5px] font-extrabold text-amber-300"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  Pay on Secure Web Checkout
-                </button>
-              </div>
             )}
 
             <button

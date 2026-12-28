@@ -219,7 +219,7 @@ export function computeExplainableRecommendation(
   ];
 
   // 1. Resume in-progress quiz draft first
-  const draft = findLatestQuizDraft();
+  const draft = findLatestQuizDraft(new Set(allQuizzes.map((q) => q.quiz_id)));
   if (draft) {
     const entry = allQuizzes.find((q) => q.quiz_id === draft.quizId);
     if (entry) {

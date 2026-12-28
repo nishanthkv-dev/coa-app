@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Bell,
   BellOff,
@@ -37,7 +37,7 @@ import { CompleteProfileModal } from './CompleteProfileModal';
 import { MobileDigitInput, isValidIndianMobile, normalizeIndianMobile } from './MobileDigitInput';
 import { getNotificationPermissionState } from '../lib/notificationService';
 import { PLAY_STORE_READER_MODE } from '../lib/phonepeService';
-import { readProgress } from '../lib/storage';
+import { mergeCloudProgress, readProgress, readStoredShortcutProgress } from '../lib/storage';
 
 interface ProfileTabProps {
   progress: StoredProgress;
@@ -74,8 +74,22 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
   const [message, setMessage] = useState<string | null>(null);
   const [notifPerm, setNotifPerm] = useState<'granted' | 'denied' | 'prompt' | 'unsupported'>('prompt');
 
+  const isMountedRef = useRef(true);
   useEffect(() => {
-    void getNotificationPermissionState().then(setNotifPerm);
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void getNotificationPermissionState().then((perm) => {
+      if (!cancelled && isMountedRef.current) setNotifPerm(perm);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [progress.notificationPref.enabled]);
 
   // Popup modal state for onboarding / editing profile / account deletion (Email ID is ALWAYS read-only!)
@@ -85,6 +99,11 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
     if (!registerBackHandler) return;
     registerBackHandler(() => {
       if (modalMode === 'edit' || modalMode === 'delete' || modalMode === 'complete') {
+        if (modalMode === 'delete') {
+          if (busy) return true;
+          setDeleteConfirmText('');
+          setDeleteStatusMsg(null);
+        }
         if (modalMode === 'complete') {
           try {
             sessionStorage.setItem('coa_profile_setup_skipped', '1');
@@ -98,7 +117,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
       }
       return false;
     });
-  }, [registerBackHandler, modalMode]);
+  }, [registerBackHandler, modalMode, busy]);
   const [draftName, setDraftName] = useState('');
   const [draftArea, setDraftArea] = useState('');
   const [draftMobile, setDraftMobile] = useState('');
@@ -114,6 +133,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
         mistakes: fresh.mistakes,
         streak: fresh.streak,
         completedTheorySubtopics: fresh.completedTheorySubtopics,
+        shortcutFlashcards: readStoredShortcutProgress(),
       },
     };
   };
@@ -136,8 +156,9 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
       // F-14: Save profile FIRST so cross-account switch wipes Student A's local state before merging Student B's cloud data
       onSaveProfile(merged);
 
-      if (cloud?.bestScores) {
-        onMergeCloudScores(cloud.bestScores);
+      if (cloud) {
+        const mergedProgress = mergeCloudProgress(cloud);
+        onMergeCloudScores(mergedProgress.bestScores);
       }
       if (cloud?.unlockedModules) {
         onUpdateUnlockedModules(cloud.unlockedModules, true, {
@@ -146,14 +167,21 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
         });
       }
 
+      if (!isMountedRef.current) return;
+
       // Show Complete Your Profile popup if City or Mobile is missing (unless skipped this session)
       const needsDetails =
         !merged.name.trim() ||
         !merged.areaName.trim() ||
         !isValidIndianMobile(normalizeIndianMobile(merged.mobileNumber || ''));
-      const skippedThisSession =
-        typeof sessionStorage !== 'undefined' &&
-        sessionStorage.getItem('coa_profile_setup_skipped') === '1';
+      let skippedThisSession = false;
+      try {
+        skippedThisSession =
+          typeof sessionStorage !== 'undefined' &&
+          sessionStorage.getItem('coa_profile_setup_skipped') === '1';
+      } catch {
+        skippedThisSession = false;
+      }
 
       if (needsDetails && !skippedThisSession) {
         setPendingProfileBase(merged);
@@ -166,6 +194,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
         if (onSignedIn) onSignedIn();
         const freshPayload = getFreshCloudSyncPayload();
         const synced = await syncCoaProfileToCloud(merged, freshPayload.bestScores, freshPayload.extra);
+        if (!isMountedRef.current) return;
         setMessage(
           synced
             ? 'Signed in with Google and saved to cloud!'
@@ -173,6 +202,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
         );
       }
     } catch (err) {
+      if (!isMountedRef.current) return;
       if (err instanceof AuthCancelledError) {
         // Silent dismiss when student closes or cancels the Google account picker
         setError(null);
@@ -184,7 +214,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
         );
       }
     } finally {
-      setBusy(false);
+      if (isMountedRef.current) setBusy(false);
     }
   };
 
@@ -231,6 +261,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
     onSaveProfile(updated);
     const freshPayload = getFreshCloudSyncPayload();
     const synced = await syncCoaProfileToCloud(updated, freshPayload.bestScores, freshPayload.extra);
+    if (!isMountedRef.current) return;
     setBusy(false);
     setModalMode(null);
     setPendingProfileBase(null);
@@ -243,7 +274,13 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
 
   const handleSignOut = async () => {
     await signOutCoa();
+    try {
+      sessionStorage.removeItem('coa_profile_setup_skipped');
+    } catch {
+      // Ignore storage restriction
+    }
     onSaveProfile(null);
+    if (!isMountedRef.current) return;
     setModalMode(null);
     setMessage(null);
     setError(null);
@@ -672,6 +709,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
             onSaveProfile(updated);
             const freshPayload = getFreshCloudSyncPayload();
             const synced = await syncCoaProfileToCloud(updated, freshPayload.bestScores, freshPayload.extra);
+            if (!isMountedRef.current) return;
             setBusy(false);
             setModalMode(null);
             setPendingProfileBase(null);
@@ -830,6 +868,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                     setDeleteStatusMsg(null);
                     const res = await deleteCoaAccountSelf();
                     if (!res.ok) {
+                      if (!isMountedRef.current) return;
                       setBusy(false);
                       setDeleteStatusMsg(res.error || 'Could not complete instant deletion.');
                       return;
@@ -846,7 +885,13 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                     } catch {
                       // ignore storage restriction
                     }
+                    try {
+                      sessionStorage.removeItem('coa_profile_setup_skipped');
+                    } catch {
+                      // ignore storage restriction
+                    }
                     onSaveProfile(null);
+                    if (!isMountedRef.current) return;
                     setDeleteConfirmText('');
                     setModalMode(null);
                     setBusy(false);
@@ -868,7 +913,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                 href={`mailto:support.kvntech@gmail.com?subject=${encodeURIComponent(
                   `COA Account Deletion Request${existing?.email ? ` — ${existing.email}` : ''}`,
                 )}&body=${encodeURIComponent(
-                  `Please permanently delete my COA Exam DoTE Prep account and personal data.\n\nRegistered Email: ${existing?.email || '(enter your Google email)'}\nUID: ${existing?.uid || 'N/A'}\n`,
+                  `Please permanently delete my COA Topper account and personal data.\n\nRegistered Email: ${existing?.email || '(enter your Google email)'}\nUID: ${existing?.uid || 'N/A'}\n`,
                 )}`}
                 className="tap-press flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-white py-2.5 text-xs font-bold text-rose-700"
               >

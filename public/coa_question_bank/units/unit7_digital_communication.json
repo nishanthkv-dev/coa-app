@@ -2764,7 +2764,7 @@
         "d": "5 DPI"
       },
       "correct_answer": "c",
-      "explanation": "Wait—make key 'c' below for balance!",
+      "explanation": "150–300 DPI gives crisp, OCR-readable text for PDF archiving without creating bloated multi-MB files.",
       "question_number": 9
     },
     {
@@ -3134,7 +3134,7 @@
         "right_text": "Hosts websites for online access"
       },
       "correct_answer": "j",
-      "explanation": "Delivers requested web pages via HTTP/HTTPS.",
+      "explanation": "A Web Server stores website files and delivers requested pages to browsers over HTTP/HTTPS.",
       "question_number": 24
     },
     {

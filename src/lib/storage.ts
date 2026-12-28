@@ -16,6 +16,60 @@ import type {
 
 const STORAGE_KEY = 'coa_prep_progress_v2';
 const QUIZ_DRAFT_PREFIX = 'coa_quiz_draft_v1_';
+const SHORTCUT_PROGRESS_KEY = 'coa_shortcut_flashcards_v1';
+
+export type ShortcutFlashcardProgressMap = Record<string, 'got_it' | 'practice'>;
+
+export function sanitizeShortcutFlashcardMap(raw: unknown): ShortcutFlashcardProgressMap {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const clean: ShortcutFlashcardProgressMap = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const key = String(k || '').trim();
+    if (!key) continue;
+    if (v === 'got_it' || v === 'practice') clean[key] = v;
+  }
+  return clean;
+}
+
+export function mergeShortcutFlashcardMaps(
+  localMap: ShortcutFlashcardProgressMap,
+  cloudMap: ShortcutFlashcardProgressMap,
+): ShortcutFlashcardProgressMap {
+  const merged: ShortcutFlashcardProgressMap = { ...sanitizeShortcutFlashcardMap(localMap) };
+  for (const [id, status] of Object.entries(sanitizeShortcutFlashcardMap(cloudMap))) {
+    // Conflict-safe: 'got_it' always wins over 'practice'
+    if (merged[id] === 'got_it') continue;
+    merged[id] = status;
+  }
+  return merged;
+}
+
+export function readStoredShortcutProgress(): ShortcutFlashcardProgressMap {
+  try {
+    const raw = localStorage.getItem(SHORTCUT_PROGRESS_KEY);
+    if (!raw) return {};
+    return sanitizeShortcutFlashcardMap(JSON.parse(raw));
+  } catch {
+    return {};
+  }
+}
+
+export function mergeShortcutFlashcards(
+  cloudMap: ShortcutFlashcardProgressMap,
+): ShortcutFlashcardProgressMap {
+  const merged = mergeShortcutFlashcardMaps(readStoredShortcutProgress(), cloudMap);
+  try {
+    localStorage.setItem(SHORTCUT_PROGRESS_KEY, JSON.stringify(merged));
+  } catch {
+    // Ignore storage quota errors in restricted webviews
+  }
+  return merged;
+}
+
+function normalizeTheoryIdList(ids?: unknown): string[] {
+  if (!Array.isArray(ids)) return [];
+  return [...new Set(ids.filter((id): id is string => typeof id === 'string' && id.trim().length > 0).map((id) => id.trim()))].sort();
+}
 
 export const DEFAULT_STREAK: StreakState = { current: 0, best: 0, lastStudyDate: null };
 export const DEFAULT_UNLOCKED: UnlockedModules = {
@@ -184,6 +238,7 @@ export function readProgress(): StoredProgress {
     if (!raw) return DEFAULT_PROGRESS;
     const parsed = JSON.parse(raw) as Partial<StoredProgress>;
     const rawStreak = parsed.streak ?? DEFAULT_STREAK;
+    const isExpired = Boolean(parsed.isExpired);
     const safeGoal =
       parsed.dailyGoalTarget === 2 || parsed.dailyGoalTarget === 3 ? parsed.dailyGoalTarget : 1;
     return {
@@ -206,9 +261,11 @@ export function readProgress(): StoredProgress {
       lastTheorySubtopicId:
         typeof parsed.lastTheorySubtopicId === 'string' ? parsed.lastTheorySubtopicId : null,
       profile: parsed.profile ?? null,
-      unlockedModules: normalizeUnlocked(parsed.unlockedModules),
+      unlockedModules: isExpired
+        ? { ...DEFAULT_UNLOCKED }
+        : normalizeUnlocked(parsed.unlockedModules),
       accessExpiresAt: parsed.accessExpiresAt ?? null,
-      isExpired: Boolean(parsed.isExpired),
+      isExpired,
       pendingPayment: parsed.pendingPayment ?? null,
       studySeconds: Math.max(0, Number(parsed.studySeconds ?? 0) || 0),
       totalCorrectCount: Math.max(0, Number(parsed.totalCorrectCount ?? 0) || 0),
@@ -304,12 +361,15 @@ export function recordAttempt(attempt: QuizAttempt): StoredProgress {
   const nextMistakes: Record<string, MistakeRecord> = { ...cur.mistakes };
   const nowIso = attempt.attempted_at;
   for (const wid of attempt.wrong_question_ids ?? []) {
+    const mappedUnit = attempt.wrong_question_units?.[wid];
+    const normalizedMapped =
+      typeof mappedUnit === 'string' && /^U[1-7]$/.test(mappedUnit) ? mappedUnit : undefined;
     const unitMatch = wid.match(/U([1-7])/);
-    const unitCode = unitMatch ? `U${unitMatch[1]}` : 'U1';
+    const unitCode = normalizedMapped ?? (unitMatch ? `U${unitMatch[1]}` : 'U1');
     const existing = nextMistakes[wid];
     nextMistakes[wid] = {
       questionId: wid,
-      unit: existing?.unit ?? unitCode,
+      unit: normalizedMapped ?? existing?.unit ?? unitCode,
       wrongCount: (existing?.wrongCount ?? 0) + 1,
       lastWrongAt: nowIso,
     };
@@ -386,9 +446,11 @@ export function toggleBookmark(questionId: string): StoredProgress {
 
 export function savePdfPage(kind: 'practical' | 'theory', page: number): StoredProgress {
   const cur = readProgress();
+  const safePage = Math.max(1, page);
+  if (cur.pdfPages[kind] === safePage && cur.lastPdfTab === kind) return cur;
   const next: StoredProgress = {
     ...cur,
-    pdfPages: { ...cur.pdfPages, [kind]: Math.max(1, page) },
+    pdfPages: { ...cur.pdfPages, [kind]: safePage },
     lastPdfTab: kind,
   };
   writeProgress(next);
@@ -408,10 +470,33 @@ export function saveLastTheorySubtopic(subtopicId: string | null): StoredProgres
 
 export function saveProfile(profile: StudentProfile | null): StoredProgress {
   const cur = readProgress();
+  if (profile === null) {
+    clearAllQuizDrafts();
+    try {
+      localStorage.removeItem(SHORTCUT_PROGRESS_KEY);
+      localStorage.removeItem('coa_prep_progress_v1');
+    } catch {
+      // Ignore storage restriction
+    }
+    const clean: StoredProgress = {
+      ...DEFAULT_PROGRESS,
+      profileUid: null,
+      profile: null,
+      notificationPref: cur.notificationPref,
+      dailyGoalTarget: cur.dailyGoalTarget,
+    };
+    writeProgress(clean);
+    return clean;
+  }
   // Cross-account isolation: if a DIFFERENT Google account signs in on the same device,
   // reset local learning state so Student A's scores/mistakes never pollute Student B's cloud record.
   if (profile?.uid && cur.profileUid && cur.profileUid !== profile.uid) {
     clearAllQuizDrafts();
+    try {
+      localStorage.removeItem(SHORTCUT_PROGRESS_KEY);
+    } catch {
+      // Ignore storage restriction
+    }
     const clean: StoredProgress = {
       ...DEFAULT_PROGRESS,
       profileUid: profile.uid,
@@ -440,9 +525,11 @@ export function saveUnlockedModules(
   const mergedRaw: Partial<UnlockedModules> = authoritative
     ? mods
     : { ...cur.unlockedModules, ...mods };
+  const nextIsExpired =
+    expiryMeta?.isExpired !== undefined ? Boolean(expiryMeta.isExpired) : Boolean(cur.isExpired);
   const next: StoredProgress = {
     ...cur,
-    unlockedModules: normalizeUnlocked(mergedRaw),
+    unlockedModules: nextIsExpired ? { ...DEFAULT_UNLOCKED } : normalizeUnlocked(mergedRaw),
     ...(expiryMeta?.accessExpiresAt !== undefined
       ? { accessExpiresAt: expiryMeta.accessExpiresAt }
       : {}),
@@ -480,8 +567,9 @@ export function toggleTheoryCompleted(subtopicId: string): StoredProgress {
 
 export function mergeCompletedTheory(cloudIds: string[]): StoredProgress {
   const cur = readProgress();
-  const merged = [...new Set([...(cur.completedTheorySubtopics || []), ...cloudIds])].sort();
-  const rewarded = [...new Set([...(cur.rewardedTheorySubtopics || []), ...cloudIds])].sort();
+  const cleanCloud = normalizeTheoryIdList(cloudIds);
+  const merged = normalizeTheoryIdList([...(cur.completedTheorySubtopics || []), ...cleanCloud]);
+  const rewarded = normalizeTheoryIdList([...(cur.rewardedTheorySubtopics || []), ...cleanCloud]);
   const next: StoredProgress = {
     ...cur,
     completedTheorySubtopics: merged,
@@ -543,23 +631,45 @@ export function formatStudyTime(totalSeconds: number): string {
   return `${secs}s`;
 }
 
+function mergeScoreRecordMap(
+  localScores: Record<string, QuizScoreRecord>,
+  cloudScores: Record<string, QuizScoreRecord>,
+): Record<string, QuizScoreRecord> {
+  const merged: Record<string, QuizScoreRecord> = { ...localScores };
+  for (const [qid, cRec] of Object.entries(cloudScores)) {
+    const lRec = merged[qid];
+    if (!lRec) {
+      merged[qid] = { ...cRec };
+      continue;
+    }
+    const bestScore = Math.max(cRec.score || 0, lRec.score || 0);
+    const maxMarks = Math.max(cRec.maxMarks || 0, lRec.maxMarks || 0);
+    const attempts = Math.max(cRec.attempts || 0, lRec.attempts || 0);
+    const cloudIsNewer = Boolean(cRec.lastAt && (!lRec.lastAt || cRec.lastAt > lRec.lastAt));
+    const latestRec = cloudIsNewer ? cRec : lRec;
+    merged[qid] = {
+      ...lRec,
+      ...(cloudIsNewer ? cRec : {}),
+      score: bestScore,
+      latestScore: latestRec.latestScore ?? latestRec.score ?? bestScore,
+      maxMarks,
+      attempts,
+      lastMode: latestRec.lastMode ?? lRec.lastMode ?? cRec.lastMode,
+      lastAt: latestRec.lastAt || lRec.lastAt || cRec.lastAt,
+      lastAnswers: lRec.lastAnswers ?? cRec.lastAnswers,
+    };
+  }
+  return merged;
+}
+
 export function mergeCloudScores(
   cloudScores: Record<string, QuizScoreRecord>,
 ): StoredProgress {
   const cur = readProgress();
-  const merged = { ...cur.bestScores };
-  for (const [qid, cRec] of Object.entries(cloudScores)) {
-    const lRec = merged[qid];
-    if (!lRec || cRec.score > lRec.score || cRec.attempts > lRec.attempts) {
-      merged[qid] = {
-        ...lRec,
-        ...cRec,
-        score: Math.max(cRec.score, lRec?.score ?? 0),
-        lastAnswers: lRec?.lastAnswers ?? cRec.lastAnswers,
-      };
-    }
-  }
-  const next: StoredProgress = { ...cur, bestScores: merged };
+  const next: StoredProgress = {
+    ...cur,
+    bestScores: mergeScoreRecordMap(cur.bestScores, cloudScores),
+  };
   writeProgress(next);
   return next;
 }
@@ -569,6 +679,7 @@ export function mergeCloudProgress(cloud: {
   unitStats?: Record<string, UnitAccuracyRecord>;
   topMistakes?: MistakeRecord[];
   completedTheorySubtopics?: string[];
+  shortcutFlashcards?: ShortcutFlashcardProgressMap;
   currentStreak?: number;
   bestStreak?: number;
   lastStudyDate?: string | null;
@@ -577,18 +688,7 @@ export function mergeCloudProgress(cloud: {
   isExpired?: boolean;
 }): StoredProgress {
   const cur = readProgress();
-  const mergedScores = { ...cur.bestScores };
-  for (const [qid, cRec] of Object.entries(cloud.bestScores ?? {})) {
-    const lRec = mergedScores[qid];
-    if (!lRec || cRec.score > lRec.score || cRec.attempts > lRec.attempts) {
-      mergedScores[qid] = {
-        ...lRec,
-        ...cRec,
-        score: Math.max(cRec.score, lRec?.score ?? 0),
-        lastAnswers: lRec?.lastAnswers ?? cRec.lastAnswers,
-      };
-    }
-  }
+  const mergedScores = mergeScoreRecordMap(cur.bestScores, cloud.bestScores ?? {});
 
   // Non-regressing unit stats merge
   const mergedUnits: Record<string, UnitAccuracyRecord> = { ...cur.unitStats };
@@ -618,12 +718,19 @@ export function mergeCloudProgress(cloud: {
     }
   }
 
-  const mergedTheory = [
-    ...new Set([...(cur.completedTheorySubtopics || []), ...(cloud.completedTheorySubtopics || [])]),
-  ].sort();
-  const rewardedTheory = [
-    ...new Set([...(cur.rewardedTheorySubtopics || []), ...(cloud.completedTheorySubtopics || [])]),
-  ].sort();
+  const cleanCloudTheory = normalizeTheoryIdList(cloud.completedTheorySubtopics);
+  const mergedTheory = normalizeTheoryIdList([
+    ...(cur.completedTheorySubtopics || []),
+    ...cleanCloudTheory,
+  ]);
+  const rewardedTheory = normalizeTheoryIdList([
+    ...(cur.rewardedTheorySubtopics || []),
+    ...cleanCloudTheory,
+  ]);
+
+  if (cloud.shortcutFlashcards && Object.keys(cloud.shortcutFlashcards).length > 0) {
+    mergeShortcutFlashcards(cloud.shortcutFlashcards);
+  }
 
   const mergedLastDate =
     cloud.lastStudyDate && (!cur.streak.lastStudyDate || cloud.lastStudyDate > cur.streak.lastStudyDate)
@@ -635,6 +742,13 @@ export function mergeCloudProgress(cloud: {
     lastStudyDate: mergedLastDate,
   });
 
+  const nextIsExpired =
+    cloud.isExpired !== undefined ? Boolean(cloud.isExpired) : Boolean(cur.isExpired);
+  const nextUnlocked = nextIsExpired
+    ? { ...DEFAULT_UNLOCKED }
+    : cloud.unlockedModules
+      ? normalizeUnlocked(cloud.unlockedModules)
+      : cur.unlockedModules;
   const next: StoredProgress = {
     ...cur,
     bestScores: mergedScores,
@@ -643,7 +757,7 @@ export function mergeCloudProgress(cloud: {
     completedTheorySubtopics: mergedTheory,
     rewardedTheorySubtopics: rewardedTheory,
     streak: mergedStreak,
-    ...(cloud.unlockedModules ? { unlockedModules: normalizeUnlocked(cloud.unlockedModules) } : {}),
+    unlockedModules: nextUnlocked,
     ...(cloud.accessExpiresAt !== undefined ? { accessExpiresAt: cloud.accessExpiresAt } : {}),
     ...(cloud.isExpired !== undefined ? { isExpired: Boolean(cloud.isExpired) } : {}),
   };
@@ -736,7 +850,7 @@ export function clearAllQuizDrafts(): void {
   }
 }
 
-export function findLatestQuizDraft(): QuizDraftState | null {
+export function findLatestQuizDraft(allowedQuizIds?: Set<string>): QuizDraftState | null {
   try {
     let best: QuizDraftState | null = null;
     let bestTs = 0;
@@ -744,6 +858,7 @@ export function findLatestQuizDraft(): QuizDraftState | null {
       const k = localStorage.key(i);
       if (!k || !k.startsWith(QUIZ_DRAFT_PREFIX)) continue;
       const quizId = k.slice(QUIZ_DRAFT_PREFIX.length);
+      if (allowedQuizIds && !allowedQuizIds.has(quizId)) continue;
       const draft = readQuizDraft(quizId);
       if (!draft || Object.keys(draft.answers).length === 0) continue;
       const ts = Date.parse(draft.savedAt || '') || 0;

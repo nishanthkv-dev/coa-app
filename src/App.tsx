@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
@@ -61,14 +61,21 @@ import { QuizzesTab, type QuizSection } from './components/QuizzesTab';
 import { QuizEngine } from './components/QuizEngine';
 import { PaywallCard } from './components/PaywallCard';
 import { UserAvatar } from './components/UserAvatar';
-import { GlobalSearchModal } from './components/GlobalSearchModal';
-import { ShortcutFlashcardsModal } from './components/ShortcutFlashcardsModal';
 import { VisualLightboxModal } from './components/VisualLightboxModal';
 import type { TheoryBookVisual } from './lib/theoryBookVisuals';
 import type { GlossaryTerm } from './lib/bilingualGlossary';
-import { THEORY_NOTES } from './data/theoryNotes';
 
-// Offline-safe local code splitting (isolates pdfjs-dist & secondary tabs out of the main bundle)
+const ORDERED_SUBTOPIC_IDS = [
+  'U1-ST1', 'U1-ST2', 'U1-ST3', 'U1-ST4',
+  'U2-ST1', 'U2-ST2', 'U2-ST3', 'U2-ST4', 'U2-ST5',
+  'U3-ST1', 'U3-ST2', 'U3-ST3', 'U3-ST4', 'U3-ST5',
+  'U4-ST1', 'U4-ST2', 'U4-ST3', 'U4-ST4', 'U4-ST5',
+  'U5-ST1', 'U5-ST2', 'U5-ST3', 'U5-ST4',
+  'U6-ST1', 'U6-ST2', 'U6-ST3', 'U6-ST4',
+  'U7-ST1', 'U7-ST2', 'U7-ST3', 'U7-ST4',
+] as const;
+
+// Offline-safe local code splitting (isolates pdfjs-dist, heavy modals & secondary tabs out of cold launch)
 const TheoryNotesTab = lazy(() =>
   import('./components/TheoryNotesTab').then((m) => ({ default: m.TheoryNotesTab })),
 );
@@ -87,6 +94,12 @@ const ProfileTab = lazy(() =>
 const CbtExamSimulator = lazy(() =>
   import('./components/CbtExamSimulator').then((m) => ({ default: m.CbtExamSimulator })),
 );
+const GlobalSearchModal = lazy(() =>
+  import('./components/GlobalSearchModal').then((m) => ({ default: m.GlobalSearchModal })),
+);
+const ShortcutFlashcardsModal = lazy(() =>
+  import('./components/ShortcutFlashcardsModal').then((m) => ({ default: m.ShortcutFlashcardsModal })),
+);
 
 const TabLoadingFallback: React.FC = () => (
   <div className="space-y-3 px-4 pb-8 pt-4" role="status" aria-label="Loading screen">
@@ -97,6 +110,19 @@ const TabLoadingFallback: React.FC = () => (
     </div>
     <div className="h-32 animate-pulse rounded-2xl bg-slate-200/60" />
     <span className="sr-only">Loading…</span>
+  </div>
+);
+
+const ModalLoadingFallback: React.FC<{ label?: string }> = ({ label = 'Loading…' }) => (
+  <div
+    className="absolute inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[2px]"
+    role="status"
+    aria-label={label}
+  >
+    <div className="flex items-center gap-2.5 rounded-2xl bg-white px-5 py-3.5 text-xs font-extrabold text-[#05166E] shadow-xl">
+      <Loader2 className="h-4 w-4 animate-spin text-[#05166E]" />
+      <span>{label}</span>
+    </div>
   </div>
 );
 
@@ -140,9 +166,14 @@ export const App: React.FC = () => {
   const pendingBuyModuleRef = useRef<CoaModuleKey | null>(null);
   const milestoneTimerRef = useRef<number | null>(null);
   const mainRef = useRef<HTMLElement | null>(null);
-  const registerBackHandler = (fn: () => boolean) => {
+  const registerBackHandler = useCallback((fn: () => boolean) => {
     childBackHandlerRef.current = fn;
-  };
+    return () => {
+      if (childBackHandlerRef.current === fn) {
+        childBackHandlerRef.current = null;
+      }
+    };
+  }, []);
   useEffect(() => {
     uidRef.current = progress.profile?.uid;
   }, [progress.profile?.uid]);
@@ -150,6 +181,9 @@ export const App: React.FC = () => {
   const navigateTab = (tab: AppTab) => {
     childBackHandlerRef.current = null;
     setActivePdf(null);
+    if (tab !== 'courses') {
+      setPaymentError(null);
+    }
     if (tab === 'theory' && activeTab === 'theory') {
       setSelectedTheoryId(null);
     }
@@ -175,13 +209,37 @@ export const App: React.FC = () => {
   // Intelligent local notifications: register tap deep links & reschedule silently ONLY if already granted.
   // NEVER ambush students with the OS permission popup on cold launch — show NotificationPrimerModal after first learning win!
   useEffect(() => {
-    const cleanupTap = registerNotificationTapListener((tab, subtopicId) => {
+    const cleanupTap = registerNotificationTapListener((tab, subtopicId, route) => {
+      childBackHandlerRef.current = null;
+      setPaymentError(null);
       setActiveQuiz(null);
       setActivePdf(null);
-      if (tab === 'theory' && subtopicId) {
-        setSelectedTheoryId(subtopicId);
-      } else if (tab === 'theory') {
-        setSelectedTheoryId(null);
+      setCbtOpen(false);
+      setCbtInitialMock(null);
+      setShortcutsOpen(false);
+      setShortcutsInitialCardId(null);
+      setSearchOpen(false);
+      setSearchVisual(null);
+      setQuizPaywallOpen(false);
+      setNotifPrimerOpen(false);
+      setExitModalOpen(false);
+      if (route === 'shortcuts') {
+        setActiveTab('home');
+        setShortcutsOpen(true);
+        return;
+      }
+      if (route === 'cbt') {
+        setActiveTab('home');
+        setCbtOpen(true);
+        return;
+      }
+      if (tab === 'theory') {
+        const validSubtopic =
+          subtopicId &&
+          ORDERED_SUBTOPIC_IDS.includes(subtopicId as (typeof ORDERED_SUBTOPIC_IDS)[number])
+            ? subtopicId
+            : null;
+        setSelectedTheoryId(validSubtopic);
       }
       setActiveTab(tab);
     });
@@ -281,12 +339,14 @@ export const App: React.FC = () => {
         setActivePdf(null);
         return;
       }
-      if (activeTab === 'theory' && selectedTheoryId) {
+      if (activeTab === 'theory') {
         if (childBackHandlerRef.current && childBackHandlerRef.current()) return;
-        setSelectedTheoryId(null);
-        return;
+        if (selectedTheoryId) {
+          setSelectedTheoryId(null);
+          return;
+        }
       }
-      if ((activeTab === 'quizzes' || activeTab === 'profile') && childBackHandlerRef.current) {
+      if ((activeTab === 'quizzes' || activeTab === 'performance' || activeTab === 'profile') && childBackHandlerRef.current) {
         if (childBackHandlerRef.current()) return;
       }
       if (activeTab !== 'home') {
@@ -319,7 +379,9 @@ export const App: React.FC = () => {
     const modKey = overrideModuleKey || latest.pendingPayment?.moduleKey;
     if (!txnId || !txnId.startsWith('COA_')) {
       if (!quiet) {
-        setProgress(savePendingPayment(null));
+        if (!overrideTxnId || !latest.pendingPayment || latest.pendingPayment.txnId === txnId) {
+          setProgress(savePendingPayment(null));
+        }
         setPaymentMessage(null);
         setPaymentError('Payment was not completed — no amount was deducted. You can try again anytime.');
       }
@@ -351,6 +413,9 @@ export const App: React.FC = () => {
         setPaymentMessageKind('success');
         setPaymentMessage('Payment verified! Your course module is now unlocked.');
         if (fromDeepLink) {
+          childBackHandlerRef.current = null;
+          setCbtOpen(false);
+          setCbtInitialMock(null);
           setActiveQuiz(null);
           setActivePdf(null);
         }
@@ -451,7 +516,7 @@ export const App: React.FC = () => {
             const uid = uidRef.current;
             if (uid) {
               void pullCoaCloudData(uid).then((cloud) => {
-                if (cloud) {
+                if (!cancelled && uidRef.current === uid && cloud) {
                   const updated = mergeCloudProgress(cloud);
                   setProgress(updated);
                   void syncDailyStudyNotification(updated);
@@ -489,6 +554,11 @@ export const App: React.FC = () => {
     setPaymentMessage(null);
     if (!progress.profile?.uid) {
       pendingBuyModuleRef.current = moduleKey;
+      childBackHandlerRef.current = null;
+      setCbtOpen(false);
+      setCbtInitialMock(null);
+      setActivePdf(null);
+      setActiveQuiz(null);
       setQuizPaywallOpen(false);
       setActiveTab('profile');
       setPaymentError(null);
@@ -677,6 +747,8 @@ export const App: React.FC = () => {
   };
 
   const handleOpenSection = (section: QuizSection) => {
+    childBackHandlerRef.current = null;
+    setPaymentError(null);
     setInitialQuizSection(section);
     setActiveTab('quizzes');
   };
@@ -730,6 +802,7 @@ export const App: React.FC = () => {
     !activePdf && !(activeTab === 'practical' && isPdfUnlocked('practical', progress.unlockedModules));
 
   const handleOpenPdf = (kind: PdfViewerKind) => {
+    childBackHandlerRef.current = null;
     setPaymentError(null);
     if (kind === 'theory') {
       setActiveTab('theory');
@@ -751,7 +824,7 @@ export const App: React.FC = () => {
               className="h-14 w-14 object-contain"
             />
             <Loader2 className="h-6 w-6 animate-spin text-amber-300" />
-            <p className="text-xs font-bold">Loading COA Exam DoTE Prep...</p>
+            <p className="text-xs font-bold">Loading COA Topper...</p>
           </div>
         )}
 
@@ -780,10 +853,12 @@ export const App: React.FC = () => {
         )}
 
         {manifest && activeQuiz && (() => {
-          const noteIdx = THEORY_NOTES.findIndex((n) => n.id === activeQuiz.entry.quiz_id);
-          const nextNote =
-            noteIdx >= 0 && noteIdx < THEORY_NOTES.length - 1
-              ? THEORY_NOTES[noteIdx + 1]
+          const noteIdx = ORDERED_SUBTOPIC_IDS.indexOf(
+            activeQuiz.entry.quiz_id as (typeof ORDERED_SUBTOPIC_IDS)[number],
+          );
+          const nextNoteId =
+            noteIdx >= 0 && noteIdx < ORDERED_SUBTOPIC_IDS.length - 1
+              ? ORDERED_SUBTOPIC_IDS[noteIdx + 1]
               : null;
           return (
             <QuizEngine
@@ -793,14 +868,14 @@ export const App: React.FC = () => {
               initialReview={activeQuiz.openReview}
               savedAnswers={progress.bestScores[activeQuiz.entry.quiz_id]?.lastAnswers}
               nextAction={
-                nextNote
+                nextNoteId
                   ? {
-                      label: `Next: Read ${nextNote.id} Theory`,
+                      label: `Next: Read ${nextNoteId} Theory`,
                       onClick: () => {
                         childBackHandlerRef.current = null;
                         setActiveQuiz(null);
-                        setSelectedTheoryId(nextNote.id);
-                        setProgress(saveLastTheorySubtopic(nextNote.id));
+                        setSelectedTheoryId(nextNoteId);
+                        setProgress(saveLastTheorySubtopic(nextNoteId));
                         setActiveTab('theory');
                       },
                     }
@@ -820,46 +895,48 @@ export const App: React.FC = () => {
         {manifest && !activeQuiz && !cbtOpen && (
           <>
             {showBrandHeader && (
-              <header className="flex shrink-0 items-center justify-between gap-2.5 border-b border-blue-950/30 bg-[#05166E] px-4 py-3 text-white shadow-md">
-                <div className="flex min-w-0 items-center gap-3">
-                  <img
-                    src="./brand/typing-thalaiva-logo.png"
-                    alt="Typing Thalaiva"
-                    className="h-10 w-10 shrink-0 rounded-xl object-contain drop-shadow-sm"
-                  />
-                  <div className="min-w-0">
-                    <div className="truncate text-[17px] font-black leading-tight tracking-tight min-[360px]:text-[20px]">
-                      COA Exam DoTE Prep
-                    </div>
-                    <div className="truncate text-[11px] font-medium text-blue-100/95 min-[360px]:text-[11.5px]">
-                      Typing Thalaiva
+              <header className="safe-pt shrink-0 border-b border-blue-950/30 bg-[#05166E] text-white shadow-md">
+                <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <img
+                      src="./brand/typing-thalaiva-logo.png"
+                      alt="Typing Thalaiva"
+                      className="h-9 w-9 shrink-0 rounded-xl object-contain drop-shadow-sm"
+                    />
+                    <div className="min-w-0">
+                      <div className="truncate text-[16px] font-black leading-tight tracking-tight min-[360px]:text-[18px]">
+                        COA Topper
+                      </div>
+                      <div className="truncate text-[11px] font-medium text-blue-100/95">
+                        Typing Thalaiva
+                      </div>
                     </div>
                   </div>
-                </div>
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setSearchOpen(true)}
-                    aria-label="Search offline study content"
-                    className="tap-press flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full bg-white/12 text-white ring-1 ring-white/20 active:bg-white/20"
-                  >
-                    <Search className="h-5 w-5" strokeWidth={2} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigateTab('profile')}
-                    aria-label="Open Student Profile"
-                    className="tap-press flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full"
-                  >
-                    <UserAvatar
-                      photoUrl={progress.profile?.photoUrl}
-                      name={progress.profile?.name}
-                      signedIn={Boolean(progress.profile?.email)}
-                      size="md"
-                      showVerifiedDot
-                      activeRing={activeTab === 'profile'}
-                    />
-                  </button>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setSearchOpen(true)}
+                      aria-label="Search offline study content"
+                      className="tap-press flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full bg-white/12 text-white ring-1 ring-white/20 active:bg-white/20"
+                    >
+                      <Search className="h-5 w-5" strokeWidth={2} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigateTab('profile')}
+                      aria-label="Open Student Profile"
+                      className="tap-press flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full"
+                    >
+                      <UserAvatar
+                        photoUrl={progress.profile?.photoUrl}
+                        name={progress.profile?.name}
+                        signedIn={Boolean(progress.profile?.email)}
+                        size="md"
+                        showVerifiedDot
+                        activeRing={activeTab === 'profile'}
+                      />
+                    </button>
+                  </div>
                 </div>
               </header>
             )}
@@ -905,18 +982,23 @@ export const App: React.FC = () => {
             <main ref={mainRef} className="shell-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
               {activePdf ? (
                 <div className="flex h-full flex-col">
-                  <div className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-[#05166E] px-3 py-2 text-white">
-                    <button
-                      type="button"
-                      onClick={() => setActivePdf(null)}
-                      className="tap-press min-h-[44px] rounded-xl bg-white/15 px-3 text-xs font-bold text-white active:bg-white/25"
-                    >
-                      {activePdf === 'theory' ? '← Notes' : '← Back'}
-                    </button>
-                    <span className="flex items-center gap-1.5 text-xs font-extrabold">
-                      {activePdf === 'practical' ? 'COA Practical Book' : 'COA Theory Book (304 Pages)'}
-                    </span>
-                    <span className="w-12" />
+                  <div className="safe-pt shrink-0 border-b border-slate-200 bg-[#05166E] text-white">
+                    <div className="flex items-center justify-between gap-2 px-3 py-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          childBackHandlerRef.current = null;
+                          setActivePdf(null);
+                        }}
+                        className="tap-press min-h-[44px] shrink-0 rounded-xl bg-white/15 px-3 text-xs font-bold text-white active:bg-white/25"
+                      >
+                        {activePdf === 'theory' ? '← Notes' : '← Back'}
+                      </button>
+                      <span className="min-w-0 flex-1 truncate text-center text-xs font-extrabold">
+                        {activePdf === 'practical' ? 'COA Practical Book' : 'COA Theory Book · 304p'}
+                      </span>
+                      <span className="w-16 shrink-0" />
+                    </div>
                   </div>
                   <div className="min-h-0 flex-1">
                     {isPdfUnlocked(activePdf, progress.unlockedModules) ? (
@@ -952,6 +1034,8 @@ export const App: React.FC = () => {
                       progress={progress}
                       onStartQuiz={(e) => handleStartQuiz(e, false)}
                       onOpenTheorySubtopic={(subtopicId) => {
+                        childBackHandlerRef.current = null;
+                        setPaymentError(null);
                         setSelectedTheoryId(subtopicId);
                         setProgress(saveLastTheorySubtopic(subtopicId));
                         setActiveTab('theory');
@@ -959,7 +1043,7 @@ export const App: React.FC = () => {
                       onStartWeakestUnit={handleStartWeakestUnit}
                       onRetryMistakes={handleRetryMistakes}
                       onOpenQuizzesSection={handleOpenSection}
-                      onNavigateTab={setActiveTab}
+                      onNavigateTab={navigateTab}
                       onOpenPdf={handleOpenPdf}
                       onOpenSearch={() => setSearchOpen(true)}
                       onOpenShortcuts={() => {
@@ -967,6 +1051,8 @@ export const App: React.FC = () => {
                         setShortcutsOpen(true);
                       }}
                       onOpenCbtSimulator={(mockNum) => {
+                        childBackHandlerRef.current = null;
+                        setPaymentError(null);
                         setCbtInitialMock(mockNum ?? null);
                         setCbtOpen(true);
                       }}
@@ -981,6 +1067,8 @@ export const App: React.FC = () => {
                       onClearInitialSection={() => setInitialQuizSection(null)}
                       onStartQuiz={handleStartQuiz}
                       onOpenTheorySubtopic={(subtopicId) => {
+                        childBackHandlerRef.current = null;
+                        setPaymentError(null);
                         setSelectedTheoryId(subtopicId);
                         setProgress(saveLastTheorySubtopic(subtopicId));
                         setActiveTab('theory');
@@ -990,6 +1078,8 @@ export const App: React.FC = () => {
                         setQuizPaywallOpen(true);
                       }}
                       onOpenCbtSimulator={(mockNum) => {
+                        childBackHandlerRef.current = null;
+                        setPaymentError(null);
                         setCbtInitialMock(mockNum ?? null);
                         setCbtOpen(true);
                       }}
@@ -1035,6 +1125,8 @@ export const App: React.FC = () => {
                         onToggleComplete={handleToggleTheoryComplete}
                         onOpenQuiz={(entry) => void handleStartQuiz(entry, false)}
                         onOpenFullPdf={(page?: number) => {
+                          childBackHandlerRef.current = null;
+                          setPaymentError(null);
                           if (typeof page === 'number' && page >= 1) {
                             setProgress(savePdfPage('theory', page));
                           }
@@ -1151,68 +1243,79 @@ export const App: React.FC = () => {
           </div>
         )}
 
-        {/* Global Offline Search Modal */}
-        {manifest && (
-          <GlobalSearchModal
-            open={searchOpen}
-            manifest={manifest}
-            unlockedModules={progress.unlockedModules}
-            onClose={() => setSearchOpen(false)}
-            onOpenTheory={(subtopicId) => {
-              setSelectedTheoryId(subtopicId);
-              setProgress(saveLastTheorySubtopic(subtopicId));
-              setActivePdf(null);
-              setActiveTab('theory');
-            }}
-            onOpenQuiz={(entry) => void handleStartQuiz(entry, false)}
-            onOpenVisual={(visual, subtopicId) => {
-              if (isTheoryUnlocked(subtopicId, progress.unlockedModules)) {
-                setSearchVisual({ visual, subtopicId });
-              } else {
+        {/* Global Offline Search Modal (lazy-mounted only when opened) */}
+        {manifest && searchOpen && (
+          <Suspense fallback={<ModalLoadingFallback label="Opening search…" />}>
+            <GlobalSearchModal
+              open={searchOpen}
+              manifest={manifest}
+              unlockedModules={progress.unlockedModules}
+              onClose={() => setSearchOpen(false)}
+              onOpenTheory={(subtopicId) => {
                 setSelectedTheoryId(subtopicId);
+                setProgress(saveLastTheorySubtopic(subtopicId));
                 setActivePdf(null);
                 setActiveTab('theory');
-              }
-            }}
-            onOpenShortcuts={(cardId) => {
-              setShortcutsInitialCardId(cardId ?? null);
-              setShortcutsOpen(true);
-            }}
-            onOpenGlossary={(term: GlossaryTerm) => {
-              setInitialGlossaryTermId(term.id);
-              setSelectedTheoryId(null);
-              setActivePdf(null);
-              setActiveTab('theory');
-            }}
-          />
+              }}
+              onOpenQuiz={(entry) => void handleStartQuiz(entry, false)}
+              onOpenVisual={(visual, subtopicId) => {
+                if (isTheoryUnlocked(subtopicId, progress.unlockedModules)) {
+                  setSearchVisual({ visual, subtopicId });
+                } else {
+                  setSelectedTheoryId(subtopicId);
+                  setActivePdf(null);
+                  setActiveTab('theory');
+                }
+              }}
+              onOpenShortcuts={(cardId) => {
+                setShortcutsInitialCardId(cardId ?? null);
+                setShortcutsOpen(true);
+              }}
+              onOpenGlossary={(term: GlossaryTerm) => {
+                setInitialGlossaryTermId(term.id);
+                setSelectedTheoryId(null);
+                setActivePdf(null);
+                setActiveTab('theory');
+              }}
+            />
+          </Suspense>
         )}
 
-        {/* MS Office ↔ LibreOffice / Linux Shortcut Swipe Flashcards */}
-        <ShortcutFlashcardsModal
-          open={shortcutsOpen}
-          unlockedModules={progress.unlockedModules}
-          initialCardId={shortcutsInitialCardId}
-          onClose={() => {
-            setShortcutsOpen(false);
-            setShortcutsInitialCardId(null);
-          }}
-          onOpenCourses={() => {
-            setActivePdf(null);
-            setActiveTab('courses');
-          }}
-        />
+        {/* MS Office ↔ LibreOffice / Linux Shortcut Swipe Flashcards (lazy-mounted only when opened) */}
+        {shortcutsOpen && (
+          <Suspense fallback={<ModalLoadingFallback label="Opening flashcards…" />}>
+            <ShortcutFlashcardsModal
+              open={shortcutsOpen}
+              unlockedModules={progress.unlockedModules}
+              initialCardId={shortcutsInitialCardId}
+              onClose={() => {
+                setShortcutsOpen(false);
+                setShortcutsInitialCardId(null);
+              }}
+              onOpenCourses={() => {
+                childBackHandlerRef.current = null;
+                setActivePdf(null);
+                setActiveTab('courses');
+              }}
+            />
+          </Suspense>
+        )}
 
         {/* Visual Lightbox Modal when jumping to a Concept Visual from Search */}
-        <VisualLightboxModal
-          visual={searchVisual?.visual ?? null}
-          onClose={() => setSearchVisual(null)}
-          onOpenBookPage={(page) => {
-            setProgress(savePdfPage('theory', page));
-            setActiveTab('theory');
-            setActivePdf('theory');
-          }}
-          bookUnlocked={isPdfUnlocked('theory', progress.unlockedModules)}
-        />
+        {searchVisual && (
+          <VisualLightboxModal
+            visual={searchVisual.visual}
+            onClose={() => setSearchVisual(null)}
+            onOpenBookPage={(page) => {
+              childBackHandlerRef.current = null;
+              setPaymentError(null);
+              setProgress(savePdfPage('theory', page));
+              setActiveTab('theory');
+              setActivePdf('theory');
+            }}
+            bookUnlocked={isPdfUnlocked('theory', progress.unlockedModules)}
+          />
+        )}
 
         {/* Full Timed DoTE Paper-I CBT Exam Simulator (60 Minutes · 50 Marks) */}
         {manifest && cbtOpen && (

@@ -15,7 +15,12 @@ import {
   XCircle,
   ZoomIn,
 } from 'lucide-react';
-import type { QuestionItem, QuizAttempt, QuizEntry } from '../types/coa';
+import {
+  COA_DISTINCTION_PCT,
+  type QuestionItem,
+  type QuizAttempt,
+  type QuizEntry,
+} from '../types/coa';
 import { getSubtopicShortTitle } from '../lib/theoryVisuals';
 import {
   getTheoryBookVisuals,
@@ -84,6 +89,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   const [flagged, setFlagged] = useState<Record<number, boolean>>(initialDraft?.flagged ?? {});
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [leaveModalOpen, setLeaveModalOpen] = useState(false);
+  const [submitModalOpen, setSubmitModalOpen] = useState(false);
   const [submitted, setSubmitted] = useState(initialReview);
   const [showReview, setShowReview] = useState(initialReview);
   const [reviewFilter, setReviewFilter] = useState<'all' | 'wrong'>('all');
@@ -96,26 +102,87 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   const startedAtRef = useRef<number>(Date.now());
   const submittedRef = useRef<boolean>(initialReview);
   const answersRef = useRef<Record<string, string>>(answers);
+  const flaggedRef = useRef<Record<number, boolean>>(flagged);
+  const stepIndexRef = useRef<number>(stepIndex);
+  const secondsLeftRef = useRef<number>(secondsLeft);
+  const hasSavedDraftRef = useRef<boolean>(Boolean(initialDraft));
+  const lastDraftSaveAtRef = useRef<number>(0);
+
   useEffect(() => {
     answersRef.current = answers;
   }, [answers]);
+  useEffect(() => {
+    flaggedRef.current = flagged;
+  }, [flagged]);
+  useEffect(() => {
+    stepIndexRef.current = stepIndex;
+  }, [stepIndex]);
+  useEffect(() => {
+    secondsLeftRef.current = secondsLeft;
+  }, [secondsLeft]);
 
-  // Auto-save in-progress quiz draft so backgrounding / process recreation never loses work
+  // Immediate draft save on answer/flag/step changes (and clear when last answer is cleared)
   useEffect(() => {
     if (submitted || entry.quiz_id === 'MISTAKE-DRILL') return;
-    if (Object.keys(answers).length === 0) return;
+    if (Object.keys(answers).length === 0) {
+      if (hasSavedDraftRef.current) {
+        clearQuizDraft(entry.quiz_id);
+        hasSavedDraftRef.current = false;
+      }
+      return;
+    }
     saveQuizDraft({
       quizId: entry.quiz_id,
       answers,
       flagged,
       stepIndex,
+      secondsLeft: secondsLeftRef.current,
+      savedAt: new Date().toISOString(),
+    });
+    hasSavedDraftRef.current = true;
+    lastDraftSaveAtRef.current = Date.now();
+  }, [answers, flagged, stepIndex, submitted, entry.quiz_id]);
+
+  // Throttle timer-only draft writes to every 15s + visibilitychange (hidden)
+  useEffect(() => {
+    if (submitted || entry.quiz_id === 'MISTAKE-DRILL') return;
+    if (Object.keys(answersRef.current).length === 0) return;
+    if (Date.now() - lastDraftSaveAtRef.current < 15000) return;
+    saveQuizDraft({
+      quizId: entry.quiz_id,
+      answers: answersRef.current,
+      flagged: flaggedRef.current,
+      stepIndex: stepIndexRef.current,
       secondsLeft,
       savedAt: new Date().toISOString(),
     });
-  }, [answers, flagged, stepIndex, secondsLeft, submitted, entry.quiz_id]);
+    hasSavedDraftRef.current = true;
+    lastDraftSaveAtRef.current = Date.now();
+  }, [secondsLeft, submitted, entry.quiz_id]);
+
+  useEffect(() => {
+    if (submitted || entry.quiz_id === 'MISTAKE-DRILL') return;
+    const onVisibility = () => {
+      if (document.visibilityState !== 'hidden') return;
+      if (submittedRef.current || Object.keys(answersRef.current).length === 0) return;
+      saveQuizDraft({
+        quizId: entry.quiz_id,
+        answers: answersRef.current,
+        flagged: flaggedRef.current,
+        stepIndex: stepIndexRef.current,
+        secondsLeft: secondsLeftRef.current,
+        savedAt: new Date().toISOString(),
+      });
+      hasSavedDraftRef.current = true;
+      lastDraftSaveAtRef.current = Date.now();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [submitted, entry.quiz_id]);
 
   const handleRetake = () => {
     clearQuizDraft(entry.quiz_id);
+    hasSavedDraftRef.current = false;
     submittedRef.current = false;
     setAnswers({});
     setFlagged({});
@@ -124,6 +191,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
     setSubmitted(false);
     setShowReview(false);
     setLeaveModalOpen(false);
+    setSubmitModalOpen(false);
     setSecondsLeft(entry.duration_minutes * 60);
     startedAtRef.current = Date.now();
   };
@@ -134,6 +202,10 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
     registerBackHandler(() => {
       if (lightboxVisual) {
         setLightboxVisual(null);
+        return true;
+      }
+      if (submitModalOpen) {
+        setSubmitModalOpen(false);
         return true;
       }
       if (paletteOpen) {
@@ -151,7 +223,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
       setLeaveModalOpen(true);
       return true;
     });
-  }, [registerBackHandler, paletteOpen, leaveModalOpen, submitted, onExit, lightboxVisual]);
+  }, [registerBackHandler, paletteOpen, leaveModalOpen, submitModalOpen, submitted, onExit, lightboxVisual]);
 
   // Group match items sharing a match_block_id into one Match step
   const steps = useMemo<QuizStep[]>(() => {
@@ -185,6 +257,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
     const sectionScores: Record<string, { earned: number; total: number }> = {};
     const unitBreakdown: Record<string, { earned: number; total: number }> = {};
     const wrongIds: string[] = [];
+    const wrongQuestionUnits: Record<string, string> = {};
     const correctIds: string[] = [];
 
     for (const q of questions) {
@@ -204,6 +277,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
       } else if (chosen) {
         // Only genuinely answered-wrong questions enter the Smart Revision Bank (not skipped items)
         wrongIds.push(q.id);
+        wrongQuestionUnits[q.id] = q.unit;
       }
     }
 
@@ -221,6 +295,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
       answers: { ...ansMap },
       unit_breakdown: unitBreakdown,
       wrong_question_ids: wrongIds,
+      wrong_question_units: wrongQuestionUnits,
       correct_question_ids: correctIds,
     };
   };
@@ -229,9 +304,11 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
     if (submittedRef.current || submitted) return;
     submittedRef.current = true;
     clearQuizDraft(entry.quiz_id);
+    hasSavedDraftRef.current = false;
     setSubmitted(true);
     setPaletteOpen(false);
     setLeaveModalOpen(false);
+    setSubmitModalOpen(false);
     onComplete(computeResult(answersRef.current));
   };
 
@@ -300,7 +377,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
     const attempt = summaryAttempt;
     const skippedCount = Math.max(0, questions.length - answeredCount);
     const passThreshold = entry.max_marks === 50 ? 20 : Math.ceil(entry.max_marks * 0.4);
-    const distinctionThreshold = entry.max_marks === 50 ? 40 : Math.ceil(entry.max_marks * 0.8);
+    const distinctionThreshold = Math.ceil(entry.max_marks * (COA_DISTINCTION_PCT / 100));
     const isDistinction = attempt.score >= distinctionThreshold;
     const pct = attempt.max_marks ? Math.round((attempt.score / attempt.max_marks) * 100) : 0;
 
@@ -311,20 +388,20 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
           <button
             type="button"
             onClick={onExit}
-            className="rounded-lg bg-white/15 px-3 py-1.5 text-xs font-bold text-white"
+            className="min-h-[44px] rounded-lg bg-white/15 px-3.5 text-xs font-bold text-white"
           >
             Done
           </button>
         </div>
 
-        <div className="shell-scroll min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+        <div className="shell-scroll safe-pb min-h-0 flex-1 space-y-4 overflow-y-auto p-4 pb-6">
           <div
             className={`rounded-3xl p-5 text-center text-white shadow-lg ${
               isDistinction
                 ? 'bg-gradient-to-br from-emerald-700 via-teal-600 to-cyan-600'
                 : attempt.passed
                   ? 'bg-gradient-to-br from-blue-800 to-indigo-700'
-                  : 'bg-gradient-to-br from-rose-700 to-orange-600'
+                  : 'bg-gradient-to-br from-amber-700 to-orange-700'
             }`}
           >
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white/20">
@@ -335,7 +412,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
                 ? `DISTINCTION (≥ ${distinctionThreshold}/${attempt.max_marks})`
                 : attempt.passed
                   ? `PASS (≥ ${passThreshold}/${attempt.max_marks})`
-                  : `NEEDS PRACTICE (< ${passThreshold}/${attempt.max_marks})`}
+                  : `NEEDS REVISION (< ${passThreshold}/${attempt.max_marks})`}
             </div>
             <div className="mt-3 text-4xl font-extrabold">
               {attempt.score}
@@ -349,7 +426,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
               {isDistinction
                 ? 'Outstanding! You are Distinction-ready for TN DoTE Paper I.'
                 : attempt.passed
-                  ? 'Great progress! Review wrong answers once to push into Distinction (80%+).'
+                  ? `Great progress! Review wrong answers once to push into Distinction (${COA_DISTINCTION_PCT}%+).`
                   : 'Good warmup! Read the topic notes once, review mistakes & retake — your best score counts.'}
             </p>
           </div>
@@ -386,14 +463,14 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
             <button
               type="button"
               onClick={() => setShowReview(true)}
-              className="rounded-xl bg-[#05166E] py-3 text-xs font-bold text-white shadow-sm active:opacity-90"
+              className="min-h-[44px] rounded-xl bg-[#05166E] py-3 text-xs font-bold text-white shadow-sm active:opacity-90"
             >
               View Answers
             </button>
             <button
               type="button"
               onClick={handleRetake}
-              className="rounded-xl border border-blue-300 bg-blue-50 py-3 text-xs font-bold text-blue-900 active:bg-blue-100"
+              className="min-h-[44px] rounded-xl border border-blue-300 bg-blue-50 py-3 text-xs font-bold text-blue-900 active:bg-blue-100"
             >
               Retake Quiz
             </button>
@@ -401,7 +478,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
               <button
                 type="button"
                 onClick={nextAction.onClick}
-                className="col-span-2 flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-3 text-xs font-extrabold text-white shadow-sm active:bg-emerald-700"
+                className="col-span-2 flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-emerald-700 py-3 text-xs font-extrabold text-white shadow-sm active:bg-emerald-800"
               >
                 {nextAction.label} <ChevronRight className="h-4 w-4" />
               </button>
@@ -409,7 +486,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
             <button
               type="button"
               onClick={onExit}
-              className="col-span-2 rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-700 active:bg-slate-50"
+              className="col-span-2 min-h-[44px] rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-700 active:bg-slate-50"
             >
               Back to Quizzes
             </button>
@@ -433,7 +510,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
           <button
             type="button"
             onClick={() => setShowReview(false)}
-            className="inline-flex items-center gap-1 rounded-lg bg-white/15 px-2.5 py-1 text-xs font-bold text-white"
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-white/15 px-3 text-xs font-bold text-white"
           >
             <ArrowLeft className="h-4 w-4" /> Score
           </button>
@@ -441,7 +518,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
           <button
             type="button"
             onClick={handleRetake}
-            className="rounded-lg bg-amber-400 px-2.5 py-1 text-xs font-extrabold text-slate-950"
+            className="min-h-[44px] rounded-lg bg-amber-400 px-3 text-xs font-extrabold text-slate-950"
           >
             Retake
           </button>
@@ -451,7 +528,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
           <button
             type="button"
             onClick={() => setReviewFilter('all')}
-            className={`rounded-full px-3 py-1 text-[11px] font-extrabold ${
+            className={`min-h-[44px] rounded-full px-3.5 text-[11px] font-extrabold ${
               reviewFilter === 'all'
                 ? 'bg-[#05166E] text-white'
                 : 'bg-slate-100 text-slate-600'
@@ -462,7 +539,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
           <button
             type="button"
             onClick={() => setReviewFilter('wrong')}
-            className={`rounded-full px-3 py-1 text-[11px] font-extrabold ${
+            className={`min-h-[44px] rounded-full px-3.5 text-[11px] font-extrabold ${
               reviewFilter === 'wrong'
                 ? 'bg-rose-600 text-white'
                 : 'bg-rose-50 text-rose-700'
@@ -472,7 +549,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
           </button>
         </div>
 
-        <div className="shell-scroll min-h-0 flex-1 space-y-3 overflow-y-auto p-3 pb-6">
+        <div className="shell-scroll safe-pb min-h-0 flex-1 space-y-3 overflow-y-auto p-3 pb-6">
           {displayedQuestions.length === 0 ? (
             <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-center text-xs font-extrabold text-emerald-800">
               Perfect score! Zero wrong answers in this quiz.
@@ -556,7 +633,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
                         onClick={() =>
                           setExpandedVisualQ((prev) => ({ ...prev, [q.id]: !isOpen }))
                         }
-                        className="flex min-h-[40px] w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left"
+                        className="flex min-h-[44px] w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left"
                       >
                         <span className="inline-flex items-center gap-1.5 text-[11.5px] font-extrabold text-[#05166E]">
                           <Sparkles className="h-3.5 w-3.5 text-amber-500" />
@@ -637,7 +714,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
             type="button"
             onClick={() => setLeaveModalOpen(true)}
             aria-label="Leave quiz"
-            className="tap-press flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white active:bg-white/25"
+            className="tap-press flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white active:bg-white/25"
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
@@ -668,7 +745,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
               type="button"
               onClick={() => setPaletteOpen(true)}
               aria-label="Question palette"
-              className="tap-press flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white active:bg-white/25"
+              className="tap-press flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white active:bg-white/25"
             >
               <Grid2x2 className="h-5 w-5" />
             </button>
@@ -839,8 +916,8 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
         ) : (
           <button
             type="button"
-            onClick={handleSubmit}
-            className="inline-flex h-12 flex-1 items-center justify-center rounded-2xl bg-emerald-600 px-4 text-sm font-bold text-white shadow-sm active:bg-emerald-700"
+            onClick={() => setSubmitModalOpen(true)}
+            className="inline-flex h-12 flex-1 items-center justify-center rounded-2xl bg-emerald-700 px-4 text-sm font-bold text-white shadow-sm active:bg-emerald-800"
           >
             Submit Quiz ({answeredCount}/{questions.length})
           </button>
@@ -849,13 +926,64 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
         {safeStepIndex < steps.length - 1 && (
           <button
             type="button"
-            onClick={handleSubmit}
-            className="inline-flex h-12 items-center rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 text-xs font-extrabold text-emerald-700"
+            onClick={() => setSubmitModalOpen(true)}
+            className="inline-flex h-12 items-center rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 text-xs font-extrabold text-emerald-800"
           >
             Submit
           </button>
         )}
       </div>
+
+      {/* Submit Confirmation Modal */}
+      {submitModalOpen && (
+        <div
+          className="absolute inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-5"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSubmitModalOpen(false);
+          }}
+        >
+          <div className="w-full max-w-xs rounded-2xl bg-white p-5 text-center shadow-2xl">
+            <h3 className="text-base font-extrabold text-slate-900">Submit quiz?</h3>
+            <p className="mt-1 text-xs text-slate-600">
+              Once submitted, your score is saved and explanations will be revealed.
+            </p>
+            <div className="mt-3.5 grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl bg-emerald-50 p-2 ring-1 ring-emerald-200/80">
+                <div className="tabular-nums text-sm font-black text-emerald-800">{answeredCount}</div>
+                <div className="text-[11px] font-bold text-emerald-900">Answered</div>
+              </div>
+              <div className="rounded-xl bg-amber-50 p-2 ring-1 ring-amber-200/80">
+                <div className="tabular-nums text-sm font-black text-amber-800">
+                  {Object.values(flagged).filter(Boolean).length}
+                </div>
+                <div className="text-[11px] font-bold text-amber-900">Flagged</div>
+              </div>
+              <div className="rounded-xl bg-slate-100 p-2 ring-1 ring-slate-200">
+                <div className="tabular-nums text-sm font-black text-slate-700">
+                  {Math.max(0, questions.length - answeredCount)}
+                </div>
+                <div className="text-[11px] font-bold text-slate-600">Skipped</div>
+              </div>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setSubmitModalOpen(false)}
+                className="min-h-[44px] rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-700"
+              >
+                Keep Reviewing
+              </button>
+              <button
+                type="button"
+                onClick={handleSubmit}
+                className="min-h-[44px] rounded-xl bg-emerald-700 py-2.5 text-xs font-extrabold text-white active:bg-emerald-800"
+              >
+                Confirm Submit
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Leave Quiz Confirmation Modal */}
       {leaveModalOpen && (
@@ -869,7 +997,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
               <button
                 type="button"
                 onClick={() => setLeaveModalOpen(false)}
-                className="rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-700"
+                className="min-h-[44px] rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-700"
               >
                 Continue
               </button>
@@ -877,9 +1005,10 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
                 type="button"
                 onClick={() => {
                   clearQuizDraft(entry.quiz_id);
+                  hasSavedDraftRef.current = false;
                   onExit();
                 }}
-                className="rounded-xl bg-rose-600 py-2.5 text-xs font-bold text-white"
+                className="min-h-[44px] rounded-xl bg-rose-600 py-2.5 text-xs font-bold text-white"
               >
                 Leave
               </button>
@@ -897,7 +1026,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
             className="absolute inset-0 bg-slate-950/40"
             onClick={() => setPaletteOpen(false)}
           />
-          <div className="relative z-10 w-full rounded-t-3xl bg-white p-4 shadow-2xl">
+          <div className="safe-pb relative z-10 w-full rounded-t-3xl bg-white p-4 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
               <h3 className="text-sm font-bold text-slate-900">Question Palette</h3>
               <button
@@ -911,7 +1040,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
             </div>
             <div className="mt-2.5 flex gap-3 text-[11.5px] font-semibold text-slate-600">
               <span className="inline-flex items-center gap-1">
-                <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" /> Answered
+                <span className="h-2.5 w-2.5 rounded-sm bg-emerald-700" /> Answered
               </span>
               <span className="inline-flex items-center gap-1">
                 <span className="h-2.5 w-2.5 rounded-sm bg-amber-400" /> Flagged
@@ -933,13 +1062,13 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
                       setStepIndex(idx);
                       setPaletteOpen(false);
                     }}
-                    className={`rounded-lg py-2 text-[11px] font-bold transition-all ${
+                    className={`min-h-[44px] rounded-lg py-2 text-[11px] font-bold transition-all ${
                       cur ? 'ring-2 ring-blue-700 ring-offset-1' : ''
                     } ${
                       isFlag
                         ? 'bg-amber-400 text-amber-950'
                         : done
-                          ? 'bg-emerald-500 text-white'
+                          ? 'bg-emerald-700 text-white'
                           : 'bg-slate-100 text-slate-700'
                     }`}
                   >

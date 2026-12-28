@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Bell, CalendarCheck2, Sparkles, Target } from 'lucide-react';
 
 interface NotificationPrimerModalProps {
@@ -10,6 +10,14 @@ export const NotificationPrimerModal: React.FC<NotificationPrimerModalProps> = (
   onAllow,
   onDismiss,
 }) => {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onDismiss();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onDismiss]);
+
   return (
     <div
       role="dialog"
