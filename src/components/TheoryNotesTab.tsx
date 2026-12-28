@@ -13,9 +13,11 @@ import {
   Crown,
   FileText,
   Keyboard,
+  Languages,
   Lightbulb,
   Lock,
   RotateCcw,
+  Search,
   Sparkles,
   SunMedium,
   Terminal,
@@ -35,11 +37,22 @@ import {
   COA_TRUST_LINE,
   FREE_THEORY_IDS,
   PLAY_STORE_READER_MODE,
+  fetchLiveCoaPricing,
+  getCachedCoaPricing,
+  getDynamicModuleCatalog,
+  getEffectiveComboPrice,
   getEffectiveCompletePassPrice,
   isTheoryUnlocked,
+  subscribeCoaPricing,
 } from '../lib/phonepeService';
 import { buildVisualTheoryData, getSubtopicShortTitle } from '../lib/theoryVisuals';
 import { getTheoryBookVisuals, type TheoryBookVisual } from '../lib/theoryBookVisuals';
+import {
+  BILINGUAL_GLOSSARY,
+  FREE_GLOSSARY_COUNT,
+  TOTAL_GLOSSARY_COUNT,
+  isGlossaryTermUnlocked,
+} from '../lib/bilingualGlossary';
 import { TheoryVisualDiagrams } from './TheoryVisualDiagrams';
 import { VisualLightboxModal } from './VisualLightboxModal';
 import { PaywallCard } from './PaywallCard';
@@ -56,6 +69,8 @@ interface TheoryNotesTabProps {
   paymentError: string | null;
   onBuyModule: (moduleKey: CoaModuleKey) => void;
   registerBackHandler?: (fn: () => boolean) => void;
+  initialGlossaryTermId?: string | null;
+  onClearInitialGlossaryTerm?: () => void;
 }
 
 const FONT_SCALE_KEY = 'coa_theory_font_scale_v1';
@@ -92,6 +107,8 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
   paymentError,
   onBuyModule,
   registerBackHandler,
+  initialGlossaryTermId = null,
+  onClearInitialGlossaryTerm,
 }) => {
   const [expandedUnit, setExpandedUnit] = useState<number>(1);
   const [filterMode, setFilterMode] = useState<'all' | 'unread' | 'revised'>('all');
@@ -101,6 +118,37 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
   const [lightboxVisual, setLightboxVisual] = useState<TheoryBookVisual | null>(null);
   const [failedVisualIds, setFailedVisualIds] = useState<Record<string, boolean>>({});
   const [exampleExpanded, setExampleExpanded] = useState(true);
+  const [glossaryOpen, setGlossaryOpen] = useState(false);
+  const [glossaryUnitFilter, setGlossaryUnitFilter] = useState<number | 'all'>('all');
+  const [glossaryQuery, setGlossaryQuery] = useState('');
+  const [highlightedGlossaryId, setHighlightedGlossaryId] = useState<string | null>(null);
+  const [pricing, setPricing] = useState(() => getCachedCoaPricing());
+
+  useEffect(() => {
+    if (!initialGlossaryTermId) return;
+    const found = BILINGUAL_GLOSSARY.find((t) => t.id === initialGlossaryTermId);
+    if (found) {
+      setGlossaryUnitFilter(found.unit);
+      setGlossaryQuery('');
+      setHighlightedGlossaryId(found.id);
+      setGlossaryOpen(true);
+    }
+    onClearInitialGlossaryTerm?.();
+  }, [initialGlossaryTermId, onClearInitialGlossaryTerm]);
+
+  const openGlossary = (unit: number | 'all' = 'all') => {
+    setGlossaryUnitFilter(unit);
+    setGlossaryQuery('');
+    setHighlightedGlossaryId(null);
+    setGlossaryOpen(true);
+  };
+
+  useEffect(() => {
+    if (PLAY_STORE_READER_MODE) return;
+    const unsub = subscribeCoaPricing(setPricing);
+    void fetchLiveCoaPricing().then(setPricing);
+    return unsub;
+  }, []);
 
   useEffect(() => {
     setDiagramZoomOpen(false);
@@ -111,6 +159,10 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
   useEffect(() => {
     if (!registerBackHandler) return;
     registerBackHandler(() => {
+      if (glossaryOpen) {
+        setGlossaryOpen(false);
+        return true;
+      }
       if (lightboxVisual) {
         setLightboxVisual(null);
         return true;
@@ -121,7 +173,206 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
       }
       return false;
     });
-  }, [registerBackHandler, diagramZoomOpen, lightboxVisual]);
+  }, [registerBackHandler, diagramZoomOpen, lightboxVisual, glossaryOpen]);
+
+  const filteredGlossaryTerms = useMemo(() => {
+    const q = glossaryQuery.trim().toLowerCase();
+    return BILINGUAL_GLOSSARY.filter((t) => {
+      if (glossaryUnitFilter !== 'all' && t.unit !== glossaryUnitFilter) return false;
+      if (!q) return true;
+      const hay = `${t.term} ${t.acronymExpansion ?? ''} ${t.english} ${t.tamil} ${t.tanglish} ${t.examTrap ?? ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [glossaryUnitFilter, glossaryQuery]);
+
+  const renderGlossaryDrawer = () => {
+    if (!glossaryOpen) return null;
+    const comboPricing = getEffectiveComboPrice(progress.unlockedModules, pricing);
+    const hasAllGlossary = isGlossaryTermUnlocked({ unit: 2 }, progress.unlockedModules);
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="EN / Tamil Bilingual Glossary"
+        className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/65 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) setGlossaryOpen(false);
+        }}
+      >
+        <div className="modal-max-h flex w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-[#F6F8FC] shadow-2xl sm:rounded-3xl">
+          <div className="flex shrink-0 items-center justify-between gap-2 bg-[#05166E] px-4 py-3 text-white">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20">
+                <Languages className="h-5 w-5 text-amber-300" strokeWidth={1.9} />
+              </div>
+              <div className="min-w-0">
+                <h2 className="truncate text-[15px] font-extrabold leading-tight">
+                  EN / தமிழ் Glossary ({TOTAL_GLOSSARY_COUNT})
+                </h2>
+                <p className="truncate text-[11px] font-medium text-blue-100">
+                  Tamil + TN Tanglish intuition · Unit 1 ({FREE_GLOSSARY_COUNT}) free
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setGlossaryOpen(false)}
+              aria-label="Close EN Tamil Glossary"
+              className="tap-press flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white active:bg-white/25"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div className="shrink-0 space-y-2 border-b border-slate-200 bg-white px-3.5 py-2.5">
+            <div className="relative flex items-center">
+              <Search className="pointer-events-none absolute left-3 h-4 w-4 text-slate-400" />
+              <input
+                type="text"
+                inputMode="search"
+                enterKeyHint="search"
+                value={glossaryQuery}
+                onChange={(e) => setGlossaryQuery(e.target.value)}
+                placeholder="Search English, தமிழ், or Tanglish..."
+                aria-label="Search glossary terms"
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-11 text-[13px] font-semibold text-slate-900 placeholder:text-slate-400 focus:border-[#05166E] focus:bg-white focus:outline-none"
+              />
+              {glossaryQuery && (
+                <button
+                  type="button"
+                  onClick={() => setGlossaryQuery('')}
+                  aria-label="Clear glossary search"
+                  className="tap-press absolute right-0.5 flex h-11 w-11 items-center justify-center rounded-lg text-slate-500"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+            <div className="shell-scroll flex gap-1.5 overflow-x-auto pb-0.5">
+              {(['all', 1, 2, 3, 4, 5, 6, 7] as const).map((u) => {
+                const active = glossaryUnitFilter === u;
+                return (
+                  <button
+                    key={String(u)}
+                    type="button"
+                    onClick={() => setGlossaryUnitFilter(u)}
+                    className={`tap-press min-h-[44px] shrink-0 rounded-full px-3 text-[11.5px] font-extrabold ${
+                      active
+                        ? 'bg-[#05166E] text-white'
+                        : 'border border-slate-200 bg-white text-slate-700'
+                    }`}
+                  >
+                    {u === 'all' ? 'All' : u === 1 ? 'U1 FREE' : `U${u}`}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="shell-scroll min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3.5 pb-5 pt-3">
+            {filteredGlossaryTerms.length === 0 ? (
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 text-center text-[12.5px] font-semibold text-slate-500">
+                No glossary terms match “{glossaryQuery}”.
+              </div>
+            ) : (
+              filteredGlossaryTerms.map((term) => {
+                const unlocked = isGlossaryTermUnlocked(term, progress.unlockedModules);
+                const highlighted = highlightedGlossaryId === term.id;
+                return (
+                  <div
+                    key={term.id}
+                    className={`rounded-2xl border bg-white p-3.5 shadow-xs ${
+                      highlighted ? 'border-amber-400 ring-2 ring-amber-200' : 'border-slate-200'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 text-[11px] font-extrabold text-[#05166E]">
+                          Unit {term.unit}
+                        </span>
+                        {term.unit === 1 && (
+                          <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] font-extrabold text-emerald-700">
+                            FREE
+                          </span>
+                        )}
+                      </div>
+                      {!unlocked && <Lock className="h-3.5 w-3.5 text-slate-400" />}
+                    </div>
+                    <h3 className="mt-1.5 text-[14.5px] font-black text-slate-900">
+                      {term.term}
+                      {term.acronymExpansion && (
+                        <span className="ml-1.5 text-[12px] font-semibold text-slate-500">
+                          ({term.acronymExpansion})
+                        </span>
+                      )}
+                    </h3>
+                    {unlocked ? (
+                      <div className="mt-2 space-y-2">
+                        <p className="text-[12.5px] leading-relaxed text-slate-700">
+                          <strong className="font-extrabold text-slate-900">EN:</strong> {term.english}
+                        </p>
+                        <p className="rounded-xl bg-rose-50/70 px-3 py-2 text-[12.5px] leading-relaxed text-slate-900 ring-1 ring-inset ring-rose-100">
+                          <strong className="font-extrabold text-rose-800">தமிழ்:</strong> {term.tamil}
+                        </p>
+                        <p className="rounded-xl bg-indigo-50/70 px-3 py-2 text-[12.5px] font-medium leading-relaxed text-indigo-950 ring-1 ring-inset ring-indigo-100">
+                          <strong className="font-extrabold text-[#05166E]">Tanglish:</strong> {term.tanglish}
+                        </p>
+                        {term.examTrap && (
+                          <p className="rounded-xl bg-amber-50 px-3 py-2 text-[11.5px] font-semibold text-amber-950 ring-1 ring-inset ring-amber-200">
+                            <strong className="font-extrabold">Exam Trap:</strong> {term.examTrap}
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="mt-2 rounded-xl bg-slate-50 p-3 text-center">
+                        <p className="text-[12px] font-semibold text-slate-600">
+                          {PLAY_STORE_READER_MODE
+                            ? 'Included with Account Access'
+                            : 'Unlock Units 2–7 bilingual Tamil & Tanglish glossary with Theory + Quiz Combo.'}
+                        </p>
+                        {!PLAY_STORE_READER_MODE && (
+                          <button
+                            type="button"
+                            disabled={paymentBusyKey !== null}
+                            onClick={() => {
+                              setGlossaryOpen(false);
+                              onBuyModule('theory_quiz_combo');
+                            }}
+                            className="tap-press mt-2.5 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#05166E] px-4 text-[11.5px] font-extrabold text-white disabled:opacity-60"
+                          >
+                            Unlock Combo — ₹{comboPricing.price}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+
+            {!hasAllGlossary && !PLAY_STORE_READER_MODE && glossaryUnitFilter === 1 && (
+              <div className="rounded-2xl border border-indigo-200 bg-indigo-50 p-3.5 text-center">
+                <p className="text-[12px] font-bold text-slate-800">
+                  Unlock all {TOTAL_GLOSSARY_COUNT} Tamil &amp; Tanglish terms (Units 1–7)
+                </p>
+                <button
+                  type="button"
+                  disabled={paymentBusyKey !== null}
+                  onClick={() => {
+                    setGlossaryOpen(false);
+                    onBuyModule('theory_quiz_combo');
+                  }}
+                  className="tap-press mt-2 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#05166E] px-5 text-xs font-extrabold text-white disabled:opacity-60"
+                >
+                  Theory + Quiz Combo — ₹{comboPricing.price}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   const updateFontScale = (next: FontScale) => {
     setFontScale(next);
@@ -169,7 +420,9 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
       progress.unlockedModules.theory ||
       progress.unlockedModules.theory_quiz_combo,
   );
-  const completeUpgradeInfo = getEffectiveCompletePassPrice(progress.unlockedModules);
+  const catalog = getDynamicModuleCatalog(pricing);
+  const completeUpgradeInfo = getEffectiveCompletePassPrice(progress.unlockedModules, pricing);
+  const comboUpgradeInfo = getEffectiveComboPrice(progress.unlockedModules, pricing);
   const hasAnyPaid = Boolean(
     progress.unlockedModules.complete_pass ||
       progress.unlockedModules.quiz ||
@@ -369,8 +622,17 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
 
           {/* 1b. Plain-English "Big Idea" Card */}
           <div className="rounded-2xl border border-indigo-200 bg-indigo-50/75 p-3.5">
-            <div className="flex items-center gap-1.5 text-[11.5px] font-black uppercase tracking-wider text-[#05166E]">
-              <Sparkles className="h-3.5 w-3.5 text-amber-500" /> The Big Idea
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-[11.5px] font-black uppercase tracking-wider text-[#05166E]">
+                <Sparkles className="h-3.5 w-3.5 text-amber-500" /> The Big Idea
+              </div>
+              <button
+                type="button"
+                onClick={() => openGlossary(note.unit)}
+                className="tap-press inline-flex min-h-[44px] items-center gap-1 rounded-full bg-white px-3 text-[11px] font-extrabold text-rose-700 ring-1 ring-inset ring-rose-200"
+              >
+                <Languages className="h-3.5 w-3.5" /> EN / தமிழ்
+              </button>
             </div>
             <p className={`mt-1 font-semibold text-slate-800 ${bodySizeClass}`}>
               {visual.concepts[0]?.body ||
@@ -683,7 +945,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
             </div>
           )}
 
-          {/* 9. Free Preview Celebration + ₹149 Hero Conversion Card (Hidden in Play Store Reader Mode) */}
+          {/* 9. Free Preview Celebration + Complete Pass Hero Conversion Card (Hidden in Play Store Reader Mode) */}
           {!PLAY_STORE_READER_MODE && isFree && isDone && !hasAnyPaid && (
             <div className="rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-950 p-5 text-white shadow-xl shadow-blue-950/25 ring-2 ring-amber-400/20">
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -691,23 +953,27 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                   <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-black uppercase text-slate-950">
                     <Crown className="h-3 w-3 shrink-0" /> BEST VALUE • ALL-IN-ONE
                   </span>
-                  <span className="rounded-full bg-emerald-400 px-2 py-0.5 text-[11px] font-black text-slate-950">
-                    SAVE 50%
-                  </span>
+                  {catalog.complete_pass.savingsBadge && (
+                    <span className="rounded-full bg-emerald-400 px-2 py-0.5 text-[11px] font-black text-slate-950">
+                      {catalog.complete_pass.savingsBadge}
+                    </span>
+                  )}
                 </div>
                 <div className="ml-auto shrink-0 text-right">
-                  <div className="tabular-nums text-[11px] font-bold text-blue-200/85 line-through">₹299</div>
-                  <div className="tabular-nums text-xl font-black leading-tight text-amber-300">₹149</div>
+                  {completeUpgradeInfo.mrp > completeUpgradeInfo.price && (
+                    <div className="tabular-nums text-[11px] font-bold text-blue-200/85 line-through">₹{completeUpgradeInfo.mrp}</div>
+                  )}
+                  <div className="tabular-nums text-xl font-black leading-tight text-amber-300">₹{completeUpgradeInfo.price}</div>
                 </div>
               </div>
               <div className="mt-2 inline-flex flex-wrap items-center rounded-full bg-amber-300/15 px-2.5 py-1 text-[11px] font-extrabold text-amber-200 ring-1 ring-amber-300/35">
-                🍗 Less than 1 Chicken Biryani • One-time exam pass
+                {catalog.complete_pass.valuePill}
               </div>
               <h3 className="mt-2 text-base font-black leading-snug">
                 First Topic Mastered! Unlock All 31 Topics &amp; More
               </h3>
               <p className="mt-1 text-xs font-semibold leading-relaxed text-amber-100">
-                Worth ₹198 separately (Practical ₹99 + Theory &amp; Quiz ₹99) — Save ₹49 instantly!
+                {completeUpgradeInfo.label}
               </p>
               <p className="mt-1 text-[11.5px] leading-relaxed text-blue-100">
                 112-Page Practical PDF + 304-Page Theory Book PDF + 31 Visual Theory Notes + 62 Quizzes (2,030 Exam Qs).
@@ -719,7 +985,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                 className="tap-press mt-3.5 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-300 py-3 text-xs font-black text-[#05166E] shadow-md disabled:opacity-60"
               >
                 <Crown className="h-4 w-4 shrink-0" />
-                Unlock All-in-One Complete Pass — ₹149
+                Unlock All-in-One Complete Pass — ₹{completeUpgradeInfo.price}
               </button>
               <p className="mt-2 text-center text-[11px] font-semibold text-blue-100/95">
                 {COA_TRUST_LINE}
@@ -796,6 +1062,9 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
           onOpenBookPage={(pg) => onOpenFullPdf(pg)}
           bookUnlocked={hasFullTheory}
         />
+
+        {/* Bilingual EN / தமிழ் Glossary Drawer */}
+        {renderGlossaryDrawer()}
 
         {/* Diagram Enlarge / Zoom Modal (dismisses cleanly with Android Back!) */}
         {diagramZoomOpen && (
@@ -885,6 +1154,15 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
             </span>
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={() => openGlossary('all')}
+          className="tap-press mt-2 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-2xl bg-white/15 px-3 text-[11.5px] font-extrabold text-white ring-1 ring-white/20 transition-colors hover:bg-white/20"
+        >
+          <Languages className="h-4 w-4 text-amber-300" />
+          <span>EN / தமிழ் Glossary ({TOTAL_GLOSSARY_COUNT} Terms · Tanglish)</span>
+        </button>
       </div>
 
       {/* Smart Upgrade Banner for Partial Owners Missing Theory (Hidden in Play Store Reader Mode) */}
@@ -925,7 +1203,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
                 onClick={() => onBuyModule('theory_quiz_combo')}
                 className="tap-press min-h-[44px] rounded-xl border border-white/25 bg-white/10 px-3 py-2 text-xs font-extrabold text-white disabled:opacity-60"
               >
-                Theory Only — ₹50
+                Theory Only — ₹{comboUpgradeInfo.price}
               </button>
             )}
           </div>
@@ -1137,6 +1415,9 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
           </div>
         )}
       </div>
+
+      {/* Bilingual EN / தமிழ் Glossary Drawer */}
+      {renderGlossaryDrawer()}
     </div>
   );
 };

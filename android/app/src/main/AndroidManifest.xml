@@ -44,6 +44,16 @@
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
 
+        <!-- Explicitly mark plugin notification receivers non-exported for Play/Android 12+ hardening -->
+        <receiver
+            android:name="com.capacitorjs.plugins.localnotifications.TimedNotificationPublisher"
+            android:exported="false"
+            tools:node="merge" />
+        <receiver
+            android:name="com.capacitorjs.plugins.localnotifications.NotificationDismissReceiver"
+            android:exported="false"
+            tools:node="merge" />
+
         <!-- Replace plugin boot receiver with quiet-hours-safe COA boot receiver (no post-boot bursts) -->
         <receiver
             android:name="com.capacitorjs.plugins.localnotifications.LocalNotificationRestoreReceiver"

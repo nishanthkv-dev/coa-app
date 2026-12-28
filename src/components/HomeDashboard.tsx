@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   BookMarked,
@@ -8,8 +8,11 @@ import {
   FileText,
   Flame,
   History,
+  Keyboard,
   Landmark,
+  MonitorCheck,
   Play,
+  Search,
   Sparkles,
   TrendingDown,
   TrendingUp,
@@ -18,12 +21,20 @@ import {
 import type { AppTab, BankManifest, PdfViewerKind, QuizEntry, StoredProgress } from '../types/coa';
 import { UNIT_SHORT_NAMES } from '../types/coa';
 import { getUnitInsights } from '../lib/storage';
-import { PLAY_STORE_READER_MODE, getEffectiveCompletePassPrice } from '../lib/phonepeService';
+import {
+  PLAY_STORE_READER_MODE,
+  fetchLiveCoaPricing,
+  getCachedCoaPricing,
+  getDynamicModuleCatalog,
+  getEffectiveCompletePassPrice,
+  subscribeCoaPricing,
+} from '../lib/phonepeService';
 import {
   computeDailyGoalStatus,
   computeExplainableRecommendation,
   getXpLevel,
 } from '../lib/engagementEngine';
+import { TOTAL_SHORTCUT_COUNT } from '../lib/shortcutFlashcards';
 
 interface HomeDashboardProps {
   manifest: BankManifest;
@@ -35,6 +46,9 @@ interface HomeDashboardProps {
   onOpenQuizzesSection: (section: 'units' | 'pyq' | 'govt_model' | 'model_tests') => void;
   onNavigateTab: (tab: AppTab) => void;
   onOpenPdf: (kind: PdfViewerKind) => void;
+  onOpenSearch?: () => void;
+  onOpenShortcuts?: () => void;
+  onOpenCbtSimulator?: (initialMockNumber?: number | null) => void;
 }
 
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({
@@ -47,6 +61,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   onOpenQuizzesSection,
   onNavigateTab,
   onOpenPdf,
+  onOpenSearch,
+  onOpenShortcuts,
+  onOpenCbtSimulator,
 }) => {
   const allQuizzes = [
     ...manifest.modules.units,
@@ -87,7 +104,15 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   const hasAnyPaid = Boolean(
     mods.complete_pass || mods.quiz || mods.theory || mods.practical,
   );
-  const completeInfo = getEffectiveCompletePassPrice(mods);
+  const [pricing, setPricing] = useState(() => getCachedCoaPricing());
+  useEffect(() => {
+    if (PLAY_STORE_READER_MODE) return;
+    const unsub = subscribeCoaPricing(setPricing);
+    void fetchLiveCoaPricing().then(setPricing);
+    return unsub;
+  }, []);
+  const catalog = getDynamicModuleCatalog(pricing);
+  const completeInfo = getEffectiveCompletePassPrice(mods, pricing);
 
   const greetingName = progress.profile?.name?.trim()
     ? progress.profile.name.trim().split(' ')[0]
@@ -345,6 +370,90 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </button>
       </div>
 
+      {/* Compact Quick-Launch Row: Offline Search & Shortcut Flashcards */}
+      <div className="grid grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          onClick={() => onOpenSearch?.()}
+          className="card-bento tap-press flex min-h-[48px] items-center gap-2.5 border-indigo-200/80 bg-white px-3 py-2.5 text-left"
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-[#05166E] ring-1 ring-inset ring-indigo-200/80">
+            <Search className="h-4 w-4" strokeWidth={2} />
+          </span>
+          <div className="min-w-0">
+            <div className="truncate text-[13px] font-bold leading-tight text-slate-900">Search</div>
+            <div className="truncate text-[11px] font-medium text-slate-500">Notes, Tamil &amp; Qs</div>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onOpenShortcuts?.()}
+          className="card-bento tap-press flex min-h-[48px] items-center gap-2.5 border-amber-200/90 bg-white px-3 py-2.5 text-left"
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200/80">
+            <Keyboard className="h-4 w-4" strokeWidth={2} />
+          </span>
+          <div className="min-w-0">
+            <div className="truncate text-[13px] font-bold leading-tight text-slate-900">
+              Shortcuts ({TOTAL_SHORTCUT_COUNT})
+            </div>
+            <div className="truncate text-[11px] font-medium text-slate-500">MS ↔ LibreOffice</div>
+          </div>
+        </button>
+      </div>
+
+      {/* Full Timed DoTE Paper-I CBT Simulator Hero Launch Card */}
+      {(() => {
+        const mock1Best = progress.bestScores['CBT-MOCK-1'];
+        return (
+          <div className="rounded-3xl border border-indigo-200 bg-gradient-to-br from-[#05166E] via-blue-900 to-indigo-800 p-4 text-white shadow-md">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-200 ring-1 ring-amber-300/35">
+                <MonitorCheck className="h-3.5 w-3.5" /> Full CBT Exam Simulator
+              </span>
+              <span className="rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-emerald-200 ring-1 ring-emerald-300/35">
+                Mock #1 FREE
+              </span>
+            </div>
+
+            <div className="mt-2.5 flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <h2 className="text-[16.5px] font-extrabold leading-snug">
+                  DoTE Paper-I Mock Exam
+                </h2>
+                <p className="mt-0.5 text-[12px] font-medium leading-snug text-blue-100">
+                  60 Minutes · 50 Marks · 40 balanced items (MCQ, 2-Stmt, Match &amp; T/F) with live timer &amp; palette.
+                </p>
+                {mock1Best && (
+                  <div className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-200">
+                    <Trophy className="h-3 w-3 text-amber-300" />
+                    Mock #1 Best: {mock1Best.score}/{mock1Best.maxMarks}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-3 flex gap-2">
+              <button
+                type="button"
+                onClick={() => onOpenCbtSimulator?.(1)}
+                className="tap-press inline-flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-amber-400 px-3 text-xs font-black text-[#05166E] shadow-xs"
+              >
+                <Play className="h-4 w-4 fill-current" /> Start Free 60-Min CBT
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenCbtSimulator?.(null)}
+                className="tap-press inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-xl bg-white/15 px-3.5 text-xs font-extrabold text-white ring-1 ring-white/25"
+              >
+                All Mocks
+              </button>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Hero Offer Banner for Unpaid Students (Hidden in Play Store Reader Mode) */}
       {!PLAY_STORE_READER_MODE && !hasAnyPaid && (
         <button
@@ -357,26 +466,30 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wide text-slate-950">
                 <Crown className="h-3 w-3 shrink-0" /> BEST VALUE • ALL-IN-ONE
               </span>
-              <span className="rounded-full bg-emerald-400 px-2 py-0.5 text-[11px] font-black text-slate-950">
-                SAVE 50%
-              </span>
+              {catalog.complete_pass.savingsBadge && (
+                <span className="rounded-full bg-emerald-400 px-2 py-0.5 text-[11px] font-black text-slate-950">
+                  {catalog.complete_pass.savingsBadge}
+                </span>
+              )}
             </div>
             <div className="ml-auto shrink-0 text-right">
-              <div className="tabular-nums text-[11px] font-bold text-blue-200/85 line-through">₹299</div>
-              <div className="tabular-nums text-lg font-black leading-tight text-amber-300">₹149</div>
+              {completeInfo.mrp > completeInfo.price && (
+                <div className="tabular-nums text-[11px] font-bold text-blue-200/85 line-through">₹{completeInfo.mrp}</div>
+              )}
+              <div className="tabular-nums text-lg font-black leading-tight text-amber-300">₹{completeInfo.price}</div>
             </div>
           </div>
           <div className="mt-2 inline-flex flex-wrap items-center rounded-full bg-amber-300/15 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-200 ring-1 ring-amber-300/35">
-            🍗 Less than 1 Chicken Biryani • One-time exam pass
+            {catalog.complete_pass.valuePill}
           </div>
           <div className="mt-2 text-sm font-extrabold leading-snug text-white">
-            All-in-One Complete Pass
+            {catalog.complete_pass.title}
           </div>
           <div className="mt-0.5 text-[11.5px] font-medium leading-snug text-blue-100">
-            Worth ₹198 separately (Practical ₹99 + Theory &amp; Quiz ₹99) — Save ₹49 instantly!
+            {completeInfo.label}
           </div>
           <div className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-300 px-3 py-2 text-xs font-black text-[#05166E]">
-            Unlock All-in-One Complete Pass — ₹149
+            Unlock All-in-One Complete Pass — ₹{completeInfo.price}
             <ChevronRight className="h-4 w-4 shrink-0" />
           </div>
           <div className="mt-1.5 text-center text-[11px] font-medium text-blue-200/90">

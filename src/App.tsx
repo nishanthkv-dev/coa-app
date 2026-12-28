@@ -2,7 +2,7 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
-import { Loader2, AlertCircle, CheckCircle2, Clock, X } from 'lucide-react';
+import { Loader2, AlertCircle, CheckCircle2, Clock, Search, X } from 'lucide-react';
 import type {
   AppTab,
   BankManifest,
@@ -53,6 +53,7 @@ import {
   initiateCoaPhonePeCheckout,
   isPdfUnlocked,
   isQuizUnlocked,
+  isTheoryUnlocked,
 } from './lib/phonepeService';
 import { BottomNav } from './components/BottomNav';
 import { HomeDashboard } from './components/HomeDashboard';
@@ -60,6 +61,11 @@ import { QuizzesTab, type QuizSection } from './components/QuizzesTab';
 import { QuizEngine } from './components/QuizEngine';
 import { PaywallCard } from './components/PaywallCard';
 import { UserAvatar } from './components/UserAvatar';
+import { GlobalSearchModal } from './components/GlobalSearchModal';
+import { ShortcutFlashcardsModal } from './components/ShortcutFlashcardsModal';
+import { VisualLightboxModal } from './components/VisualLightboxModal';
+import type { TheoryBookVisual } from './lib/theoryBookVisuals';
+import type { GlossaryTerm } from './lib/bilingualGlossary';
 import { THEORY_NOTES } from './data/theoryNotes';
 
 // Offline-safe local code splitting (isolates pdfjs-dist & secondary tabs out of the main bundle)
@@ -77,6 +83,9 @@ const PdfReaderTab = lazy(() =>
 );
 const ProfileTab = lazy(() =>
   import('./components/ProfileTab').then((m) => ({ default: m.ProfileTab })),
+);
+const CbtExamSimulator = lazy(() =>
+  import('./components/CbtExamSimulator').then((m) => ({ default: m.CbtExamSimulator })),
 );
 
 const TabLoadingFallback: React.FC = () => (
@@ -102,6 +111,16 @@ export const App: React.FC = () => {
   const [exitModalOpen, setExitModalOpen] = useState(false);
   const [quizPaywallOpen, setQuizPaywallOpen] = useState(false);
   const [notifPrimerOpen, setNotifPrimerOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [shortcutsInitialCardId, setShortcutsInitialCardId] = useState<string | null>(null);
+  const [searchVisual, setSearchVisual] = useState<{
+    visual: TheoryBookVisual;
+    subtopicId: string;
+  } | null>(null);
+  const [initialGlossaryTermId, setInitialGlossaryTermId] = useState<string | null>(null);
+  const [cbtOpen, setCbtOpen] = useState(false);
+  const [cbtInitialMock, setCbtInitialMock] = useState<number | null>(null);
   const [milestoneToast, setMilestoneToast] = useState<string | null>(null);
   const [paymentBusyKey, setPaymentBusyKey] = useState<CoaModuleKey | null>(null);
   const paymentInFlightRef = useRef(false);
@@ -238,6 +257,21 @@ export const App: React.FC = () => {
         setQuizPaywallOpen(false);
         return;
       }
+      if (searchVisual) {
+        setSearchVisual(null);
+        return;
+      }
+      if (shortcutsOpen) {
+        setShortcutsOpen(false);
+        return;
+      }
+      if (searchOpen) {
+        setSearchOpen(false);
+        return;
+      }
+      if (cbtOpen && childBackHandlerRef.current) {
+        if (childBackHandlerRef.current()) return;
+      }
       if (activeQuiz && childBackHandlerRef.current) {
         if (childBackHandlerRef.current()) return;
       }
@@ -265,7 +299,7 @@ export const App: React.FC = () => {
     return () => {
       void subPromise.then((h) => h.remove()).catch(() => undefined);
     };
-  }, [activeTab, activeQuiz, activePdf, selectedTheoryId, exitModalOpen, notifPrimerOpen, quizPaywallOpen]);
+  }, [activeTab, activeQuiz, cbtOpen, activePdf, selectedTheoryId, exitModalOpen, notifPrimerOpen, quizPaywallOpen, searchVisual, shortcutsOpen, searchOpen]);
 
   useEffect(() => {
     loadManifest()
@@ -783,7 +817,7 @@ export const App: React.FC = () => {
           );
         })()}
 
-        {manifest && !activeQuiz && (
+        {manifest && !activeQuiz && !cbtOpen && (
           <>
             {showBrandHeader && (
               <header className="flex shrink-0 items-center justify-between gap-2.5 border-b border-blue-950/30 bg-[#05166E] px-4 py-3 text-white shadow-md">
@@ -802,21 +836,31 @@ export const App: React.FC = () => {
                     </div>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => navigateTab('profile')}
-                  aria-label="Open Student Profile"
-                  className="tap-press flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full"
-                >
-                  <UserAvatar
-                    photoUrl={progress.profile?.photoUrl}
-                    name={progress.profile?.name}
-                    signedIn={Boolean(progress.profile?.email)}
-                    size="md"
-                    showVerifiedDot
-                    activeRing={activeTab === 'profile'}
-                  />
-                </button>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setSearchOpen(true)}
+                    aria-label="Search offline study content"
+                    className="tap-press flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full bg-white/12 text-white ring-1 ring-white/20 active:bg-white/20"
+                  >
+                    <Search className="h-5 w-5" strokeWidth={2} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigateTab('profile')}
+                    aria-label="Open Student Profile"
+                    className="tap-press flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full"
+                  >
+                    <UserAvatar
+                      photoUrl={progress.profile?.photoUrl}
+                      name={progress.profile?.name}
+                      signedIn={Boolean(progress.profile?.email)}
+                      size="md"
+                      showVerifiedDot
+                      activeRing={activeTab === 'profile'}
+                    />
+                  </button>
+                </div>
               </header>
             )}
 
@@ -917,6 +961,15 @@ export const App: React.FC = () => {
                       onOpenQuizzesSection={handleOpenSection}
                       onNavigateTab={setActiveTab}
                       onOpenPdf={handleOpenPdf}
+                      onOpenSearch={() => setSearchOpen(true)}
+                      onOpenShortcuts={() => {
+                        setShortcutsInitialCardId(null);
+                        setShortcutsOpen(true);
+                      }}
+                      onOpenCbtSimulator={(mockNum) => {
+                        setCbtInitialMock(mockNum ?? null);
+                        setCbtOpen(true);
+                      }}
                     />
                   )}
 
@@ -935,6 +988,10 @@ export const App: React.FC = () => {
                       onRequestUnlockQuiz={() => {
                         setPaymentError(null);
                         setQuizPaywallOpen(true);
+                      }}
+                      onOpenCbtSimulator={(mockNum) => {
+                        setCbtInitialMock(mockNum ?? null);
+                        setCbtOpen(true);
                       }}
                       registerBackHandler={registerBackHandler}
                     />
@@ -987,6 +1044,8 @@ export const App: React.FC = () => {
                         paymentError={paymentError}
                         onBuyModule={(k) => void handleBuyModule(k)}
                         registerBackHandler={registerBackHandler}
+                        initialGlossaryTermId={initialGlossaryTermId}
+                        onClearInitialGlossaryTerm={() => setInitialGlossaryTermId(null)}
                       />
                     </Suspense>
                   )}
@@ -1089,6 +1148,101 @@ export const App: React.FC = () => {
             className="pointer-events-none absolute bottom-24 left-1/2 z-40 w-[90%] max-w-xs -translate-x-1/2 rounded-2xl border border-amber-300 bg-[#05166E] px-4 py-2.5 text-center text-xs font-extrabold text-amber-200 shadow-xl"
           >
             {milestoneToast}
+          </div>
+        )}
+
+        {/* Global Offline Search Modal */}
+        {manifest && (
+          <GlobalSearchModal
+            open={searchOpen}
+            manifest={manifest}
+            unlockedModules={progress.unlockedModules}
+            onClose={() => setSearchOpen(false)}
+            onOpenTheory={(subtopicId) => {
+              setSelectedTheoryId(subtopicId);
+              setProgress(saveLastTheorySubtopic(subtopicId));
+              setActivePdf(null);
+              setActiveTab('theory');
+            }}
+            onOpenQuiz={(entry) => void handleStartQuiz(entry, false)}
+            onOpenVisual={(visual, subtopicId) => {
+              if (isTheoryUnlocked(subtopicId, progress.unlockedModules)) {
+                setSearchVisual({ visual, subtopicId });
+              } else {
+                setSelectedTheoryId(subtopicId);
+                setActivePdf(null);
+                setActiveTab('theory');
+              }
+            }}
+            onOpenShortcuts={(cardId) => {
+              setShortcutsInitialCardId(cardId ?? null);
+              setShortcutsOpen(true);
+            }}
+            onOpenGlossary={(term: GlossaryTerm) => {
+              setInitialGlossaryTermId(term.id);
+              setSelectedTheoryId(null);
+              setActivePdf(null);
+              setActiveTab('theory');
+            }}
+          />
+        )}
+
+        {/* MS Office ↔ LibreOffice / Linux Shortcut Swipe Flashcards */}
+        <ShortcutFlashcardsModal
+          open={shortcutsOpen}
+          unlockedModules={progress.unlockedModules}
+          initialCardId={shortcutsInitialCardId}
+          onClose={() => {
+            setShortcutsOpen(false);
+            setShortcutsInitialCardId(null);
+          }}
+          onOpenCourses={() => {
+            setActivePdf(null);
+            setActiveTab('courses');
+          }}
+        />
+
+        {/* Visual Lightbox Modal when jumping to a Concept Visual from Search */}
+        <VisualLightboxModal
+          visual={searchVisual?.visual ?? null}
+          onClose={() => setSearchVisual(null)}
+          onOpenBookPage={(page) => {
+            setProgress(savePdfPage('theory', page));
+            setActiveTab('theory');
+            setActivePdf('theory');
+          }}
+          bookUnlocked={isPdfUnlocked('theory', progress.unlockedModules)}
+        />
+
+        {/* Full Timed DoTE Paper-I CBT Exam Simulator (60 Minutes · 50 Marks) */}
+        {manifest && cbtOpen && (
+          <div className="absolute inset-0 z-30 flex flex-col bg-[#f6f8fc]">
+            <Suspense fallback={<TabLoadingFallback />}>
+              <CbtExamSimulator
+                manifest={manifest}
+                progress={progress}
+                initialMockNumber={cbtInitialMock}
+                onComplete={handleCompleteQuiz}
+                onRequestUnlock={() => {
+                  setPaymentError(null);
+                  setQuizPaywallOpen(true);
+                }}
+                onOpenTheoryBookPage={(page) => {
+                  childBackHandlerRef.current = null;
+                  setCbtOpen(false);
+                  setCbtInitialMock(null);
+                  setProgress(savePdfPage('theory', page));
+                  setActiveTab('theory');
+                  setActivePdf('theory');
+                }}
+                onExit={() => {
+                  childBackHandlerRef.current = null;
+                  setCbtOpen(false);
+                  setCbtInitialMock(null);
+                }}
+                registerBackHandler={registerBackHandler}
+              />
+            </Suspense>
           </div>
         )}
 

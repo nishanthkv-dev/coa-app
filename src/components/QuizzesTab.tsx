@@ -18,13 +18,24 @@ import {
   Layers,
   Lock,
   Monitor,
+  MonitorCheck,
   Presentation,
   RotateCcw,
   type LucideIcon,
 } from 'lucide-react';
 import type { BankManifest, QuizEntry, StoredProgress } from '../types/coa';
 import { UNIT_NAMES } from '../types/coa';
-import { FREE_QUIZ_IDS, PLAY_STORE_READER_MODE, isQuizUnlocked } from '../lib/phonepeService';
+import {
+  FREE_QUIZ_IDS,
+  PLAY_STORE_READER_MODE,
+  fetchLiveCoaPricing,
+  getCachedCoaPricing,
+  getDynamicModuleCatalog,
+  getEffectiveComboPrice,
+  getEffectiveCompletePassPrice,
+  isQuizUnlocked,
+  subscribeCoaPricing,
+} from '../lib/phonepeService';
 
 const UNIT_STYLE: Record<
   number,
@@ -49,6 +60,7 @@ interface QuizzesTabProps {
   onStartQuiz: (entry: QuizEntry, openReview?: boolean) => void;
   onRequestUnlockQuiz: () => void;
   onOpenTheorySubtopic?: (subtopicId: string) => void;
+  onOpenCbtSimulator?: (initialMockNumber?: number | null) => void;
   registerBackHandler?: (fn: () => boolean) => void;
 }
 
@@ -60,10 +72,23 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
   onStartQuiz,
   onRequestUnlockQuiz,
   onOpenTheorySubtopic,
+  onOpenCbtSimulator,
   registerBackHandler,
 }) => {
   const [selectedSection, setSelectedSection] = useState<QuizSection | null>(initialSection);
   const [expandedUnit, setExpandedUnit] = useState<number | null>(1);
+  const [pricing, setPricing] = useState(() => getCachedCoaPricing());
+
+  useEffect(() => {
+    if (PLAY_STORE_READER_MODE) return;
+    const unsub = subscribeCoaPricing(setPricing);
+    void fetchLiveCoaPricing().then(setPricing);
+    return unsub;
+  }, []);
+
+  const catalog = getDynamicModuleCatalog(pricing);
+  const completeInfo = getEffectiveCompletePassPrice(progress.unlockedModules, pricing);
+  const comboInfo = getEffectiveComboPrice(progress.unlockedModules, pricing);
 
   useEffect(() => {
     if (initialSection) setSelectedSection(initialSection);
@@ -208,7 +233,11 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
               className="tap-press inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#05166E] to-indigo-700 py-2.5 text-xs font-extrabold text-white shadow-xs"
             >
               <Lock className="h-3.5 w-3.5 text-amber-300" strokeWidth={2} />
-              {PLAY_STORE_READER_MODE ? 'Account Access' : progress.unlockedModules.practical ? 'Complete Pass — Pay only ₹50' : 'Unlock All-in-One ₹149 / ₹99 / ₹49'}
+              {PLAY_STORE_READER_MODE
+                ? 'Account Access'
+                : progress.unlockedModules.practical
+                  ? `Complete Pass — Pay only ₹${completeInfo.price}`
+                  : `Unlock All-in-One ₹${catalog.complete_pass.priceInr} / ₹${catalog.theory_quiz_combo.priceInr} / ₹${catalog.quiz.priceInr}`}
             </button>
           ) : rec ? (
             <>
@@ -316,12 +345,41 @@ export const QuizzesTab: React.FC<QuizzesTabProps> = ({
                 : PLAY_STORE_READER_MODE
                   ? 'Unit 1 Subtopic 1 is available as a Free Preview. Sign in with your enrolled account for full access.'
                   : progress.unlockedModules.practical
-                    ? 'Practical unlocked! Upgrade Credit Applied (-₹99): Complete Pass is only ₹50.'
+                    ? `Practical unlocked! Upgrade Credit Applied (-₹${catalog.practical.priceInr}): Complete Pass is only ₹${completeInfo.price}.`
                     : progress.unlockedModules.quiz
-                      ? 'Quiz Pack unlocked. Upgrade Credit (-₹49): pay ₹50 (Combo) or ₹100 (Complete Pass)!'
-                      : 'U1-ST1 is FREE. All-in-One Complete Pass ₹149 (MRP ₹299 • SAVE 50%), Combo ₹99, Practical ₹99, Quiz ₹49.'}
+                      ? `Quiz Pack unlocked. Upgrade Credit (-₹${catalog.quiz.priceInr}): pay ₹${comboInfo.price} (Combo) or ₹${completeInfo.price} (Complete Pass)!`
+                      : `U1-ST1 is FREE. All-in-One Complete Pass ₹${catalog.complete_pass.priceInr}${catalog.complete_pass.mrpInr > catalog.complete_pass.priceInr ? ` (MRP ₹${catalog.complete_pass.mrpInr}${catalog.complete_pass.savingsBadge ? ` • ${catalog.complete_pass.savingsBadge}` : ''})` : ''}, Combo ₹${catalog.theory_quiz_combo.priceInr}, Practical ₹${catalog.practical.priceInr}, Quiz ₹${catalog.quiz.priceInr}.`}
           </p>
         </div>
+
+        {/* Full Timed DoTE Paper-I CBT Simulator Launch Card */}
+        {onOpenCbtSimulator && (
+          <button
+            type="button"
+            onClick={() => onOpenCbtSimulator(null)}
+            className="tap-press block w-full rounded-3xl border border-indigo-200 bg-gradient-to-r from-[#05166E] via-blue-900 to-indigo-800 p-4 text-left text-white shadow-md"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-400/20 text-amber-300 ring-1 ring-amber-300/35">
+                <MonitorCheck className="h-6 w-6" strokeWidth={1.9} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[14.5px] font-extrabold leading-snug text-white">
+                    60-Min Full CBT Simulator
+                  </span>
+                  <span className="rounded-full bg-emerald-400/20 px-2 py-0.5 text-[11px] font-extrabold uppercase text-emerald-200 ring-1 ring-emerald-300/35">
+                    Mock #1 FREE
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[12px] font-medium leading-snug text-blue-100">
+                  Authentic 50-mark Paper-I: 10 MCQ + 10 Two-Stmt + 10 Match + 10 T/F with live timer, palette &amp; verdict scorecard.
+                </p>
+              </div>
+              <ChevronRight className="mt-2 h-5 w-5 shrink-0 text-amber-300" />
+            </div>
+          </button>
+        )}
 
         <div className="grid grid-cols-2 gap-3 pt-1">
           {cards.map((c) => {

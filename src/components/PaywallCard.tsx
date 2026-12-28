@@ -1,17 +1,20 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Crown, ExternalLink, Loader2, Lock, ShieldCheck, XCircle } from 'lucide-react';
 import type { CoaModuleKey, UnlockedModules } from '../types/coa';
 import {
   COA_LAUNCH_TAG,
-  COA_MODULE_CATALOG,
   COA_TRUST_LINE,
-  COA_UPGRADE_REASSURANCE,
   PLAY_STORE_READER_MODE,
+  fetchLiveCoaPricing,
+  getCachedCoaPricing,
+  getDynamicModuleCatalog,
   getEffectiveComboPrice,
   getEffectiveCompletePassPrice,
+  getUpgradeReassuranceText,
   openCoaWebCheckoutWithAutoLogin,
   preWarmCoaBackend,
   sanitizePaymentErrorMessage,
+  subscribeCoaPricing,
 } from '../lib/phonepeService';
 
 interface PaywallCardProps {
@@ -31,11 +34,13 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
   onBuy,
   onTryFreePreview,
 }) => {
+  const [pricing, setPricing] = useState(() => getCachedCoaPricing());
   const isQuizOrCombo =
     moduleKey === 'quiz' || moduleKey === 'theory_quiz_combo' || moduleKey === 'complete_pass';
-  const comboInfo = getEffectiveComboPrice(unlockedModules);
-  const completeInfo = getEffectiveCompletePassPrice(unlockedModules);
-  const spec = COA_MODULE_CATALOG[moduleKey];
+  const catalog = getDynamicModuleCatalog(pricing);
+  const comboInfo = getEffectiveComboPrice(unlockedModules, pricing);
+  const completeInfo = getEffectiveCompletePassPrice(unlockedModules, pricing);
+  const spec = catalog[moduleKey];
   const hasCombo = Boolean(unlockedModules?.theory && unlockedModules?.quiz);
   const showIndividualOptions = !(unlockedModules?.practical || hasCombo);
   const showQuizOnlyOption = !unlockedModules?.quiz && showIndividualOptions;
@@ -45,6 +50,13 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
     Boolean(unlockedModules?.quiz),
     Boolean(unlockedModules?.theory || unlockedModules?.complete_pass),
   ];
+
+  useEffect(() => {
+    if (PLAY_STORE_READER_MODE) return;
+    const unsub = subscribeCoaPricing(setPricing);
+    void fetchLiveCoaPricing().then(setPricing);
+    return unsub;
+  }, []);
 
   useEffect(() => {
     if (!PLAY_STORE_READER_MODE) {
@@ -118,19 +130,21 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
                 <span className={completeInfo.isUpgrade ? '' : 'uppercase'}>
                   {completeInfo.isUpgrade
                     ? completeInfo.creditLabel
-                    : COA_MODULE_CATALOG.complete_pass.categoryLabel}
+                    : catalog.complete_pass.categoryLabel}
                 </span>
               </span>
-              {!completeInfo.isUpgrade && (
+              {!completeInfo.isUpgrade && catalog.complete_pass.savingsBadge && (
                 <span className="rounded-full bg-emerald-400 px-2 py-0.5 text-[11px] font-black text-slate-950">
-                  {COA_MODULE_CATALOG.complete_pass.savingsBadge}
+                  {catalog.complete_pass.savingsBadge}
                 </span>
               )}
             </div>
             <div className="ml-auto shrink-0 text-right">
-              <div className="tabular-nums text-[11px] font-bold text-blue-200/85 line-through">
-                ₹{completeInfo.mrp}
-              </div>
+              {completeInfo.mrp > completeInfo.price && (
+                <div className="tabular-nums text-[11px] font-bold text-blue-200/85 line-through">
+                  ₹{completeInfo.mrp}
+                </div>
+              )}
               <div className="tabular-nums whitespace-nowrap text-xl font-black leading-tight text-amber-300">
                 {completeInfo.isUpgrade ? `Pay only ₹${completeInfo.price}` : `₹${completeInfo.price}`}
               </div>
@@ -139,21 +153,21 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
 
           {!completeInfo.isUpgrade && (
             <div className="mt-2.5 inline-flex flex-wrap items-center gap-1 rounded-full bg-amber-300/15 px-2.5 py-1 text-[11px] font-extrabold text-amber-200 ring-1 ring-amber-300/35">
-              {COA_MODULE_CATALOG.complete_pass.valuePill}
+              {catalog.complete_pass.valuePill}
             </div>
           )}
 
           <h2 className="mt-2 text-lg font-extrabold leading-snug tracking-tight">
             {completeInfo.isUpgrade
               ? 'Complete Your All-in-One Pass'
-              : COA_MODULE_CATALOG.complete_pass.title}
+              : catalog.complete_pass.title}
           </h2>
           <p className="mt-1 rounded-xl bg-white/10 px-3 py-2 text-[11.5px] font-semibold leading-snug text-amber-100">
             {completeInfo.label}
           </p>
 
           <ul className="mt-3 space-y-1.5 text-[11.5px] font-semibold text-blue-50">
-            {COA_MODULE_CATALOG.complete_pass.highlights.map((h, idx) => (
+            {catalog.complete_pass.highlights.map((h, idx) => (
               <li key={h} className="flex items-start gap-2">
                 <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300" />
                 <span>
@@ -193,7 +207,7 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
               ? 'Opening PhonePe...'
               : completeInfo.isUpgrade
                 ? `Complete Your All-in-One Pass — ₹${completeInfo.price}`
-                : 'Unlock All-in-One Complete Pass — ₹149'}
+                : `Unlock All-in-One Complete Pass — ₹${completeInfo.price}`}
           </button>
 
           <p className="mt-2.5 text-center text-[11px] font-semibold leading-snug text-blue-100/95">
@@ -221,12 +235,12 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
                   {comboBusy
                     ? 'Opening PhonePe...'
                     : comboInfo.isUpgrade
-                      ? 'Pay Only ₹50 — Add Theory Notes (-₹49 Credit)'
-                      : 'Theory + Quiz Combo — ₹99 (MRP ₹199 • SAVE 50%)'}
+                      ? `Pay Only ₹${comboInfo.price} — Add Theory Notes (-₹${comboInfo.creditAmount} Credit)`
+                      : `Theory + Quiz Combo — ₹${comboInfo.price}${comboInfo.mrp > comboInfo.price ? ` (MRP ₹${comboInfo.mrp}${catalog.theory_quiz_combo.savingsBadge ? ` • ${catalog.theory_quiz_combo.savingsBadge}` : ''})` : ''}`}
                 </span>
                 {!comboInfo.isUpgrade && (
                   <span className="mt-0.5 text-[11px] font-semibold text-emerald-200/90">
-                    ✕ Practical PDF • {COA_MODULE_CATALOG.theory_quiz_combo.upgradeNudge}
+                    ✕ Practical PDF • {catalog.theory_quiz_combo.upgradeNudge}
                   </span>
                 )}
               </button>
@@ -240,7 +254,9 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
                 >
                   <span className="inline-flex items-center gap-1.5">
                     {quizBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-                    {quizBusy ? 'Opening PhonePe...' : 'Quiz Only Starter Pack — ₹49 (MRP ₹99 • SAVE 50%)'}
+                    {quizBusy
+                      ? 'Opening PhonePe...'
+                      : `Quiz Only Starter Pack — ₹${catalog.quiz.priceInr}${catalog.quiz.mrpInr > catalog.quiz.priceInr ? ` (MRP ₹${catalog.quiz.mrpInr}${catalog.quiz.savingsBadge ? ` • ${catalog.quiz.savingsBadge}` : ''})` : ''}`}
                   </span>
                   <span className="mt-0.5 text-[11px] font-medium text-blue-200/85">
                     Upgrade anytime by paying only the difference!
@@ -263,7 +279,7 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
 
         {showIndividualOptions && (
           <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-center text-[11.5px] font-bold text-emerald-950">
-            {COA_UPGRADE_REASSURANCE}
+            {getUpgradeReassuranceText(pricing)}
           </p>
         )}
         <p className="text-center text-[11px] font-semibold text-slate-500">
@@ -285,17 +301,19 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
               <span className={completeInfo.isUpgrade ? '' : 'uppercase'}>
                 {completeInfo.isUpgrade
                   ? completeInfo.creditLabel
-                  : COA_MODULE_CATALOG.complete_pass.categoryLabel}
+                  : catalog.complete_pass.categoryLabel}
               </span>
             </span>
-            {!completeInfo.isUpgrade && (
+            {!completeInfo.isUpgrade && catalog.complete_pass.savingsBadge && (
               <span className="rounded-full bg-emerald-400 px-2 py-0.5 text-[11px] font-black text-slate-950">
-                {COA_MODULE_CATALOG.complete_pass.savingsBadge}
+                {catalog.complete_pass.savingsBadge}
               </span>
             )}
           </div>
           <div className="ml-auto shrink-0 text-right">
-            <div className="tabular-nums text-[11px] font-bold text-blue-200/85 line-through">₹{completeInfo.mrp}</div>
+            {completeInfo.mrp > completeInfo.price && (
+              <div className="tabular-nums text-[11px] font-bold text-blue-200/85 line-through">₹{completeInfo.mrp}</div>
+            )}
             <div className="tabular-nums whitespace-nowrap text-xl font-black leading-tight text-amber-300">
               {completeInfo.isUpgrade ? `Pay only ₹${completeInfo.price}` : `₹${completeInfo.price}`}
             </div>
@@ -303,15 +321,15 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
         </div>
         {!completeInfo.isUpgrade && (
           <div className="mt-2 inline-flex flex-wrap items-center rounded-full bg-amber-300/15 px-2.5 py-1 text-[11px] font-extrabold text-amber-200 ring-1 ring-amber-300/35">
-            {COA_MODULE_CATALOG.complete_pass.valuePill}
+            {catalog.complete_pass.valuePill}
           </div>
         )}
         <h3 className="mt-2 text-lg font-extrabold leading-snug">
-          {completeInfo.isUpgrade ? 'Complete Your All-in-One Pass' : COA_MODULE_CATALOG.complete_pass.title}
+          {completeInfo.isUpgrade ? 'Complete Your All-in-One Pass' : catalog.complete_pass.title}
         </h3>
         <p className="mt-1 text-xs font-semibold text-amber-100">{completeInfo.label}</p>
         <ul className="mt-3 space-y-1.5 text-[11.5px] font-semibold text-blue-50">
-          {COA_MODULE_CATALOG.complete_pass.highlights.map((h, idx) => (
+          {catalog.complete_pass.highlights.map((h, idx) => (
             <li key={h} className="flex items-start gap-2">
               <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300" />
               <span>
@@ -336,7 +354,7 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
             ? 'Opening PhonePe...'
             : completeInfo.isUpgrade
               ? `Complete Your All-in-One Pass — ₹${completeInfo.price}`
-              : 'Unlock All-in-One Complete Pass — ₹149'}
+              : `Unlock All-in-One Complete Pass — ₹${completeInfo.price}`}
         </button>
         <p className="mt-2 text-center text-[11px] font-semibold leading-snug text-blue-100/95">
           {COA_TRUST_LINE}
@@ -400,13 +418,11 @@ export const PaywallCard: React.FC<PaywallCardProps> = ({
             {spec.upgradeNudge && (
               <p className="mt-2.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-900">
                 {(() => {
-                  const diff = completeInfo.price - spec.priceInr;
-                  if (unlockedModules?.quiz && diff > 0) {
+                  const diff = Math.max(1, completeInfo.price - spec.priceInr);
+                  if (unlockedModules?.quiz) {
                     return `+₹${diff} gets you 31 Visual Theory Notes + Theory Book PDF too in Complete Pass`;
                   }
-                  return diff > 0 && diff !== 50
-                    ? `+₹${diff} gets you everything in Complete Pass`
-                    : spec.upgradeNudge;
+                  return `+₹${diff} gets you everything in Complete Pass`;
                 })()}
               </p>
             )}

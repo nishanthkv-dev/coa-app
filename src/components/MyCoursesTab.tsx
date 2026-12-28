@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   BookMarked,
   BookOpenCheck,
@@ -17,13 +17,17 @@ import {
   COA_LAUNCH_TAG,
   COA_MODULE_CATALOG,
   COA_TRUST_LINE,
-  COA_UPGRADE_REASSURANCE,
   PLAY_STORE_READER_MODE,
+  fetchLiveCoaPricing,
+  getCachedCoaPricing,
+  getDynamicModuleCatalog,
   getEffectiveComboPrice,
   getEffectiveCompletePassPrice,
+  getUpgradeReassuranceText,
   openCoaWebCheckoutWithAutoLogin,
   preWarmCoaBackend,
   sanitizePaymentErrorMessage,
+  subscribeCoaPricing,
 } from '../lib/phonepeService';
 
 interface MyCoursesTabProps {
@@ -48,11 +52,13 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
   onOpenTheoryNotes,
   onOpenQuizzes,
 }) => {
+  const [pricing, setPricing] = useState(() => getCachedCoaPricing());
   const mods = progress.unlockedModules;
   const hasAll = Boolean(mods.complete_pass || (mods.practical && mods.theory && mods.quiz));
   const hasCombo = Boolean(mods.theory && mods.quiz);
-  const comboInfo = getEffectiveComboPrice(mods);
-  const completeInfo = getEffectiveCompletePassPrice(mods);
+  const catalog = getDynamicModuleCatalog(pricing);
+  const comboInfo = getEffectiveComboPrice(mods, pricing);
+  const completeInfo = getEffectiveCompletePassPrice(mods, pricing);
   const showIndividualPacks = !hasAll && !(mods.practical || hasCombo);
   const completePillarOwned = [
     Boolean(mods.practical),
@@ -60,6 +66,13 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
     Boolean(mods.quiz),
     Boolean(mods.theory || mods.complete_pass),
   ];
+
+  useEffect(() => {
+    if (PLAY_STORE_READER_MODE) return;
+    const unsub = subscribeCoaPricing(setPricing);
+    void fetchLiveCoaPricing().then(setPricing);
+    return unsub;
+  }, []);
 
   useEffect(() => {
     if (!PLAY_STORE_READER_MODE && !hasAll) {
@@ -256,16 +269,18 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                       : COA_MODULE_CATALOG.complete_pass.categoryLabel}
                   </span>
                 </span>
-                {!completeInfo.isUpgrade && (
+                {!completeInfo.isUpgrade && catalog.complete_pass.savingsBadge && (
                   <span className="rounded-full bg-emerald-400 px-2 py-0.5 text-[11px] font-black text-slate-950">
-                    {COA_MODULE_CATALOG.complete_pass.savingsBadge}
+                    {catalog.complete_pass.savingsBadge}
                   </span>
                 )}
               </div>
               <div className="ml-auto shrink-0 text-right">
-                <div className="tabular-nums text-xs font-bold text-blue-200/85 line-through">
-                  ₹{completeInfo.mrp}
-                </div>
+                {completeInfo.mrp > completeInfo.price && (
+                  <div className="tabular-nums text-xs font-bold text-blue-200/85 line-through">
+                    ₹{completeInfo.mrp}
+                  </div>
+                )}
                 <div className="tabular-nums whitespace-nowrap rounded-xl border border-amber-300/60 bg-amber-400/20 px-2.5 py-0.5 text-xl font-black leading-tight text-amber-300">
                   {completeInfo.isUpgrade ? `Pay only ₹${completeInfo.price}` : `₹${completeInfo.price}`}
                 </div>
@@ -318,7 +333,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                 ? 'Opening PhonePe...'
                 : completeInfo.isUpgrade
                   ? `Complete Your All-in-One Pass — ₹${completeInfo.price}`
-                  : 'Unlock All-in-One Complete Pass — ₹149'}
+                  : `Unlock All-in-One Complete Pass — ₹${completeInfo.price}`}
             </button>
 
             <p className="mt-2.5 text-center text-[11px] font-semibold leading-snug text-blue-100/95">
@@ -352,28 +367,30 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                             ? comboInfo.creditLabel
                             : COA_MODULE_CATALOG.theory_quiz_combo.categoryLabel}
                         </span>
-                        {!comboInfo.isUpgrade && (
+                        {!comboInfo.isUpgrade && catalog.theory_quiz_combo.savingsBadge && (
                           <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-black text-emerald-800">
-                            {COA_MODULE_CATALOG.theory_quiz_combo.savingsBadge}
+                            {catalog.theory_quiz_combo.savingsBadge}
                           </span>
                         )}
                         <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-900">
-                          <Sparkles className="h-2.5 w-2.5" /> {COA_MODULE_CATALOG.theory_quiz_combo.valuePill}
+                          <Sparkles className="h-2.5 w-2.5" /> {catalog.theory_quiz_combo.valuePill}
                         </span>
                       </div>
                       <h3 className="text-sm font-extrabold text-slate-900">
-                        {COA_MODULE_CATALOG.theory_quiz_combo.title}
+                        {catalog.theory_quiz_combo.title}
                       </h3>
                       <p className="mt-0.5 text-[11.5px] leading-snug text-slate-600">
                         {comboInfo.isUpgrade
-                          ? 'Pay only ₹50 more to add 31 Visual Theory Notes + 304-Page Theory Book PDF (Instant Offline Access).'
-                          : COA_MODULE_CATALOG.theory_quiz_combo.valueLine}
+                          ? `Pay only ₹${comboInfo.price} more to add 31 Visual Theory Notes + 304-Page Theory Book PDF (Instant Offline Access).`
+                          : catalog.theory_quiz_combo.valueLine}
                       </p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <div className="tabular-nums text-[11px] font-bold text-slate-400 line-through">
-                        ₹{comboInfo.mrp}
-                      </div>
+                      {comboInfo.mrp > comboInfo.price && (
+                        <div className="tabular-nums text-[11px] font-bold text-slate-400 line-through">
+                          ₹{comboInfo.mrp}
+                        </div>
+                      )}
                       <div className="tabular-nums rounded-xl bg-indigo-100 px-2.5 py-0.5 text-base font-black text-[#05166E]">
                         ₹{comboInfo.price}
                       </div>
@@ -396,7 +413,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                   </ul>
 
                   <p className="mt-2.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-900">
-                    {COA_MODULE_CATALOG.theory_quiz_combo.upgradeNudge}
+                    {catalog.theory_quiz_combo.upgradeNudge}
                   </p>
 
                   <button
@@ -413,8 +430,8 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                     {paymentBusyKey === 'theory_quiz_combo'
                       ? 'Opening PhonePe...'
                       : comboInfo.isUpgrade
-                        ? 'Pay Only ₹50 — Add Theory Notes'
-                        : 'Unlock Theory + Quiz — ₹99'}
+                        ? `Pay Only ₹${comboInfo.price} — Add Theory Notes`
+                        : `Unlock Theory + Quiz — ₹${catalog.theory_quiz_combo.priceInr}`}
                   </button>
                 </div>
               )}
@@ -428,26 +445,30 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                         <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-black tracking-wide text-emerald-800 ring-1 ring-emerald-200/70">
                           {COA_MODULE_CATALOG.practical.categoryLabel}
                         </span>
-                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-black text-emerald-800">
-                          {COA_MODULE_CATALOG.practical.savingsBadge}
-                        </span>
+                        {catalog.practical.savingsBadge && (
+                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-black text-emerald-800">
+                            {catalog.practical.savingsBadge}
+                          </span>
+                        )}
                         <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-900">
-                          {COA_MODULE_CATALOG.practical.valuePill}
+                          {catalog.practical.valuePill}
                         </span>
                       </div>
                       <h3 className="text-sm font-extrabold text-slate-900">
-                        {COA_MODULE_CATALOG.practical.title}
+                        {catalog.practical.title}
                       </h3>
                       <p className="mt-0.5 text-[11.5px] leading-snug text-slate-600">
-                        {COA_MODULE_CATALOG.practical.valueLine}
+                        {catalog.practical.valueLine}
                       </p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <div className="tabular-nums text-[11px] font-bold text-slate-400 line-through">
-                        ₹{COA_MODULE_CATALOG.practical.mrpInr}
-                      </div>
+                      {catalog.practical.mrpInr > catalog.practical.priceInr && (
+                        <div className="tabular-nums text-[11px] font-bold text-slate-400 line-through">
+                          ₹{catalog.practical.mrpInr}
+                        </div>
+                      )}
                       <div className="tabular-nums rounded-xl bg-indigo-100 px-2.5 py-0.5 text-base font-black text-[#05166E]">
-                        ₹{COA_MODULE_CATALOG.practical.priceInr}
+                        ₹{catalog.practical.priceInr}
                       </div>
                     </div>
                   </div>
@@ -472,13 +493,11 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
 
                   <p className="mt-2.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-900">
                     {(() => {
-                      const diff = completeInfo.price - COA_MODULE_CATALOG.practical.priceInr;
-                      if (mods.quiz && diff > 0) {
+                      const diff = Math.max(1, completeInfo.price - catalog.practical.priceInr);
+                      if (mods.quiz) {
                         return `+₹${diff} gets you 31 Visual Theory Notes + Theory Book PDF too in Complete Pass`;
                       }
-                      return diff > 0 && diff !== 50
-                        ? `+₹${diff} gets you everything in Complete Pass`
-                        : COA_MODULE_CATALOG.practical.upgradeNudge;
+                      return `+₹${diff} gets you everything in Complete Pass`;
                     })()}
                   </p>
 
@@ -495,7 +514,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                     )}
                     {paymentBusyKey === 'practical'
                       ? 'Opening PhonePe...'
-                      : 'Unlock Practical Workbook — ₹99'}
+                      : `Unlock Practical Workbook — ₹${catalog.practical.priceInr}`}
                   </button>
                 </div>
               )}
@@ -509,26 +528,30 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-black tracking-wide text-slate-700">
                           {COA_MODULE_CATALOG.quiz.categoryLabel}
                         </span>
-                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-black text-emerald-800">
-                          {COA_MODULE_CATALOG.quiz.savingsBadge}
-                        </span>
+                        {catalog.quiz.savingsBadge && (
+                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-black text-emerald-800">
+                            {catalog.quiz.savingsBadge}
+                          </span>
+                        )}
                         <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-900">
-                          {COA_MODULE_CATALOG.quiz.valuePill}
+                          {catalog.quiz.valuePill}
                         </span>
                       </div>
                       <h3 className="text-sm font-extrabold text-slate-900">
-                        {COA_MODULE_CATALOG.quiz.title}
+                        {catalog.quiz.title}
                       </h3>
                       <p className="mt-0.5 text-[11.5px] leading-snug text-slate-600">
-                        {COA_MODULE_CATALOG.quiz.valueLine}
+                        {catalog.quiz.valueLine}
                       </p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <div className="tabular-nums text-[11px] font-bold text-slate-400 line-through">
-                        ₹{COA_MODULE_CATALOG.quiz.mrpInr}
-                      </div>
+                      {catalog.quiz.mrpInr > catalog.quiz.priceInr && (
+                        <div className="tabular-nums text-[11px] font-bold text-slate-400 line-through">
+                          ₹{catalog.quiz.mrpInr}
+                        </div>
+                      )}
                       <div className="tabular-nums rounded-xl bg-slate-100 px-2.5 py-0.5 text-base font-black text-slate-900">
-                        ₹{COA_MODULE_CATALOG.quiz.priceInr}
+                        ₹{catalog.quiz.priceInr}
                       </div>
                     </div>
                   </div>
@@ -549,7 +572,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                   </ul>
 
                   <p className="mt-2.5 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[11px] font-bold text-emerald-900">
-                    {COA_MODULE_CATALOG.quiz.upgradeNudge}
+                    {catalog.quiz.upgradeNudge}
                   </p>
 
                   <button
@@ -559,7 +582,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                     className="tap-press mt-3 flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 py-2.5 text-xs font-extrabold text-white disabled:opacity-60"
                   >
                     {paymentBusyKey === 'quiz' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-                    {paymentBusyKey === 'quiz' ? 'Opening PhonePe...' : 'Start with Quiz Only — ₹49'}
+                    {paymentBusyKey === 'quiz' ? 'Opening PhonePe...' : `Start with Quiz Only — ₹${catalog.quiz.priceInr}`}
                   </button>
                 </div>
               )}
@@ -567,7 +590,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
               {/* Zero-Risk Smart Upgrade Reassurance Strip */}
               <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center">
                 <p className="text-xs font-bold leading-snug text-emerald-950">
-                  {COA_UPGRADE_REASSURANCE}
+                  {getUpgradeReassuranceText(pricing)}
                 </p>
                 <p className="mt-1 text-[11px] font-medium leading-snug text-emerald-800">
                   {COA_TRUST_LINE}

@@ -205,7 +205,308 @@ export interface CoaPaymentStatusResponse {
   unlockedModules?: UnlockedModules;
 }
 
-export function getEffectiveCompletePassPrice(unlocked?: UnlockedModules): {
+export interface CoaPricingProduct {
+  key: CoaModuleKey;
+  amount: number;
+  mrp: number;
+  discountPct: number;
+  savingsBadge: string;
+}
+
+export interface CoaPricingSnapshot {
+  products: Record<CoaModuleKey, CoaPricingProduct>;
+  separateTotal: number;
+  bundleSavings: number;
+  upgrades: {
+    practical_to_complete: number;
+    combo_to_complete: number;
+    quiz_to_complete: number;
+    quiz_to_combo: number;
+  };
+  updatedAt: string | null;
+  isDefault: boolean;
+  version: number;
+}
+
+const COA_PRICING_CACHE_KEY = 'coa_live_pricing_v1';
+
+const ZERO_PRODUCT = (key: CoaModuleKey): CoaPricingProduct => ({
+  key,
+  amount: 0,
+  mrp: 0,
+  discountPct: 0,
+  savingsBadge: '',
+});
+
+export const DEFAULT_COA_PRICING_SNAPSHOT: CoaPricingSnapshot = PLAY_STORE_READER_MODE
+  ? {
+      products: {
+        complete_pass: ZERO_PRODUCT('complete_pass'),
+        theory_quiz_combo: ZERO_PRODUCT('theory_quiz_combo'),
+        practical: ZERO_PRODUCT('practical'),
+        quiz: ZERO_PRODUCT('quiz'),
+      },
+      separateTotal: 0,
+      bundleSavings: 0,
+      upgrades: {
+        practical_to_complete: 0,
+        combo_to_complete: 0,
+        quiz_to_complete: 0,
+        quiz_to_combo: 0,
+      },
+      updatedAt: null,
+      isDefault: true,
+      version: 0,
+    }
+  : {
+      products: {
+        complete_pass: {
+          key: 'complete_pass',
+          amount: 149,
+          mrp: 299,
+          discountPct: 50,
+          savingsBadge: 'SAVE 50%',
+        },
+        theory_quiz_combo: {
+          key: 'theory_quiz_combo',
+          amount: 99,
+          mrp: 199,
+          discountPct: 50,
+          savingsBadge: 'SAVE 50%',
+        },
+        practical: {
+          key: 'practical',
+          amount: 99,
+          mrp: 199,
+          discountPct: 50,
+          savingsBadge: 'SAVE 50%',
+        },
+        quiz: {
+          key: 'quiz',
+          amount: 49,
+          mrp: 99,
+          discountPct: 50,
+          savingsBadge: 'SAVE 50%',
+        },
+      },
+      separateTotal: 198,
+      bundleSavings: 49,
+      upgrades: {
+        practical_to_complete: 50,
+        combo_to_complete: 50,
+        quiz_to_complete: 100,
+        quiz_to_combo: 50,
+      },
+      updatedAt: null,
+      isDefault: true,
+      version: 0,
+    };
+
+function sanitizePricingSnapshot(raw: unknown): CoaPricingSnapshot | null {
+  if (PLAY_STORE_READER_MODE) return DEFAULT_COA_PRICING_SNAPSHOT;
+  try {
+    if (!raw || typeof raw !== 'object') return null;
+    const obj = raw as Record<string, unknown>;
+    const rawProducts = obj.products as Record<string, Record<string, unknown>> | undefined;
+    if (!rawProducts || typeof rawProducts !== 'object') return null;
+    const keys: CoaModuleKey[] = ['complete_pass', 'theory_quiz_combo', 'practical', 'quiz'];
+    const products = {} as Record<CoaModuleKey, CoaPricingProduct>;
+    for (const k of keys) {
+      const item = rawProducts[k];
+      if (!item || typeof item !== 'object') return null;
+      const amount = Number(item.amount);
+      const mrp = Number(item.mrp);
+      if (!Number.isInteger(amount) || !Number.isInteger(mrp)) return null;
+      if (amount < 1 || amount > 9999 || mrp < amount || mrp > 9999) return null;
+      const discountPct = mrp > amount ? Math.round(((mrp - amount) / mrp) * 100) : 0;
+      products[k] = {
+        key: k,
+        amount,
+        mrp,
+        discountPct,
+        savingsBadge: discountPct > 0 ? `SAVE ${discountPct}%` : '',
+      };
+    }
+    const cp = products.complete_pass.amount;
+    const tq = products.theory_quiz_combo.amount;
+    const pr = products.practical.amount;
+    const qz = products.quiz.amount;
+    if (cp < pr || cp < tq || pr < qz || tq < qz) return null;
+    const separateTotal = pr + tq;
+    return {
+      products,
+      separateTotal,
+      bundleSavings: Math.max(0, separateTotal - cp),
+      upgrades: {
+        practical_to_complete: Math.max(1, cp - pr),
+        combo_to_complete: Math.max(1, cp - tq),
+        quiz_to_complete: Math.max(1, cp - qz),
+        quiz_to_combo: Math.max(1, tq - qz),
+      },
+      updatedAt: typeof obj.updatedAt === 'string' ? obj.updatedAt : null,
+      isDefault: Boolean(obj.isDefault),
+      version: Number.isFinite(Number(obj.version)) ? Number(obj.version) : 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+let currentCoaPricing: CoaPricingSnapshot | null = null;
+const pricingListeners = new Set<(snapshot: CoaPricingSnapshot) => void>();
+let inFlightPricingFetch: Promise<CoaPricingSnapshot> | null = null;
+let lastPricingFetchAt = 0;
+const PRICING_REFETCH_COOLDOWN_MS = 30_000;
+
+function readPricingFromStorage(): CoaPricingSnapshot | null {
+  if (PLAY_STORE_READER_MODE) return DEFAULT_COA_PRICING_SNAPSHOT;
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(COA_PRICING_CACHE_KEY);
+    if (!raw) return null;
+    return sanitizePricingSnapshot(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
+
+function writePricingToStorage(snapshot: CoaPricingSnapshot): void {
+  if (PLAY_STORE_READER_MODE) return;
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(COA_PRICING_CACHE_KEY, JSON.stringify(snapshot));
+  } catch {
+    // Non-fatal storage error
+  }
+}
+
+export function getCachedCoaPricing(): CoaPricingSnapshot {
+  if (PLAY_STORE_READER_MODE) return DEFAULT_COA_PRICING_SNAPSHOT;
+  if (!currentCoaPricing) {
+    currentCoaPricing = readPricingFromStorage() ?? DEFAULT_COA_PRICING_SNAPSHOT;
+  }
+  return currentCoaPricing;
+}
+
+export function subscribeCoaPricing(
+  cb: (snapshot: CoaPricingSnapshot) => void,
+): () => void {
+  if (PLAY_STORE_READER_MODE) {
+    return () => undefined;
+  }
+  pricingListeners.add(cb);
+  return () => {
+    pricingListeners.delete(cb);
+  };
+}
+
+export async function fetchLiveCoaPricing(force = false): Promise<CoaPricingSnapshot> {
+  if (PLAY_STORE_READER_MODE) return DEFAULT_COA_PRICING_SNAPSHOT;
+  const now = Date.now();
+  if (!force && currentCoaPricing && now - lastPricingFetchAt < PRICING_REFETCH_COOLDOWN_MS) {
+    return currentCoaPricing;
+  }
+  if (inFlightPricingFetch) return inFlightPricingFetch;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return getCachedCoaPricing();
+  }
+  lastPricingFetchAt = now;
+  inFlightPricingFetch = (async () => {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 10_000);
+      try {
+        const res = await fetch(`${COA_API_BASE}/api/coa/pricing`, {
+          method: 'GET',
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        if (!res.ok) return getCachedCoaPricing();
+        const data = await res.json().catch(() => null);
+        const parsed = sanitizePricingSnapshot(data);
+        if (!parsed) return getCachedCoaPricing();
+        const prevJson = JSON.stringify(currentCoaPricing?.products ?? null);
+        const nextJson = JSON.stringify(parsed.products);
+        currentCoaPricing = parsed;
+        writePricingToStorage(parsed);
+        if (prevJson !== nextJson) {
+          for (const listener of pricingListeners) {
+            try {
+              listener(parsed);
+            } catch {
+              // Ignore listener errors
+            }
+          }
+        }
+        return parsed;
+      } finally {
+        clearTimeout(timer);
+      }
+    } catch {
+      return getCachedCoaPricing();
+    } finally {
+      inFlightPricingFetch = null;
+    }
+  })();
+  return inFlightPricingFetch;
+}
+
+export function getDynamicModuleCatalog(
+  pricingOverride?: CoaPricingSnapshot,
+): Record<CoaModuleKey, CoaModuleSpec> {
+  if (PLAY_STORE_READER_MODE) return COA_MODULE_CATALOG;
+  const p = pricingOverride ?? getCachedCoaPricing();
+  const cp = p.products.complete_pass;
+  const tq = p.products.theory_quiz_combo;
+  const pr = p.products.practical;
+  const qz = p.products.quiz;
+  const valueLine =
+    p.bundleSavings > 0
+      ? `Worth ₹${p.separateTotal} separately (Practical ₹${pr.amount} + Theory & Quiz ₹${tq.amount}) — Save ₹${p.bundleSavings} instantly!`
+      : `Complete TN DoTE COA Paper I & II prep (Practical ₹${pr.amount} + Theory & Quiz ₹${tq.amount}).`;
+  return {
+    complete_pass: {
+      ...COA_MODULE_CATALOG.complete_pass,
+      priceInr: cp.amount,
+      mrpInr: cp.mrp,
+      savingsBadge: cp.savingsBadge,
+      valueLine,
+    },
+    theory_quiz_combo: {
+      ...COA_MODULE_CATALOG.theory_quiz_combo,
+      priceInr: tq.amount,
+      mrpInr: tq.mrp,
+      savingsBadge: tq.savingsBadge,
+      upgradePriceInr: p.upgrades.quiz_to_combo,
+      upgradeNudge: `+₹${p.upgrades.combo_to_complete} gets you Practical too in Complete Pass`,
+    },
+    quiz: {
+      ...COA_MODULE_CATALOG.quiz,
+      priceInr: qz.amount,
+      mrpInr: qz.mrp,
+      savingsBadge: qz.savingsBadge,
+      upgradeNudge: `Upgrade to Complete Pass anytime by paying only the difference (+₹${p.upgrades.quiz_to_complete})!`,
+    },
+    practical: {
+      ...COA_MODULE_CATALOG.practical,
+      priceInr: pr.amount,
+      mrpInr: pr.mrp,
+      savingsBadge: pr.savingsBadge,
+      upgradeNudge: `+₹${p.upgrades.practical_to_complete} gets you everything in Complete Pass`,
+    },
+  };
+}
+
+export function getUpgradeReassuranceText(pricingOverride?: CoaPricingSnapshot): string {
+  if (PLAY_STORE_READER_MODE) return '';
+  const p = pricingOverride ?? getCachedCoaPricing();
+  return `Start with ₹${p.products.quiz.amount} — upgrade anytime by paying only the price difference. Zero money wasted.`;
+}
+
+export function getEffectiveCompletePassPrice(
+  unlocked?: UnlockedModules,
+  pricingOverride?: CoaPricingSnapshot,
+): {
   price: number;
   mrp: number;
   creditAmount: number;
@@ -216,50 +517,66 @@ export function getEffectiveCompletePassPrice(unlocked?: UnlockedModules): {
   if (PLAY_STORE_READER_MODE) {
     return { price: 0, mrp: 0, creditAmount: 0, creditLabel: '', isUpgrade: false, label: '' };
   }
+  const p = pricingOverride ?? getCachedCoaPricing();
+  const cp = p.products.complete_pass;
+  const tq = p.products.theory_quiz_combo;
+  const pr = p.products.practical;
+  const qz = p.products.quiz;
   const hasCombo = Boolean(unlocked?.theory && unlocked?.quiz);
   if (unlocked?.practical && unlocked?.quiz && !unlocked?.theory) {
+    const diff = p.upgrades.practical_to_complete;
     return {
-      price: 50,
-      mrp: 149,
-      creditAmount: 99,
-      creditLabel: 'Upgrade Credit Applied (-₹99)',
+      price: diff,
+      mrp: cp.amount,
+      creditAmount: pr.amount,
+      creditLabel: `Upgrade Credit Applied (-₹${pr.amount})`,
       isUpgrade: true,
-      label: 'Pay only ₹50 more to add all 31 Visual Theory Notes + 304-Page Theory Book PDF (Instant Offline Access).',
+      label: `Pay only ₹${diff} more to add all 31 Visual Theory Notes + 304-Page Theory Book PDF (Instant Offline Access).`,
     };
   }
   if (unlocked?.practical || hasCombo) {
+    const diff = hasCombo ? p.upgrades.combo_to_complete : p.upgrades.practical_to_complete;
+    const credit = hasCombo ? tq.amount : pr.amount;
     return {
-      price: 50,
-      mrp: 149,
-      creditAmount: 99,
-      creditLabel: 'Upgrade Credit Applied (-₹99)',
+      price: diff,
+      mrp: cp.amount,
+      creditAmount: credit,
+      creditLabel: `Upgrade Credit Applied (-₹${credit})`,
       isUpgrade: true,
       label: hasCombo
-        ? 'Pay only ₹50 more to add the 112-Page DoTE Practical Workbook PDF!'
-        : 'Pay only ₹50 more to add 31 Visual Theory Notes + All 62 Quizzes (2,030 Exam Qs)!',
+        ? `Pay only ₹${diff} more to add the 112-Page DoTE Practical Workbook PDF!`
+        : `Pay only ₹${diff} more to add 31 Visual Theory Notes + All 62 Quizzes (2,030 Exam Qs)!`,
     };
   }
   if (unlocked?.quiz) {
+    const diff = p.upgrades.quiz_to_complete;
     return {
-      price: 100,
-      mrp: 149,
-      creditAmount: 49,
-      creditLabel: 'Upgrade Credit Applied (-₹49)',
+      price: diff,
+      mrp: cp.amount,
+      creditAmount: qz.amount,
+      creditLabel: `Upgrade Credit Applied (-₹${qz.amount})`,
       isUpgrade: true,
-      label: 'Pay only ₹100 more to unlock 31 Visual Theory Notes & 112-Page Practical Workbook PDF!',
+      label: `Pay only ₹${diff} more to unlock 31 Visual Theory Notes & 112-Page Practical Workbook PDF!`,
     };
   }
+  const worthLine =
+    p.bundleSavings > 0
+      ? `Worth ₹${p.separateTotal} separately (Practical ₹${pr.amount} + Theory & Quiz ₹${tq.amount}) — Save ₹${p.bundleSavings} instantly!`
+      : `Complete TN DoTE COA Paper I & II prep (Practical ₹${pr.amount} + Theory & Quiz ₹${tq.amount}).`;
   return {
-    price: 149,
-    mrp: 299,
+    price: cp.amount,
+    mrp: cp.mrp,
     creditAmount: 0,
     creditLabel: '',
     isUpgrade: false,
-    label: 'Worth ₹198 separately (Practical ₹99 + Theory & Quiz ₹99) — Save ₹49 instantly!',
+    label: worthLine,
   };
 }
 
-export function getEffectiveComboPrice(unlocked?: UnlockedModules): {
+export function getEffectiveComboPrice(
+  unlocked?: UnlockedModules,
+  pricingOverride?: CoaPricingSnapshot,
+): {
   price: number;
   mrp: number;
   creditAmount: number;
@@ -269,12 +586,15 @@ export function getEffectiveComboPrice(unlocked?: UnlockedModules): {
   if (PLAY_STORE_READER_MODE) {
     return { price: 0, mrp: 0, creditAmount: 0, creditLabel: '', isUpgrade: false };
   }
+  const p = pricingOverride ?? getCachedCoaPricing();
+  const tq = p.products.theory_quiz_combo;
+  const qz = p.products.quiz;
   const isUpgrade = Boolean(unlocked?.quiz && !unlocked?.theory);
   return {
-    price: isUpgrade ? 50 : 99,
-    mrp: isUpgrade ? 99 : 199,
-    creditAmount: isUpgrade ? 49 : 0,
-    creditLabel: isUpgrade ? 'Upgrade Credit Applied (-₹49)' : '',
+    price: isUpgrade ? p.upgrades.quiz_to_combo : tq.amount,
+    mrp: isUpgrade ? tq.amount : tq.mrp,
+    creditAmount: isUpgrade ? qz.amount : 0,
+    creditLabel: isUpgrade ? `Upgrade Credit Applied (-₹${qz.amount})` : '',
     isUpgrade,
   };
 }
@@ -390,6 +710,7 @@ export async function initiateCoaPhonePeCheckout(params: {
   email: string;
   name: string;
   mobile: string;
+  expectedAmount?: number;
 }): Promise<CoaInitiatePaymentResponse> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return {
@@ -425,6 +746,7 @@ export async function initiateCoaPhonePeCheckout(params: {
           email: params.email,
           fullName: params.name,
           mobile: params.mobile,
+          ...(params.expectedAmount !== undefined ? { expectedAmount: params.expectedAmount } : {}),
         }),
         signal: controller.signal,
       });

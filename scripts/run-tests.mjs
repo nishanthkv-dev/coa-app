@@ -264,7 +264,7 @@ try {
     assert.ok(mobileInputSrc.includes('PLAY_STORE_READER_MODE'), 'MobileDigitInput must guard receipts copy in Reader Mode');
 
     const quizzesSrc = fs.readFileSync(path.join(ROOT, 'src/components/QuizzesTab.tsx'), 'utf8').replace(/\r\n/g, '\n');
-    assert.ok(quizzesSrc.includes("PLAY_STORE_READER_MODE ? 'Account Access'"));
+    assert.ok(/PLAY_STORE_READER_MODE\s*\?\s*'Account Access'/.test(quizzesSrc));
     assert.ok(quizzesSrc.includes("PLAY_STORE_READER_MODE\n                  ? 'Unit 1 Subtopic 1"));
 
     const notifSrc = fs.readFileSync(path.join(ROOT, 'src/lib/notificationService.ts'), 'utf8');
@@ -673,9 +673,18 @@ try {
           return { configured: true, ok: true, redirectUrl: 'https://pay.invalid/ok' };
         },
       });
-      const rInit = await h.invoke('POST', '/api/coa/payments/initiate', {
+      // Tampered client amount is strictly rejected with 409 AMOUNT_MISMATCH (fail closed)
+      const rTamper = await h.invoke('POST', '/api/coa/payments/initiate', {
         headers: { authorization: 'Bearer tok_stu1' },
         body: { moduleKey: 'complete_pass', amount: 1, price: 1 },
+      });
+      assert.equal(rTamper.status, 409);
+      assert.equal(rTamper.body.code, 'AMOUNT_MISMATCH');
+
+      // Valid initiate enforces server-side 14900 paise
+      const rInit = await h.invoke('POST', '/api/coa/payments/initiate', {
+        headers: { authorization: 'Bearer tok_stu1' },
+        body: { moduleKey: 'complete_pass' },
       });
       assert.equal(rInit.status, 200);
       assert.equal(seenPaise, 14900);
@@ -873,10 +882,13 @@ try {
           return { configured: true, ok: true, redirectUrl: 'https://pay.invalid/ok' };
         },
       });
-      await h.invoke('POST', '/api/coa/payments/initiate', { headers: { authorization: 'Bearer tok_stu1' }, body: { moduleKey: 'complete_pass', amount: 1 } });
-      await h.invoke('POST', '/api/coa/payments/initiate', { headers: { authorization: 'Bearer tok_stu1' }, body: { moduleKey: 'practical', amount: 1 } });
-      await h.invoke('POST', '/api/coa/payments/initiate', { headers: { authorization: 'Bearer tok_stu1' }, body: { moduleKey: 'theory_quiz_combo', amount: 1 } });
-      await h.invoke('POST', '/api/coa/payments/initiate', { headers: { authorization: 'Bearer tok_stu1' }, body: { moduleKey: 'quiz', amount: 1 } });
+      // Tampered amount: 1 must be strictly rejected with 409 AMOUNT_MISMATCH
+      const rTampered = await h.invoke('POST', '/api/coa/payments/initiate', { headers: { authorization: 'Bearer tok_stu1' }, body: { moduleKey: 'complete_pass', amount: 1 } });
+      assert.equal(rTampered.status, 409);
+      await h.invoke('POST', '/api/coa/payments/initiate', { headers: { authorization: 'Bearer tok_stu1' }, body: { moduleKey: 'complete_pass' } });
+      await h.invoke('POST', '/api/coa/payments/initiate', { headers: { authorization: 'Bearer tok_stu1' }, body: { moduleKey: 'practical' } });
+      await h.invoke('POST', '/api/coa/payments/initiate', { headers: { authorization: 'Bearer tok_stu1' }, body: { moduleKey: 'theory_quiz_combo' } });
+      await h.invoke('POST', '/api/coa/payments/initiate', { headers: { authorization: 'Bearer tok_stu1' }, body: { moduleKey: 'quiz' } });
       assert.deepEqual(seen, [14900, 9900, 9900, 4900]);
 
       // Quiz (49) -> Combo (50) = 99; Quiz (49) -> Complete Pass (100) = 149
@@ -1801,7 +1813,7 @@ try {
       assert.ok(mcSrc.includes("PLAY_STORE_READER_MODE ? 'My Library' : 'My Courses'"), 'MyCoursesTab must show My Library in Reader Mode');
 
       const qtSrc = fs.readFileSync(path.join(ROOT, 'src/components/QuizzesTab.tsx'), 'utf8');
-      assert.ok(qtSrc.includes("PLAY_STORE_READER_MODE ? 'Account Access'"), 'QuizzesTab must show Account Access in Reader Mode');
+      assert.ok(/PLAY_STORE_READER_MODE\s*\?\s*'Account Access'/.test(qtSrc), 'QuizzesTab must show Account Access in Reader Mode');
 
       const ymlSrc = fs.readFileSync(path.join(ROOT, '.github/workflows/build-release-aab.yml'), 'utf8');
       assert.ok((ymlSrc.match(/\|payment-return\|/g) || []).length >= 2, 'CI grep must catch bare payment-return in both dist and AAB scans');
@@ -1871,6 +1883,355 @@ try {
       assert.equal(ppMod.isPdfUnlocked('practical', mk({ theory_quiz_combo: true })), false);
       assert.equal(ppMod.isPdfUnlocked('practical', mk({ practical: true })), true);
       assert.equal(ppMod.isPdfUnlocked('practical', mk({ complete_pass: true })), true);
+    });
+
+    console.log('\n=== 7. MASTER UPGRADE SUITE (Dynamic Pricing, Search, Flashcards, Glossary, CBT) ===');
+
+    await test('DynamicPricing-Security', 'auth guards (401/403), validation (400), ₹149->₹199 mid-checkout snapshot safety, reset, and historical immutability', async () => {
+      const authErr = Object.assign(new Error('Unauthorized'), { statusCode: 401 });
+      const hNoAuth = makeHarness({
+        requireAdmin: async () => { throw authErr; },
+      });
+      const rUnauthPut = await hNoAuth.invoke('PUT', '/api/admin/coa/pricing', {
+        body: { products: { complete_pass: { amount: 199, mrp: 299 }, theory_quiz_combo: { amount: 99, mrp: 199 }, practical: { amount: 99, mrp: 199 }, quiz: { amount: 49, mrp: 99 } } },
+      });
+      assert.ok(rUnauthPut.status === 401 || rUnauthPut.status === 403, `Expected 401/403, got ${rUnauthPut.status}`);
+      const rUnauthReset = await hNoAuth.invoke('POST', '/api/admin/coa/pricing/reset', { body: {} });
+      assert.ok(rUnauthReset.status === 401 || rUnauthReset.status === 403, `Expected 401/403, got ${rUnauthReset.status}`);
+
+      // Also verify 403 propagates cleanly
+      const hForbid = makeHarness({
+        requireAdmin: async () => { throw Object.assign(new Error('Forbidden'), { statusCode: 403 }); },
+      });
+      const rForbidPut = await hForbid.invoke('PUT', '/api/admin/coa/pricing', { body: {} });
+      assert.equal(rForbidPut.status, 403);
+
+      let statusAmtPaise = 14900;
+      const seenInitiatePaise = [];
+      const h = makeHarness({
+        initiatePaymentFn: async ({ amountPaise }) => {
+          seenInitiatePaise.push(amountPaise);
+          return { configured: true, ok: true, redirectUrl: `https://pay.invalid/checkout?amt=${amountPaise}` };
+        },
+        checkOrderStatusFn: async () => ({
+          configured: true,
+          blocked: false,
+          status: 'PAID',
+          amountPaise: statusAmtPaise,
+          gatewayTxnId: 'PP_DYN',
+        }),
+      });
+
+      // Reset cache before asserting defaults
+      coaMod.bustCoaPricingCache?.(h.db);
+
+      // Invalid payloads -> 400
+      const baseProducts = {
+        complete_pass: { amount: 149, mrp: 299 },
+        theory_quiz_combo: { amount: 99, mrp: 199 },
+        practical: { amount: 99, mrp: 199 },
+        quiz: { amount: 49, mrp: 99 },
+      };
+      const badPayloads = [
+        { ...baseProducts, quiz: { amount: 0, mrp: 99 } },
+        { ...baseProducts, practical: { amount: -5, mrp: 199 } },
+        { ...baseProducts, complete_pass: { amount: 250, mrp: 199 } }, // mrp < amount
+        { ...baseProducts, quiz: { amount: 180, mrp: 199 } }, // quiz > complete_pass
+      ];
+      for (const bad of badPayloads) {
+        const rBad = await h.invoke('PUT', '/api/admin/coa/pricing', { body: { products: bad } });
+        assert.equal(rBad.status, 400, `Expected 400 for payload ${JSON.stringify(bad)}`);
+      }
+
+      // Seed an existing historical PAID student + payment before any price change
+      await h.invoke('POST', '/api/coa/student/sync', { headers: { authorization: 'Bearer tok_stu1' }, body: { fullName: 'Hist' } });
+      const histPay = await h.invoke('POST', '/api/coa/payments/initiate', { headers: { authorization: 'Bearer tok_stu1' }, body: { moduleKey: 'complete_pass' } });
+      const histTxn = histPay.body.payment.txnId;
+      await h.invoke('GET', `/api/coa/payments/status/${histTxn}`, { headers: { authorization: 'Bearer tok_stu1' } });
+      const histSnapBefore = structuredClone(h.db._cols.get('coa_payments').get(histTxn));
+      const histEntBefore = structuredClone(h.db._cols.get('coa_students').get('stu_1').unlockedModules);
+
+      // Start an in-flight ₹149 order for stu_2 BEFORE price bump
+      const inflight = await h.invoke('POST', '/api/coa/payments/initiate', {
+        headers: { authorization: 'Bearer tok_stu2' },
+        body: { moduleKey: 'complete_pass' },
+      });
+      const inflightTxn = inflight.body.payment.txnId;
+      assert.equal(h.db._cols.get('coa_payments').get(inflightTxn).expectedAmountPaise, 14900);
+
+      // Admin updates complete_pass to ₹199 (MRP ₹399)
+      const rUpd = await h.invoke('PUT', '/api/admin/coa/pricing', {
+        body: {
+          products: {
+            complete_pass: { amount: 199, mrp: 399 },
+            theory_quiz_combo: { amount: 99, mrp: 199 },
+            practical: { amount: 99, mrp: 199 },
+            quiz: { amount: 49, mrp: 99 },
+          },
+        },
+      });
+      assert.equal(rUpd.status, 200);
+
+      // Public GET /api/coa/pricing reflects ₹199 and Quiz -> Complete Pass = ₹150 (no PII/history leak)
+      const rPub = await h.invoke('GET', '/api/coa/pricing');
+      assert.equal(rPub.status, 200);
+      assert.equal(rPub.body.products.complete_pass.amount, 199);
+      assert.equal(rPub.body.upgrades.quiz_to_complete, 150);
+      assert.equal('history' in rPub.body, false);
+      assert.equal('updatedBy' in rPub.body, false);
+
+      // New order enforces 19900 paise (rejects tampered client amount: 149)
+      const rNew = await h.invoke('POST', '/api/coa/payments/initiate', {
+        headers: { authorization: 'Bearer tok_stu2' },
+        body: { moduleKey: 'complete_pass', amount: 149, forceNew: true },
+      });
+      assert.equal(rNew.status, 409); // tampered amount rejected
+      const rNewOk = await h.invoke('POST', '/api/coa/payments/initiate', {
+        headers: { authorization: 'Bearer tok_stu2' },
+        body: { moduleKey: 'complete_pass', forceNew: true },
+      });
+      assert.equal(rNewOk.status, 200);
+      assert.equal(rNewOk.body.payment.amount, 199);
+      assert.equal(seenInitiatePaise[seenInitiatePaise.length - 1], 19900);
+
+      // In-flight ₹149 order STILL verifies cleanly at 14900 paise (NO AMOUNT_MISMATCH!)
+      statusAmtPaise = 14900;
+      const rInflightVerify = await h.invoke('GET', `/api/coa/payments/status/${inflightTxn}`, {
+        headers: { authorization: 'Bearer tok_stu2' },
+      });
+      assert.equal(rInflightVerify.body.status, 'PAID');
+      assert.notEqual(rInflightVerify.body.code, 'AMOUNT_MISMATCH');
+      assert.equal(rInflightVerify.body.unlocked, true);
+
+      // Reset restores exact defaults: 149 / 99 / 99 / 49
+      const rReset = await h.invoke('POST', '/api/admin/coa/pricing/reset', { body: {} });
+      assert.equal(rReset.status, 200);
+      const rPubAfter = await h.invoke('GET', '/api/coa/pricing');
+      assert.equal(rPubAfter.body.products.complete_pass.amount, 149);
+      assert.equal(rPubAfter.body.products.theory_quiz_combo.amount, 99);
+      assert.equal(rPubAfter.body.products.practical.amount, 99);
+      assert.equal(rPubAfter.body.products.quiz.amount, 49);
+      assert.equal(rPubAfter.body.upgrades.quiz_to_complete, 100);
+
+      // Historical payment & student entitlements untouched
+      assert.deepEqual(h.db._cols.get('coa_payments').get(histTxn), histSnapBefore);
+      assert.deepEqual(h.db._cols.get('coa_students').get('stu_1').unlockedModules, histEntBefore);
+    });
+
+    await test('DynamicPricing-ClientAndReader', 'live pricing cache/fallback/subscription works in Normal Mode and suppresses /api/coa/pricing in Reader Mode', async () => {
+      localStorage.clear();
+      const prevFetch = globalThis.fetch;
+      try {
+        const buildPpWithMode = async (readerMode, tag) => {
+          const outfile = path.join(tmpDir, `pp_dyn_${tag}.mjs`);
+          await esbuild.build({
+            entryPoints: [path.join(ROOT, 'src/lib/phonepeService.ts')],
+            outfile,
+            bundle: true,
+            platform: 'node',
+            format: 'esm',
+            plugins: [{
+              name: `mock-fb-${tag}`,
+              setup(build) {
+                build.onResolve({ filter: /firebaseService$/ }, (args) => ({ path: args.path, namespace: `mfb-${tag}` }));
+                build.onLoad({ filter: /.*/, namespace: `mfb-${tag}` }, () => ({
+                  contents: `
+                    export const COA_API_BASE = 'https://example.invalid';
+                    export const getCurrentFirebaseIdToken = async () => null;
+                    export const fetchWithAuthRefresh = async (u, i) => globalThis.fetch(u, i);
+                  `,
+                  loader: 'js',
+                }));
+                build.onResolve({ filter: /^@capacitor\// }, (args) => ({ path: args.path, namespace: `mc-${tag}` }));
+                build.onLoad({ filter: /.*/, namespace: `mc-${tag}` }, () => ({
+                  contents: `export const Capacitor = { isNativePlatform: () => false };`,
+                  loader: 'js',
+                }));
+              },
+            }],
+            define: {
+              'import.meta.env': JSON.stringify({
+                VITE_PLAY_STORE_READER_MODE: readerMode ? 'true' : 'false',
+              }),
+            },
+          });
+          return import(pathToFileURL(outfile).href);
+        };
+
+        const normal = await buildPpWithMode(false, 'normal');
+        assert.equal(normal.getCachedCoaPricing().products.complete_pass.amount, 149);
+
+        // Offline failure falls back cleanly to cached/default snapshot
+        globalThis.fetch = async () => { throw new Error('offline'); };
+        const fbSnap = await normal.fetchLiveCoaPricing(true);
+        assert.equal(fbSnap.products.complete_pass.amount, 149);
+
+        // Live fetch updates subscribers, localStorage cache & effective price helper
+        let notified = null;
+        const unsub = normal.subscribeCoaPricing((s) => { notified = s; });
+        globalThis.fetch = async () => ({
+          ok: true,
+          status: 200,
+          json: async () => ({
+            ok: true,
+            products: {
+              complete_pass: { key: 'complete_pass', amount: 199, mrp: 399, discountPct: 50, savingsBadge: 'SAVE 50%' },
+              theory_quiz_combo: { key: 'theory_quiz_combo', amount: 99, mrp: 199, discountPct: 50, savingsBadge: 'SAVE 50%' },
+              practical: { key: 'practical', amount: 99, mrp: 199, discountPct: 50, savingsBadge: 'SAVE 50%' },
+              quiz: { key: 'quiz', amount: 49, mrp: 99, discountPct: 50, savingsBadge: 'SAVE 50%' },
+            },
+            separateTotal: 198,
+            bundleSavings: 0,
+            upgrades: { practical_to_complete: 100, combo_to_complete: 100, quiz_to_complete: 150, quiz_to_combo: 50 },
+            updatedAt: '2026-12-28T00:00:00.000Z',
+            isDefault: false,
+            version: 2,
+          }),
+        });
+        const live = await normal.fetchLiveCoaPricing(true);
+        unsub();
+        assert.equal(live.products.complete_pass.amount, 199);
+        assert.equal(notified?.products?.complete_pass?.amount, 199);
+        const eff = normal.getEffectiveCompletePassPrice({ quiz: true });
+        assert.equal(eff.price, 150);
+        assert.equal(eff.isUpgrade, true);
+        assert.equal(eff.creditAmount, 49);
+        assert.ok(localStorage.getItem('coa_live_pricing_v1'));
+
+        // Reader Mode MUST suppress /api/coa/pricing network fetch completely
+        let readerFetchCalls = 0;
+        globalThis.fetch = async () => { readerFetchCalls += 1; throw new Error('must not fetch'); };
+        const reader = await buildPpWithMode(true, 'reader');
+        assert.equal(reader.PLAY_STORE_READER_MODE, true);
+        const rSnap = await reader.fetchLiveCoaPricing(true);
+        assert.equal(readerFetchCalls, 0);
+        assert.equal(rSnap.products.complete_pass.amount, 0);
+      } finally {
+        globalThis.fetch = prevFetch;
+      }
+    });
+
+    await test('SearchFlashcardsGlossary', '68 shortcuts (15 free / 53 paid), 68 glossary terms (Unit 1 free / Units 2-7 paid), and GlobalSearchModal covers all 5 sources', async () => {
+      const sc = await loadTsWithMocks('src/lib/shortcutFlashcards.ts');
+      const gl = await loadTsWithMocks('src/lib/bilingualGlossary.ts');
+
+      assert.ok(sc.SHORTCUT_FLASHCARDS.length >= 60, `Expected >= 60 shortcuts, got ${sc.SHORTCUT_FLASHCARDS.length}`);
+      const freeSc = sc.SHORTCUT_FLASHCARDS.filter((c) => c.isFree);
+      const paidSc = sc.SHORTCUT_FLASHCARDS.filter((c) => !c.isFree);
+      assert.equal(freeSc.length, 15, 'Exactly 15 shortcuts must be free');
+      assert.ok(paidSc.length >= 45);
+      const mk = (o = {}) => ({ practical: false, theory: false, quiz: false, theory_quiz_combo: false, complete_pass: false, ...o });
+      assert.equal(sc.isShortcutUnlocked(freeSc[0], mk()), true);
+      assert.equal(sc.isShortcutUnlocked(paidSc[0], mk()), false);
+      assert.equal(sc.isShortcutUnlocked(paidSc[0], mk({ practical: true })), false);
+      assert.equal(sc.isShortcutUnlocked(paidSc[0], mk({ quiz: true })), true);
+      assert.equal(sc.isShortcutUnlocked(paidSc[0], mk({ theory_quiz_combo: true })), true);
+      assert.equal(sc.isShortcutUnlocked(paidSc[0], mk({ complete_pass: true })), true);
+
+      // Unique IDs & populated MS/LO keys
+      assert.equal(new Set(sc.SHORTCUT_FLASHCARDS.map((c) => c.id)).size, sc.SHORTCUT_FLASHCARDS.length);
+      for (const c of sc.SHORTCUT_FLASHCARDS) {
+        assert.ok(c.action && c.msKeys && c.loKeys, `Incomplete shortcut ${c.id}`);
+      }
+
+      // Glossary freemium: Unit 1 free, Units 2-7 paid
+      assert.ok(gl.BILINGUAL_GLOSSARY.length >= 60, `Expected >= 60 glossary terms, got ${gl.BILINGUAL_GLOSSARY.length}`);
+      const u1Terms = gl.BILINGUAL_GLOSSARY.filter((t) => t.unit === 1);
+      const paidTerms = gl.BILINGUAL_GLOSSARY.filter((t) => t.unit >= 2);
+      assert.ok(u1Terms.length >= 8 && paidTerms.length >= 48);
+      assert.equal(gl.isGlossaryTermUnlocked(u1Terms[0], mk()), true);
+      assert.equal(gl.isGlossaryTermUnlocked(paidTerms[0], mk()), false);
+      assert.equal(gl.isGlossaryTermUnlocked(paidTerms[0], mk({ quiz: true })), false);
+      assert.equal(gl.isGlossaryTermUnlocked(paidTerms[0], mk({ practical: true })), false);
+      assert.equal(gl.isGlossaryTermUnlocked(paidTerms[0], mk({ theory_quiz_combo: true })), true);
+      assert.equal(gl.isGlossaryTermUnlocked(paidTerms[0], mk({ complete_pass: true })), true);
+      for (const t of gl.BILINGUAL_GLOSSARY) {
+        assert.ok(t.english && t.tamil && t.tanglish, `Incomplete bilingual term ${t.id}`);
+      }
+
+      // GlobalSearchModal covers Notes, Visuals, Quizzes, Shortcuts, Glossary with EN/Tamil/Tanglish + Back handler
+      const gsmSrc = fs.readFileSync(path.join(ROOT, 'src/components/GlobalSearchModal.tsx'), 'utf8');
+      for (const tok of ['THEORY_NOTES', 'SHORTCUT_FLASHCARDS', 'BILINGUAL_GLOSSARY', 'THEORY_BOOK_VISUALS', 'registerBackHandler', 'modal-max-h']) {
+        assert.ok(gsmSrc.includes(tok), `GlobalSearchModal missing ${tok}`);
+      }
+      assert.ok(gsmSrc.includes('tamil') && gsmSrc.includes('tanglish'));
+    });
+
+    await test('CBT-Simulator', 'Mock #1 free & deterministic, 40Q/50M/60m balanced 7/7 units, strict submit-only reveal, scoring & Back handler', async () => {
+      const cbt = await loadTsWithMocks('src/lib/cbtPaperBuilder.ts');
+      const allQs = [];
+      const seenFiles = new Set();
+      const allEntries = [
+        ...manifest.modules.units,
+        ...manifest.modules.pyq,
+        ...manifest.modules.govt_model,
+        ...manifest.modules.model_tests,
+      ];
+      for (const e of allEntries) {
+        const fp = path.join(ROOT, 'public/coa_question_bank', e.json_path);
+        if (!seenFiles.has(fp)) {
+          seenFiles.add(fp);
+          const data = JSON.parse(fs.readFileSync(fp, 'utf8'));
+          allQs.push(...data.questions);
+        }
+      }
+
+      const mk = (o = {}) => ({ practical: false, theory: false, quiz: false, theory_quiz_combo: false, complete_pass: false, ...o });
+      assert.equal(cbt.isCbtMockUnlocked(1, mk()), true);
+      assert.equal(cbt.isCbtMockUnlocked(2, mk()), false);
+      assert.equal(cbt.isCbtMockUnlocked(2, mk({ practical: true })), false);
+      assert.equal(cbt.isCbtMockUnlocked(2, mk({ quiz: true })), true);
+      assert.equal(cbt.isCbtMockUnlocked(3, mk({ theory_quiz_combo: true })), true);
+      assert.equal(cbt.isCbtMockUnlocked(4, mk({ complete_pass: true })), true);
+
+      const p1a = cbt.buildCbtPaperFromPool(allQs, { mockNumber: 1 });
+      const p1b = cbt.buildCbtPaperFromPool(allQs, { mockNumber: 1 });
+      assert.equal(p1a.questions.length, 40);
+      assert.equal(new Set(p1a.questions.map((q) => q.id)).size, 40);
+      assert.equal(p1a.maxMarks, 50);
+      assert.equal(p1a.durationSeconds, 3600);
+      assert.equal(p1a.questions.reduce((s, q) => s + q.marks, 0), 50);
+      assert.equal(Object.keys(p1a.unitCounts).length, 7);
+      assert.deepEqual(p1a.questions.map((q) => q.id), p1b.questions.map((q) => q.id));
+
+      const byType = p1a.questions.reduce((acc, q) => ({ ...acc, [q.question_type]: (acc[q.question_type] || 0) + 1 }), {});
+      assert.equal(byType.mcq, 10);
+      assert.equal(byType.two_statement, 10);
+      assert.equal(byType.match, 10);
+      assert.equal(byType.true_false, 10);
+
+      // Pure scoring: 1 wrong, 1 correct (2-mark), 38 skipped -> score 2, wrong_question_ids length === 1
+      const twoStmtQ = p1a.questions.find((q) => q.question_type === 'two_statement');
+      const mcqQ = p1a.questions.find((q) => q.question_type === 'mcq');
+      const wrongOpt = Object.keys(mcqQ.options).find((k) => k !== mcqQ.correct_answer);
+      const partial = cbt.computeCbtAttempt(
+        p1a,
+        { [twoStmtQ.id]: twoStmtQ.correct_answer, [mcqQ.id]: wrongOpt },
+        300,
+      );
+      assert.equal(partial.score, 2);
+      assert.equal(partial.max_marks, 50);
+      assert.equal(partial.passed, false);
+      assert.equal(partial.wrong_question_ids.length, 1);
+      assert.equal(partial.wrong_question_ids[0], mcqQ.id);
+
+      // Verdict boundaries
+      assert.equal(cbt.getCbtVerdict(38, 50).tier, 'distinction');
+      assert.equal(cbt.getCbtVerdict(37, 50).tier, 'first_class');
+      assert.equal(cbt.getCbtVerdict(30, 50).tier, 'first_class');
+      assert.equal(cbt.getCbtVerdict(20, 50).tier, 'pass');
+      assert.equal(cbt.getCbtVerdict(19, 50).tier, 'needs_revision');
+
+      // Strict submit-only reveal & Back handler check in CbtExamSimulator.tsx
+      const cbtSrc = fs.readFileSync(path.join(ROOT, 'src/components/CbtExamSimulator.tsx'), 'utf8');
+      assert.ok(cbtSrc.includes('showFeedback={false}'), 'MatchBlockCard during CBT exam must keep showFeedback={false}');
+      assert.ok(cbtSrc.includes('registerBackHandler'), 'CbtExamSimulator must register Android Back handler');
+      assert.ok(cbtSrc.includes('modal-max-h'), 'CbtExamSimulator modals/drawer must use .modal-max-h');
+      const examBlockStart = cbtSrc.indexOf("phase === 'exam'");
+      const reviewBlockStart = cbtSrc.indexOf("phase === 'review'");
+      assert.ok(examBlockStart > 0 && reviewBlockStart > examBlockStart);
+      assert.ok(!cbtSrc.slice(examBlockStart, reviewBlockStart).includes('getTheoryBookVisuals'), 'Active CBT exam must NOT render visual flowcharts');
+      assert.ok(cbtSrc.slice(reviewBlockStart).includes('getTheoryBookVisuals'), 'Post-submit Review must include Visual Concept Refresh');
     });
   }
 } finally {
