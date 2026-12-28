@@ -36,7 +36,11 @@ import {
   toggleTheoryCompleted,
 } from './lib/storage';
 import { evaluateAchievements } from './lib/engagementEngine';
-import { pullCoaCloudData, syncCoaProfileToCloud } from './lib/firebaseService';
+import {
+  getCurrentFirebaseIdToken,
+  pullCoaCloudData,
+  syncCoaProfileToCloud,
+} from './lib/firebaseService';
 import {
   cancelAllDailyStudyNotifications,
   getNotificationPermissionState,
@@ -49,6 +53,10 @@ import { NotificationPrimerModal } from './components/NotificationPrimerModal';
 import {
   PLAY_STORE_READER_MODE,
   checkCoaPaymentStatus,
+  fetchLiveCoaPricing,
+  getCachedCoaPricing,
+  getEffectiveComboPrice,
+  getEffectiveCompletePassPrice,
   getSafeHttpsRedirectUrl,
   initiateCoaPhonePeCheckout,
   isPdfUnlocked,
@@ -150,6 +158,7 @@ export const App: React.FC = () => {
   const [milestoneToast, setMilestoneToast] = useState<string | null>(null);
   const [paymentBusyKey, setPaymentBusyKey] = useState<CoaModuleKey | null>(null);
   const paymentInFlightRef = useRef(false);
+  const launchUrlCheckedRef = useRef(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [paymentMessage, setPaymentMessage] = useState<string | null>(null);
   const [paymentMessageKind, setPaymentMessageKind] = useState<'success' | 'info'>('info');
@@ -424,6 +433,22 @@ export const App: React.FC = () => {
         else if (modKey === 'theory_quiz_combo') setActiveTab('theory');
         else if (modKey === 'quiz') setActiveTab('quizzes');
       } else if (isVerifiedPaid && !res.unlockedModules) {
+        const authToken = latest.profile?.uid
+          ? await Promise.race<string | null>([
+              getCurrentFirebaseIdToken().catch(() => null),
+              new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 3000)),
+            ])
+          : null;
+        if (latest.profile?.uid && !authToken) {
+          if (!quiet || fromDeepLink) {
+            setPaymentError(null);
+            setPaymentMessageKind('info');
+            setPaymentMessage(
+              'Payment verified! Restoring your account to unlock your course...',
+            );
+          }
+          return;
+        }
         setProgress(savePendingPayment(null));
         setPaymentError(null);
         setPaymentMessageKind('info');
@@ -478,6 +503,50 @@ export const App: React.FC = () => {
     }
   };
 
+  const handlePaymentReturnUrl = (url: string, isCancelled?: () => boolean) => {
+    try {
+      if (!url) return;
+      const parsed = new URL(url);
+      if (parsed.protocol !== 'coaprep:' || parsed.hostname !== 'payment-return') return;
+      const txnId = (parsed.searchParams.get('txnId') || '').trim();
+      const modParam = (parsed.searchParams.get('moduleKey') || '').trim().toLowerCase();
+      const modKey =
+        modParam === 'complete_pass' ||
+        modParam === 'practical' ||
+        modParam === 'theory_quiz_combo' ||
+        modParam === 'quiz'
+          ? (modParam as CoaModuleKey)
+          : undefined;
+      // Security: NEVER trust URL status=PAID or status=CANCELLED — always verify via backend
+      void verifyPendingPayment(false, txnId || undefined, modKey, true);
+      const uid = uidRef.current;
+      if (uid) {
+        void pullCoaCloudData(uid).then((cloud) => {
+          if ((!isCancelled || !isCancelled()) && uidRef.current === uid && cloud) {
+            const updated = mergeCloudProgress(cloud);
+            setProgress(updated);
+            void syncDailyStudyNotification(updated);
+          }
+        });
+      }
+    } catch {
+      // Ignore malformed external deep link
+    }
+  };
+
+  // Cold-start deep-link handler (when OS killed the app while user was in PhonePe/UPI or browser)
+  useEffect(() => {
+    if (PLAY_STORE_READER_MODE || !Capacitor.isNativePlatform() || launchUrlCheckedRef.current) return;
+    launchUrlCheckedRef.current = true;
+    void CapApp.getLaunchUrl()
+      .then((launch) => {
+        if (launch?.url) {
+          handlePaymentReturnUrl(launch.url);
+        }
+      })
+      .catch(() => undefined);
+  }, []);
+
   // Auto-check pending payment, deep links (coaprep://payment-return) & cloud unlocks
   useEffect(() => {
     let cancelled = false;
@@ -498,34 +567,7 @@ export const App: React.FC = () => {
       });
       if (!PLAY_STORE_READER_MODE) {
         urlSubPromise = CapApp.addListener('appUrlOpen', ({ url }) => {
-          try {
-            if (!url) return;
-            const parsed = new URL(url);
-            if (parsed.protocol !== 'coaprep:' || parsed.hostname !== 'payment-return') return;
-            const txnId = (parsed.searchParams.get('txnId') || '').trim();
-            const modParam = (parsed.searchParams.get('moduleKey') || '').trim().toLowerCase();
-            const modKey =
-              modParam === 'complete_pass' ||
-              modParam === 'practical' ||
-              modParam === 'theory_quiz_combo' ||
-              modParam === 'quiz'
-                ? (modParam as CoaModuleKey)
-                : undefined;
-            // Security: NEVER trust URL status=PAID or status=CANCELLED — always verify via backend
-            void verifyPendingPayment(false, txnId || undefined, modKey, true);
-            const uid = uidRef.current;
-            if (uid) {
-              void pullCoaCloudData(uid).then((cloud) => {
-                if (!cancelled && uidRef.current === uid && cloud) {
-                  const updated = mergeCloudProgress(cloud);
-                  setProgress(updated);
-                  void syncDailyStudyNotification(updated);
-                }
-              });
-            }
-          } catch {
-            // Ignore malformed external deep link
-          }
+          handlePaymentReturnUrl(url, () => cancelled);
         });
       }
     }
@@ -569,12 +611,26 @@ export const App: React.FC = () => {
     paymentInFlightRef.current = true;
     setPaymentBusyKey(moduleKey);
     try {
+      const livePricing = getCachedCoaPricing();
+      const expectedAmount =
+        moduleKey === 'complete_pass'
+          ? getEffectiveCompletePassPrice(progress.unlockedModules, livePricing).price
+          : moduleKey === 'theory_quiz_combo'
+            ? getEffectiveComboPrice(progress.unlockedModules, livePricing).price
+            : livePricing.products[moduleKey]?.amount;
       const res = await initiateCoaPhonePeCheckout({
         moduleKey,
         email: progress.profile.email,
         name: progress.profile.name,
         mobile: progress.profile.mobileNumber,
+        expectedAmount,
       });
+      if (res.code === 'AMOUNT_MISMATCH') {
+        void fetchLiveCoaPricing(true);
+        setPaymentMessage(null);
+        setPaymentError('Course price was just updated — please review the refreshed amount and try again.');
+        return;
+      }
       if (res.code === 'ALREADY_UNLOCKED' && res.unlockedModules) {
         const updated = saveUnlockedModules(res.unlockedModules, true);
         setProgress(updated);

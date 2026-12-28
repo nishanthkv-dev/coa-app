@@ -2917,6 +2917,368 @@ try {
     const cssSrc = fs.readFileSync(path.join(ROOT, 'src/index.css'), 'utf8');
     assert.ok(/@layer\s+utilities\s*\{[\s\S]*\.safe-pt\s*\{[\s\S]*\.safe-pb\s*\{/.test(cssSrc), 'src/index.css must wrap .safe-pt and .safe-pb inside @layer utilities');
   });
+
+  console.log('\n=== 10. PAYMENT RECTIFIER REGRESSION TESTS (P-02..P-15) ===');
+
+  await test('Rectifier-BuyCourseHtml', 'P-02, P-11, P-13: account switch reset, 404 clear, statusReqSeq stale guard, Buy disabled during switch, hierarchy check, #handoff= only, persistent notice', () => {
+    const buyHtml = fs.readFileSync(path.join(BACKEND_DOCS_DIR, 'coa-buy-course.html'), 'utf8');
+    assert.ok(buyHtml.includes('prevUid !== nextUid'), 'Must detect UID switch in onAuthStateChanged');
+    assert.ok(buyHtml.includes('statusReqSeq'), 'Must guard in-flight loadStudentStatus against stale responses');
+    assert.ok(buyHtml.includes('r.status === 404'), 'Must reset state on 404 in loadStudentStatus');
+    assert.ok(buyHtml.includes('resetStudentState();'), 'Must reset unlocked/accessExpired cleanly');
+    assert.ok((buyHtml.match(/seq !== statusReqSeq \|\| !currentUser \|\| currentUser\.uid !== reqUid/g) || []).length >= 3, 'Must check stale seq/uid after getIdToken, fetch, and json');
+    assert.ok(buyHtml.includes('busyKey || handoffPromptActive'), 'Must disable Buy buttons while handoffConfirmBar is active');
+    assert.ok(buyHtml.includes('if (handoffPromptActive)'), 'Must guard buyModule() while switch prompt is open');
+    assert.ok(buyHtml.includes('cp < pr || cp < tq || pr < qz || tq < qz'), 'sanitizePricingSnapshot must enforce pricing hierarchy');
+    assert.ok(!buyHtml.includes("urlParams.get('handoff')"), 'Must NOT accept ?handoff= query fallback');
+    assert.ok(buyHtml.includes("urlParams.delete('handoff')"), 'Must still strip stray ?handoff= query param from address bar');
+    assert.ok(buyHtml.includes('handoffNoticeBar') && buyHtml.includes('showHandoffNotice('), 'Must display persistent inline fallback notice on expired/invalid handoff');
+  });
+
+  await test('Rectifier-ReturnHtml', 'P-06, P-08, P-15: COA Topper branding, 15s AbortController timeout, Android-only coaprep:// button across states', () => {
+    const retHtml = fs.readFileSync(path.join(BACKEND_DOCS_DIR, 'coa-payment-return.html'), 'utf8');
+    assert.ok(retHtml.includes('<title>Payment Status — COA Topper | Typing Thalaiva</title>'));
+    assert.ok(retHtml.includes('<h1>COA Topper</h1>'));
+    assert.ok(retHtml.includes("const targetAppLabel = isTypingApp ? 'Typing Thalaiva App' : 'COA Topper';"));
+    assert.ok(!retHtml.includes('COA Exam DoTE Prep'), 'No stale COA Exam DoTE Prep strings allowed in return page');
+    assert.ok(retHtml.includes('new AbortController()') && retHtml.includes('15000') && retHtml.includes('signal: controller.signal'), 'Must wrap status fetch with 15s AbortController');
+    assert.ok((retHtml.match(/const isAndroid = \/Android\/i\.test\(navigator\.userAgent \|\| ''\);/g) || []).length >= 4, 'Must check isAndroid across renderPaid, renderExpired, renderFailed, renderPending');
+    assert.ok((retHtml.match(/\$\{isAndroid \? `<a class="btn btn-ghost" href="\$\{esc\(deepLink\)\}">Open \$\{esc\(targetAppLabel\)\}<\/a>` : ''\}/g) || []).length === 3, 'Must hide coaprep:// button on non-Android in Expired, Failed, Pending');
+  });
+
+  if (fs.existsSync(BACKEND_COA_PATH)) {
+    const coaMod = require(BACKEND_COA_PATH);
+    const makeTxFirestore = () => {
+      const cols = new Map();
+      const getCol = (name) => {
+        if (!cols.has(name)) cols.set(name, new Map());
+        return cols.get(name);
+      };
+      const makeDocRef = (name, id) => ({
+        _col: name,
+        _id: id,
+        get: async () => {
+          const data = getCol(name).get(id);
+          return { exists: data !== undefined, id, data: () => (data ? structuredClone(data) : undefined) };
+        },
+        set: async (obj, opts) => {
+          const prev = opts?.merge ? getCol(name).get(id) || {} : {};
+          getCol(name).set(id, { ...prev, ...structuredClone(obj) });
+        },
+        delete: async () => {
+          getCol(name).delete(id);
+        },
+      });
+      return {
+        _cols: cols,
+        collection: (name) => ({
+          doc: (id) => makeDocRef(name, id),
+          get: async () => {
+            const entries = [...getCol(name).entries()].map(([id, data]) => ({
+              id,
+              data: () => structuredClone(data),
+            }));
+            return { docs: entries, forEach: (cb) => entries.forEach(cb) };
+          },
+        }),
+        runTransaction: async (fn) => {
+          const tx = {
+            get: async (ref) => ref.get(),
+            set: (ref, obj, opts) => {
+              const prev = opts?.merge ? getCol(ref._col).get(ref._id) || {} : {};
+              getCol(ref._col).set(ref._id, { ...prev, ...structuredClone(obj) });
+            },
+            delete: (ref) => {
+              getCol(ref._col).delete(ref._id);
+            },
+          };
+          return fn(tx);
+        },
+      };
+    };
+
+    const makeTxHarness = (overrides = {}) => {
+      const db = makeTxFirestore();
+      let lastRes = { status: 0, body: null };
+      const handler = coaMod.createCoaRouteHandler({
+        config: {
+          jwtSecret: 'TEST_RECTIFIER_SECRET',
+          phonepeSaltKey: 'TEST_SALT_KEY',
+          phonepeSaltIndex: '1',
+          phonepeBridgeSecret: 'TEST_BRIDGE_SECRET',
+          phonepeBridgeUrl: 'https://example-bridge.invalid',
+          appPublicUrl: 'https://example-api.invalid',
+        },
+        firebaseAdmin: {
+          getFirestore: () => db,
+          getAuth: () => ({
+            createCustomToken: async (uid) => `ct_${uid}`,
+            deleteUser: async () => {},
+            revokeRefreshTokens: async () => {},
+          }),
+        },
+        verifyIncomingFirebaseToken: async (tok) => {
+          if (tok === 'tok_new') return { uid: 'stu_new', email: 'new@example.com', name: 'New Student' };
+          if (tok === 'tok_del') return { uid: 'stu_del', email: 'del@example.com', name: 'Deleted Student' };
+          throw new Error('Invalid token');
+        },
+        requireAdmin: async () => ({ id: 'adm_1', email: 'adm@example.com' }),
+        readJsonBody: async (req) => req._body || {},
+        sendJson: (_res, code, data) => {
+          lastRes = { status: code, body: data };
+          return lastRes;
+        },
+        paginateList: (items) => ({ items, pagination: { total: items.length } }),
+        initiatePaymentFn: overrides.initiatePaymentFn || (async () => ({
+          configured: true,
+          ok: true,
+          redirectUrl: 'https://pay.invalid/checkout',
+        })),
+        checkOrderStatusFn: overrides.checkOrderStatusFn || (async () => ({
+          configured: true,
+          blocked: false,
+          status: 'FAILED',
+          code: 'PAYMENT_DECLINED',
+        })),
+        sendCoaEmailFn: async () => ({ sent: true }),
+      });
+      const invoke = async (method, pathname, opts = {}) => {
+        try {
+          await handler({ headers: opts.headers || {}, _body: opts.body || {} }, {}, pathname, method, new URLSearchParams());
+          return lastRes;
+        } catch (err) {
+          return { status: err.statusCode || 500, body: { error: err.message, code: err.code } };
+        }
+      };
+      return { db, invoke };
+    };
+
+    await test('Rectifier-Backend-P04', 'Firestore tx handoff stores hash in coa_web_handoffs, works without coa_students doc, single-use delete, blocks tombstoned UID', async () => {
+      const h = makeTxHarness();
+      // 1) New student with NO coa_students doc can create & exchange handoff
+      const createRes = await h.invoke('POST', '/api/coa/auth/web-handoff', {
+        headers: { authorization: 'Bearer tok_new' },
+      });
+      assert.equal(createRes.status, 200);
+      const code = createRes.body.code;
+      const codeHash = coaMod.hashHandoffCode(code);
+      const col = h.db._cols.get('coa_web_handoffs');
+      assert.ok(col && col.has(codeHash), 'Must store SHA-256 hash doc in coa_web_handoffs');
+      assert.equal(col.has(code), false, 'Must NOT store raw code');
+
+      const exch1 = await h.invoke('POST', '/api/coa/auth/exchange-handoff', { body: { code } });
+      assert.equal(exch1.status, 200);
+      assert.equal(exch1.body.customToken, 'ct_stu_new');
+      assert.equal(col.has(codeHash), false, 'Must delete doc atomically in tx');
+
+      const exch2 = await h.invoke('POST', '/api/coa/auth/exchange-handoff', { body: { code } });
+      assert.equal(exch2.status, 401, 'Second exchange must fail');
+
+      // 2) Tombstoned UID cannot exchange handoff
+      const delCreate = await h.invoke('POST', '/api/coa/auth/web-handoff', {
+        headers: { authorization: 'Bearer tok_del' },
+      });
+      assert.equal(delCreate.status, 200);
+      await h.invoke('DELETE', '/api/coa/student/account', {
+        headers: { authorization: 'Bearer tok_del' },
+        body: { confirm: 'DELETE_MY_ACCOUNT' },
+      });
+      const delExch = await h.invoke('POST', '/api/coa/auth/exchange-handoff', {
+        body: { code: delCreate.body.code },
+      });
+      assert.equal(delExch.status, 401, 'Tombstoned UID must be rejected at exchange-handoff');
+    });
+
+    await test('Rectifier-Backend-P05-P06-P07-P10', 'No orphan PENDING on throw/missing/invalid redirectUrl, COA Topper msg, repeat FAILED copy, independent integer amount validation', async () => {
+      // P-06 checkout message
+      let seenMsg = '';
+      const hMsg = makeTxHarness({
+        initiatePaymentFn: async ({ message }) => {
+          seenMsg = message;
+          return { configured: true, ok: true, redirectUrl: 'https://pay.invalid/ok' };
+        },
+      });
+      const rOk = await hMsg.invoke('POST', '/api/coa/payments/initiate', {
+        headers: { authorization: 'Bearer tok_new' },
+        body: { moduleKey: 'quiz' },
+      });
+      assert.equal(rOk.status, 200);
+      assert.match(seenMsg, /^COA Topper - /);
+
+      // P-05: throw, missing redirectUrl (no httpStatus), invalid non-https redirectUrl -> all marked FAILED
+      const hThrow = makeTxHarness({
+        initiatePaymentFn: async () => { throw new Error('boom'); },
+      });
+      const rThrow = await hThrow.invoke('POST', '/api/coa/payments/initiate', {
+        headers: { authorization: 'Bearer tok_new' },
+        body: { moduleKey: 'quiz', forceNew: true },
+      });
+      assert.equal(rThrow.status, 502);
+      assert.equal(hThrow.db._cols.get('coa_payments').get(rThrow.body.payment.txnId).status, 'FAILED');
+
+      const hNull = makeTxHarness({
+        initiatePaymentFn: async () => ({ configured: true, ok: false, redirectUrl: null }),
+      });
+      const rNull = await hNull.invoke('POST', '/api/coa/payments/initiate', {
+        headers: { authorization: 'Bearer tok_new' },
+        body: { moduleKey: 'quiz', forceNew: true },
+      });
+      assert.equal(rNull.status, 502);
+      assert.equal(hNull.db._cols.get('coa_payments').get(rNull.body.payment.txnId).status, 'FAILED');
+
+      const hBadUrl = makeTxHarness({
+        initiatePaymentFn: async () => ({ configured: true, ok: true, redirectUrl: 'http://insecure.invalid/pay' }),
+      });
+      const rBadUrl = await hBadUrl.invoke('POST', '/api/coa/payments/initiate', {
+        headers: { authorization: 'Bearer tok_new' },
+        body: { moduleKey: 'quiz', forceNew: true },
+      });
+      assert.equal(rBadUrl.status, 502);
+      assert.equal(hBadUrl.db._cols.get('coa_payments').get(rBadUrl.body.payment.txnId).status, 'FAILED');
+      assert.equal(hBadUrl.db._cols.get('coa_payments').get(rBadUrl.body.payment.txnId).failureReason, 'INVALID_REDIRECT_URL');
+      assert.equal('redirectUrl' in hBadUrl.db._cols.get('coa_payments').get(rBadUrl.body.payment.txnId), false);
+
+      // P-07: repeat poll generic FAILED copy must NOT say "or was cancelled"
+      const hFail = makeTxHarness({
+        checkOrderStatusFn: async () => ({ configured: true, blocked: false, status: 'FAILED', code: 'BANK_ERROR' }),
+      });
+      const rFailInit = await hFail.invoke('POST', '/api/coa/payments/initiate', {
+        headers: { authorization: 'Bearer tok_new' },
+        body: { moduleKey: 'quiz', forceNew: true },
+      });
+      const p1 = await hFail.invoke('GET', `/api/coa/payments/status/${rFailInit.body.payment.txnId}`);
+      const p2 = await hFail.invoke('GET', `/api/coa/payments/status/${rFailInit.body.payment.txnId}`);
+      assert.equal(p1.body.status, 'FAILED');
+      assert.equal(p2.body.status, 'FAILED');
+      assert.ok(!/cancelled/i.test(p1.body.message));
+      assert.ok(!/cancelled/i.test(p2.body.message), `Repeat poll mislabeled failure as cancel: ${p2.body.message}`);
+
+      // P-10: independent validation & integer enforcement across ALL amount fields
+      const rFracInr = await hMsg.invoke('POST', '/api/coa/payments/initiate', {
+        headers: { authorization: 'Bearer tok_new' },
+        body: { moduleKey: 'quiz', expectedAmount: 49.5, forceNew: true },
+      });
+      assert.equal(rFracInr.status, 400);
+      assert.equal(rFracInr.body.code, 'INVALID_AMOUNT');
+
+      const rFracPaise = await hMsg.invoke('POST', '/api/coa/payments/initiate', {
+        headers: { authorization: 'Bearer tok_new' },
+        body: { moduleKey: 'quiz', expectedAmountPaise: 4900.5, forceNew: true },
+      });
+      assert.equal(rFracPaise.status, 400);
+      assert.equal(rFracPaise.body.code, 'INVALID_AMOUNT');
+
+      const rMixedMismatch = await hMsg.invoke('POST', '/api/coa/payments/initiate', {
+        headers: { authorization: 'Bearer tok_new' },
+        body: { moduleKey: 'quiz', amount: 49, expectedAmountPaise: 100, forceNew: true },
+      });
+      assert.equal(rMixedMismatch.status, 409);
+      assert.equal(rMixedMismatch.body.code, 'AMOUNT_MISMATCH');
+
+      const rBool = await hMsg.invoke('POST', '/api/coa/payments/initiate', {
+        headers: { authorization: 'Bearer tok_new' },
+        body: { moduleKey: 'quiz', expectedAmount: true, forceNew: true },
+      });
+      assert.equal(rBool.status, 400);
+      assert.equal(rBool.body.code, 'INVALID_AMOUNT');
+
+      const rMixedBad = await hMsg.invoke('POST', '/api/coa/payments/initiate', {
+        headers: { authorization: 'Bearer tok_new' },
+        body: { moduleKey: 'quiz', amount: 49, expectedAmount: '49.9', forceNew: true },
+      });
+      assert.equal(rMixedBad.status, 400);
+      assert.equal(rMixedBad.body.code, 'INVALID_AMOUNT');
+    });
+  }
+
+  await test('Rectifier-Mobile-P03-P09-P12-P14', 'expectedAmount & AMOUNT_MISMATCH refresh, Reader guard + _system + 10s handoff cap, lastFailedModuleKey, getLaunchUrl cold-start & auth guard', async () => {
+    const appSrc = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
+    assert.ok(appSrc.includes('expectedAmount,'), 'handleBuyModule must pass expectedAmount');
+    assert.ok(appSrc.includes("res.code === 'AMOUNT_MISMATCH'") && appSrc.includes('fetchLiveCoaPricing(true)'), 'handleBuyModule must refresh pricing on 409 AMOUNT_MISMATCH');
+    assert.ok(appSrc.includes('launchUrlCheckedRef') && appSrc.includes('CapApp.getLaunchUrl()'), 'App.tsx must call CapApp.getLaunchUrl() once on cold start');
+    assert.ok(appSrc.includes('Restoring your account to unlock your course'), 'App.tsx must guard pendingPayment clearing while auth restores');
+
+    const myCoursesSrc = fs.readFileSync(path.join(ROOT, 'src/components/MyCoursesTab.tsx'), 'utf8');
+    assert.ok(myCoursesSrc.includes('lastFailedModuleKey') && myCoursesSrc.includes('openCoaWebCheckoutWithAutoLogin(lastFailedModuleKey)'), 'MyCoursesTab must pass lastFailedModuleKey to fallback checkout');
+    assert.ok(!myCoursesSrc.includes("openCoaWebCheckoutWithAutoLogin('complete_pass')"), 'MyCoursesTab must not hardcode complete_pass on fallback button');
+
+    const ppSrc = fs.readFileSync(path.join(ROOT, 'src/lib/phonepeService.ts'), 'utf8');
+    assert.ok(ppSrc.includes('export const COA_HANDOFF_TIMEOUT_MS = 10_000;'));
+
+    // Runtime check for Reader Mode guard & native '_system' target
+    const prevWin = globalThis.window;
+    try {
+      const opened = [];
+      globalThis.window = { open: (u, target) => opened.push({ u, target }) };
+
+      const outNative = path.join(tmpDir, 'pp_native_rectifier.mjs');
+      await esbuild.build({
+        entryPoints: [path.join(ROOT, 'src/lib/phonepeService.ts')],
+        outfile: outNative,
+        bundle: true,
+        platform: 'node',
+        format: 'esm',
+        plugins: [{
+          name: 'mock-nat',
+          setup(build) {
+            build.onResolve({ filter: /firebaseService$/ }, (args) => ({ path: args.path, namespace: 'mn-fb' }));
+            build.onLoad({ filter: /.*/, namespace: 'mn-fb' }, () => ({
+              contents: `
+                export const COA_API_BASE = 'https://example.invalid';
+                export const getCurrentFirebaseIdToken = async () => null;
+                export const fetchWithAuthRefresh = async () => { throw new Error('unused'); };
+              `,
+              loader: 'js',
+            }));
+            build.onResolve({ filter: /^@capacitor\// }, (args) => ({ path: args.path, namespace: 'mn-cap' }));
+            build.onLoad({ filter: /.*/, namespace: 'mn-cap' }, () => ({
+              contents: `export const Capacitor = { isNativePlatform: () => true };`,
+              loader: 'js',
+            }));
+          },
+        }],
+        define: { 'import.meta.env': '{}' },
+      });
+      const ppNat = await import(pathToFileURL(outNative).href);
+      await ppNat.openCoaWebCheckoutWithAutoLogin('practical');
+      assert.equal(opened.length, 1);
+      assert.equal(opened[0].target, '_system', 'Native must open web checkout via _system');
+
+      const outReader = path.join(tmpDir, 'pp_reader_rectifier.mjs');
+      await esbuild.build({
+        entryPoints: [path.join(ROOT, 'src/lib/phonepeService.ts')],
+        outfile: outReader,
+        bundle: true,
+        platform: 'node',
+        format: 'esm',
+        plugins: [{
+          name: 'mock-rdr',
+          setup(build) {
+            build.onResolve({ filter: /firebaseService$/ }, (args) => ({ path: args.path, namespace: 'mr-fb' }));
+            build.onLoad({ filter: /.*/, namespace: 'mr-fb' }, () => ({
+              contents: `
+                export const COA_API_BASE = 'https://example.invalid';
+                export const getCurrentFirebaseIdToken = async () => { throw new Error('must not be called'); };
+                export const fetchWithAuthRefresh = async () => { throw new Error('must not be called'); };
+              `,
+              loader: 'js',
+            }));
+            build.onResolve({ filter: /^@capacitor\// }, (args) => ({ path: args.path, namespace: 'mr-cap' }));
+            build.onLoad({ filter: /.*/, namespace: 'mr-cap' }, () => ({
+              contents: `export const Capacitor = { isNativePlatform: () => true };`,
+              loader: 'js',
+            }));
+          },
+        }],
+        define: { 'import.meta.env': '{"VITE_PLAY_STORE_READER_MODE":"true"}' },
+      });
+      const ppRdr = await import(pathToFileURL(outReader).href);
+      await ppRdr.openCoaWebCheckoutWithAutoLogin('practical');
+      assert.equal(opened.length, 1, 'Reader Mode must short-circuit openCoaWebCheckoutWithAutoLogin');
+    } finally {
+      globalThis.window = prevWin;
+    }
+  });
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 }

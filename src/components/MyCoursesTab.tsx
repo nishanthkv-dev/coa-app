@@ -52,6 +52,11 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
   onOpenQuizzes,
 }) => {
   const [pricing, setPricing] = useState(() => getCachedCoaPricing());
+  const [lastFailedModuleKey, setLastFailedModuleKey] = useState<CoaModuleKey>('complete_pass');
+  const handleBuy = (moduleKey: CoaModuleKey) => {
+    setLastFailedModuleKey(moduleKey);
+    onBuyModule(moduleKey);
+  };
   const mods = progress.unlockedModules;
   const hasAll = Boolean(mods.complete_pass || (mods.practical && mods.theory && mods.quiz));
   const hasCombo = Boolean(mods.theory && mods.quiz);
@@ -117,7 +122,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
           <p className="break-words">{sanitizePaymentErrorMessage(paymentError)}</p>
           <button
             type="button"
-            onClick={() => void openCoaWebCheckoutWithAutoLogin('complete_pass')}
+            onClick={() => void openCoaWebCheckoutWithAutoLogin(lastFailedModuleKey)}
             className="tap-press inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#05166E] px-3.5 py-2 text-[11.5px] font-extrabold text-amber-300"
           >
             <ExternalLink className="h-3.5 w-3.5 shrink-0" />
@@ -323,7 +328,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
             <button
               type="button"
               disabled={paymentBusyKey !== null}
-              onClick={() => onBuyModule('complete_pass')}
+              onClick={() => handleBuy('complete_pass')}
               className="tap-press mt-4 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-300 px-4 py-3 text-sm font-black text-[#05166E] shadow-lg disabled:opacity-60"
             >
               {paymentBusyKey === 'complete_pass' ? (
@@ -421,7 +426,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                   <button
                     type="button"
                     disabled={paymentBusyKey !== null}
-                    onClick={() => onBuyModule('theory_quiz_combo')}
+                    onClick={() => handleBuy('theory_quiz_combo')}
                     className="tap-press mt-3 flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#05166E] py-3 text-xs font-extrabold text-white disabled:opacity-60"
                   >
                     {paymentBusyKey === 'theory_quiz_combo' ? (
@@ -508,7 +513,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                   <button
                     type="button"
                     disabled={paymentBusyKey !== null}
-                    onClick={() => onBuyModule('practical')}
+                    onClick={() => handleBuy('practical')}
                     className="tap-press mt-3 flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#05166E] py-3 text-xs font-extrabold text-white disabled:opacity-60"
                   >
                     {paymentBusyKey === 'practical' ? (
@@ -582,7 +587,7 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
                   <button
                     type="button"
                     disabled={paymentBusyKey !== null}
-                    onClick={() => onBuyModule('quiz')}
+                    onClick={() => handleBuy('quiz')}
                     className="tap-press mt-3 flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 py-2.5 text-xs font-extrabold text-white disabled:opacity-60"
                   >
                     {paymentBusyKey === 'quiz' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}

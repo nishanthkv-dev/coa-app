@@ -4,6 +4,7 @@
  * exact server-side pricing (complete_pass: ₹149, practical: ₹99, theory_quiz_combo: ₹99, quiz: ₹49; upgrades: ₹50 / ₹100)
  * and route through the whitelisted Sri Kalaimagal bridge.
  */
+import { Capacitor } from '@capacitor/core';
 import type { CoaModuleKey, UnlockedModules } from '../types/coa';
 import { COA_API_BASE, fetchWithAuthRefresh, getCurrentFirebaseIdToken } from './firebaseService';
 
@@ -628,6 +629,7 @@ export function isPdfUnlocked(kind: 'practical' | 'theory', unlocked?: UnlockedM
 }
 
 export const COA_PAYMENT_TIMEOUT_MS = 35_000;
+export const COA_HANDOFF_TIMEOUT_MS = 10_000;
 
 let lastPreWarmAt = 0;
 /**
@@ -675,14 +677,19 @@ export function getSafeHttpsRedirectUrl(rawUrl?: string | null): string | null {
 }
 
 export async function openCoaWebCheckoutWithAutoLogin(moduleKey: CoaModuleKey): Promise<void> {
+  if (PLAY_STORE_READER_MODE) return;
   const baseUrl = `https://typing-app-docs.vercel.app/coa-buy-course.html?module=${encodeURIComponent(moduleKey)}&from=app`;
   let targetUrl = baseUrl;
   try {
     const idToken = await getCurrentFirebaseIdToken();
     if (idToken) {
+      const deadline = Date.now() + COA_HANDOFF_TIMEOUT_MS;
       for (let attempt = 0; attempt <= 1; attempt++) {
+        const remainingMs = deadline - Date.now();
+        if (remainingMs <= 0) break;
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), COA_PAYMENT_TIMEOUT_MS);
+        const timer = setTimeout(() => controller.abort(), remainingMs);
+        let timedOut = false;
         try {
           const resp = await fetchWithAuthRefresh(`${COA_API_BASE}/api/coa/auth/web-handoff`, {
             method: 'POST',
@@ -699,18 +706,25 @@ export async function openCoaWebCheckoutWithAutoLogin(moduleKey: CoaModuleKey): 
           }
           if (!TRANSIENT_STATUS_CODES.has(resp.status) || attempt === 1) break;
         } catch {
-          if (attempt === 1) break;
+          timedOut = controller.signal.aborted;
+          if (timedOut || attempt === 1) break;
         } finally {
           clearTimeout(timer);
         }
-        await sleep(RETRY_DELAY_MS);
+        const waitMs = Math.min(RETRY_DELAY_MS, Math.max(0, deadline - Date.now()));
+        if (waitMs <= 0) break;
+        await sleep(waitMs);
       }
     }
   } catch {
     // Graceful fallback: open standard web checkout without blocking the student
   }
   if (typeof window !== 'undefined') {
-    window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    if (Capacitor.isNativePlatform()) {
+      window.open(targetUrl, '_system');
+    } else {
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    }
   }
 }
 
