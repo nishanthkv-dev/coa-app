@@ -17,7 +17,7 @@ export const NotificationPrimerModal: React.FC<NotificationPrimerModalProps> = (
       aria-labelledby="notif-primer-title"
       className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-3 backdrop-blur-xs sm:items-center"
     >
-      <div className="safe-pb shell-scroll max-h-[90dvh] w-full max-w-sm overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl">
+      <div className="safe-pb shell-scroll modal-max-h w-full max-w-sm overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-[#05166E] ring-1 ring-inset ring-indigo-200/80 shadow-xs">
           <Bell className="h-7 w-7" strokeWidth={1.9} />
         </div>

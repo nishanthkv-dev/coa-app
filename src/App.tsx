@@ -977,7 +977,12 @@ export const App: React.FC = () => {
                         }}
                         onToggleComplete={handleToggleTheoryComplete}
                         onOpenQuiz={(entry) => void handleStartQuiz(entry, false)}
-                        onOpenFullPdf={() => setActivePdf('theory')}
+                        onOpenFullPdf={(page?: number) => {
+                          if (typeof page === 'number' && page >= 1) {
+                            setProgress(savePdfPage('theory', page));
+                          }
+                          setActivePdf('theory');
+                        }}
                         paymentBusyKey={paymentBusyKey}
                         paymentError={paymentError}
                         onBuyModule={(k) => void handleBuyModule(k)}
@@ -1017,6 +1022,7 @@ export const App: React.FC = () => {
                           setSelectedTheoryId(null);
                           setActiveTab('theory');
                         }}
+                        registerBackHandler={registerBackHandler}
                       />
                     </Suspense>
                   )}

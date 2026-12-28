@@ -3,19 +3,28 @@ import {
   ArrowLeft,
   Bookmark,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
   Flag,
   Grid2x2,
+  Sparkles,
   Trophy,
   X,
   XCircle,
+  ZoomIn,
 } from 'lucide-react';
 import type { QuestionItem, QuizAttempt, QuizEntry } from '../types/coa';
 import { getSubtopicShortTitle } from '../lib/theoryVisuals';
+import {
+  getTheoryBookVisuals,
+  resolveSubtopicIdFromQuestion,
+  type TheoryBookVisual,
+} from '../lib/theoryBookVisuals';
 import { clearQuizDraft, readQuizDraft, saveQuizDraft } from '../lib/storage';
 import { MatchBlockCard } from './MatchBlockCard';
+import { VisualLightboxModal } from './VisualLightboxModal';
 
 interface QuizEngineProps {
   entry: QuizEntry;
@@ -78,6 +87,9 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   const [submitted, setSubmitted] = useState(initialReview);
   const [showReview, setShowReview] = useState(initialReview);
   const [reviewFilter, setReviewFilter] = useState<'all' | 'wrong'>('all');
+  const [expandedVisualQ, setExpandedVisualQ] = useState<Record<string, boolean>>({});
+  const [lightboxVisual, setLightboxVisual] = useState<TheoryBookVisual | null>(null);
+  const [failedVisualIds, setFailedVisualIds] = useState<Record<string, boolean>>({});
   const [secondsLeft, setSecondsLeft] = useState(
     initialDraft && initialDraft.secondsLeft > 5 ? initialDraft.secondsLeft : entry.duration_minutes * 60,
   );
@@ -120,6 +132,10 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   useEffect(() => {
     if (!registerBackHandler) return;
     registerBackHandler(() => {
+      if (lightboxVisual) {
+        setLightboxVisual(null);
+        return true;
+      }
       if (paletteOpen) {
         setPaletteOpen(false);
         return true;
@@ -135,7 +151,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
       setLeaveModalOpen(true);
       return true;
     });
-  }, [registerBackHandler, paletteOpen, leaveModalOpen, submitted, onExit]);
+  }, [registerBackHandler, paletteOpen, leaveModalOpen, submitted, onExit, lightboxVisual]);
 
   // Group match items sharing a match_block_id into one Match step
   const steps = useMemo<QuizStep[]>(() => {
@@ -521,13 +537,76 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
                     Correct: <strong>{correctLabel}</strong>
                   </div>
                 </div>
-                <p className="mt-2 rounded-xl bg-blue-50 p-2.5 text-[11px] leading-relaxed text-blue-950">
+                <p className="mt-2 rounded-xl bg-blue-50 p-2.5 text-[11.5px] leading-relaxed text-blue-950">
                   {q.explanation}
                 </p>
+
+                {/* POST-SUBMIT ONLY: Visual Concept Refresh (never shown during active quiz!) */}
+                {(() => {
+                  const stId = resolveSubtopicIdFromQuestion(q.subtopic, q.quiz_id);
+                  const vis = getTheoryBookVisuals(stId).find((v) => !failedVisualIds[v.id]);
+                  if (!vis) return null;
+                  const isOpen =
+                    expandedVisualQ[q.id] !== undefined ? expandedVisualQ[q.id] : !isCorrect;
+                  return (
+                    <div className="mt-2 overflow-hidden rounded-xl border border-indigo-200/80 bg-indigo-50/40">
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        onClick={() =>
+                          setExpandedVisualQ((prev) => ({ ...prev, [q.id]: !isOpen }))
+                        }
+                        className="flex min-h-[40px] w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left"
+                      >
+                        <span className="inline-flex items-center gap-1.5 text-[11.5px] font-extrabold text-[#05166E]">
+                          <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                          Visual Concept Refresh · {vis.title}
+                        </span>
+                        <ChevronDown
+                          className={`h-4 w-4 shrink-0 text-indigo-700 transition-transform ${
+                            isOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+                      {isOpen && (
+                        <div className="border-t border-indigo-100 bg-white p-2">
+                          <button
+                            type="button"
+                            onClick={() => setLightboxVisual(vis)}
+                            aria-label={`Zoom ${vis.title}`}
+                            className="relative block w-full overflow-hidden rounded-lg"
+                          >
+                            <img
+                              src={vis.src}
+                              alt={vis.title}
+                              loading="lazy"
+                              decoding="async"
+                              onError={() =>
+                                setFailedVisualIds((prev) => ({ ...prev, [vis.id]: true }))
+                              }
+                              className="mx-auto block max-h-44 w-full rounded-lg object-contain"
+                            />
+                            <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 rounded-full bg-[#05166E]/88 px-2 py-0.5 text-[11px] font-extrabold text-white">
+                              <ZoomIn className="h-3 w-3 text-amber-300" /> Zoom
+                            </span>
+                          </button>
+                          <p className="mt-1.5 text-[11.5px] font-medium leading-snug text-slate-600">
+                            {vis.caption}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             );
           })}
         </div>
+
+        <VisualLightboxModal
+          visual={lightboxVisual}
+          onClose={() => setLightboxVisual(null)}
+        />
       </div>
     );
   }

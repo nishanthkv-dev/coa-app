@@ -1807,6 +1807,71 @@ try {
       assert.ok((ymlSrc.match(/\|payment-return\|/g) || []).length >= 2, 'CI grep must catch bare payment-return in both dist and AAB scans');
       assert.ok(ymlSrc.includes('zlib.decompress'), 'CI PDF scan must decompress FlateDecode streams via zlib');
     });
+
+    await test('TheoryBookVisuals', '31/31 subtopics mapped to valid WebP files (<= 6 MB total) and spoiler-free Quiz/Revision gating', async () => {
+      const tbv = await loadTsWithMocks('src/lib/theoryBookVisuals.ts');
+      const notesMod = await loadTsWithMocks('src/data/theoryNotes.ts');
+      const noteIds = notesMod.THEORY_NOTES.map((n) => n.id);
+      assert.equal(noteIds.length, 31);
+      let totalBytes = 0;
+      const seenFiles = new Set();
+      for (const id of noteIds) {
+        const list = tbv.getTheoryBookVisuals(id);
+        assert.ok(list.length >= 1, `Subtopic ${id} must have at least 1 mapped visual`);
+        for (const v of list) {
+          assert.ok(v.src.startsWith('./visuals/') && v.src.endsWith('.webp'), `Invalid visual src: ${v.src}`);
+          assert.ok(v.bookPage >= 1 && v.bookPage <= 304, `Invalid bookPage ${v.bookPage} for ${v.id}`);
+          const diskPath = path.join(ROOT, 'public', v.src.replace(/^\.\//, ''));
+          assert.ok(fs.existsSync(diskPath), `Missing visual file: ${diskPath}`);
+          if (!seenFiles.has(diskPath)) {
+            seenFiles.add(diskPath);
+            const sz = fs.statSync(diskPath).size;
+            assert.ok(sz > 5_000, `Visual file suspiciously small: ${v.src} (${sz} B)`);
+            totalBytes += sz;
+          }
+        }
+      }
+      assert.ok(totalBytes <= 6 * 1024 * 1024, `public/visuals/ exceeds 6 MB budget (${totalBytes} B)`);
+      assert.equal(tbv.resolveSubtopicIdFromQuestion('U1_S1_intro_history_types', 'PYQ-FEB26-B1'), 'U1-ST1');
+      assert.equal(tbv.resolveSubtopicIdFromQuestion('U7_S4_cloud_gadgets', 'MOCK-1'), 'U7-ST4');
+      assert.equal(tbv.resolveSubtopicIdFromQuestion(undefined, 'U4-ST2'), 'U4-ST2');
+
+      // Spoiler-free gating check: active quiz view must NEVER call getTheoryBookVisuals
+      const qeSrc = fs.readFileSync(path.join(ROOT, 'src/components/QuizEngine.tsx'), 'utf8');
+      const activeIdx = qeSrc.indexOf('// 3. Active Quiz View');
+      assert.ok(activeIdx > 0);
+      assert.ok(qeSrc.slice(0, activeIdx).includes('getTheoryBookVisuals'));
+      assert.ok(!qeSrc.slice(activeIdx).includes('getTheoryBookVisuals'), 'Active quiz view must remain 100% spoiler-free');
+
+      // Smart Revision Bank gating check: visual renders only inside isExpanded && q
+      const ptSrc = fs.readFileSync(path.join(ROOT, 'src/components/PerformanceTab.tsx'), 'utf8');
+      assert.ok(/\{isExpanded && q && \([\s\S]*?getTheoryBookVisuals/.test(ptSrc), 'Revision Bank visual must render only after Reveal Answer');
+      assert.ok(ptSrc.includes('registerBackHandler') && ptSrc.includes('setLightboxVisual(null)'), 'PerformanceTab must dismiss lightbox via Android Back');
+
+      // Deep audit regression guards: strict 112-page Practical copy, PdfReader timer cleanup, legacy 90vh modal fallback
+      const ppSrc = fs.readFileSync(path.join(ROOT, 'src/lib/phonepeService.ts'), 'utf8');
+      assert.ok(!/113-Page|113 pages/i.test(ppSrc), 'phonepeService.ts must match cleaned 112-page Practical PDF');
+      const buyHtml = fs.readFileSync(path.join(BACKEND_DOCS_DIR, 'coa-buy-course.html'), 'utf8');
+      assert.ok(!/113-Page|113 pages/i.test(buyHtml), 'coa-buy-course.html must match cleaned 112-page Practical PDF');
+      const pdfSrc = fs.readFileSync(path.join(ROOT, 'src/components/PdfReaderTab.tsx'), 'utf8');
+      assert.ok(pdfSrc.includes('clearTimeout(scrollTimer)'), 'PdfReaderTab must clear scroll timeout on unmount');
+      const cssSrc = fs.readFileSync(path.join(ROOT, 'src/index.css'), 'utf8');
+      assert.ok(/\.modal-max-h\s*\{\s*max-height:\s*90vh;\s*max-height:\s*90dvh;/.test(cssSrc), 'index.css must provide 90vh fallback before 90dvh');
+
+      // Strict PDF entitlement matrix check
+      const ppMod = await loadTsWithMocks('src/lib/phonepeService.ts');
+      const mk = (overrides = {}) => ({ practical: false, theory: false, quiz: false, theory_quiz_combo: false, complete_pass: false, ...overrides });
+      assert.equal(ppMod.isPdfUnlocked('theory', mk()), false);
+      assert.equal(ppMod.isPdfUnlocked('theory', mk({ quiz: true })), false);
+      assert.equal(ppMod.isPdfUnlocked('theory', mk({ practical: true })), false);
+      assert.equal(ppMod.isPdfUnlocked('theory', mk({ theory_quiz_combo: true })), true);
+      assert.equal(ppMod.isPdfUnlocked('theory', mk({ complete_pass: true })), true);
+      assert.equal(ppMod.isPdfUnlocked('practical', mk()), false);
+      assert.equal(ppMod.isPdfUnlocked('practical', mk({ quiz: true })), false);
+      assert.equal(ppMod.isPdfUnlocked('practical', mk({ theory_quiz_combo: true })), false);
+      assert.equal(ppMod.isPdfUnlocked('practical', mk({ practical: true })), true);
+      assert.equal(ppMod.isPdfUnlocked('practical', mk({ complete_pass: true })), true);
+    });
   }
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });

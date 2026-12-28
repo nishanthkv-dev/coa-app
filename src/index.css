@@ -124,6 +124,11 @@
   height: 100dvh;
 }
 
+.modal-max-h {
+  max-height: 90vh;
+  max-height: 90dvh;
+}
+
 .safe-pt {
   padding-top: env(safe-area-inset-top, 0px);
 }

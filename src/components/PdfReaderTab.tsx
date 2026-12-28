@@ -190,6 +190,7 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
 
   useEffect(() => {
     let cancelled = false;
+    let scrollTimer: number | null = null;
     setLoading(true);
     setMissing(false);
     setPdfDoc(null);
@@ -211,7 +212,7 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
         const target = Math.min(Math.max(1, initialPage), doc.numPages);
         setCurrentPage(target);
         if (target > 1) {
-          window.setTimeout(() => {
+          scrollTimer = window.setTimeout(() => {
             if (!cancelled) {
               document.getElementById(`pdf-page-${target}`)?.scrollIntoView({ behavior: 'auto' });
             }
@@ -228,6 +229,7 @@ export const PdfReaderTab: React.FC<PdfReaderTabProps> = ({
     void load();
     return () => {
       cancelled = true;
+      if (scrollTimer !== null) window.clearTimeout(scrollTimer);
     };
   }, [pdfUrl, retryNonce]);
 

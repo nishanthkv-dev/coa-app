@@ -96,7 +96,7 @@ export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = PLAY_STOR
     isHero: true,
     subtitle: 'Everything needed for TN DoTE COA Paper I & II in one pass.',
     highlights: [
-      '113-Page DoTE Practical Workbook PDF (Instant Offline Access)',
+      '112-Page DoTE Practical Workbook PDF (Instant Offline Access)',
       '31 Visual Theory Notes + Inline Concept Diagrams',
       'All 62 Unit & Model Quizzes (2,030 Exam Qs) + Smart Revision Bank',
       '304-Page COA Theory Book PDF (Instant Offline Access)',
@@ -121,7 +121,7 @@ export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = PLAY_STOR
       'All 62 Unit & Model Quizzes (2,030 Exam Qs) + Smart Revision Bank',
       '304-Page COA Theory Book PDF (Instant Offline Access)',
     ],
-    missing: ['Practical Workbook PDF (113 pages)'],
+    missing: ['Practical Workbook PDF (112 pages)'],
     upgradeNudge: '+₹50 gets you Practical too in Complete Pass',
   },
   quiz: {
@@ -141,7 +141,7 @@ export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = PLAY_STOR
     ],
     missing: [
       '31 Visual Theory Notes',
-      'Practical Workbook PDF (113 pages)',
+      'Practical Workbook PDF (112 pages)',
     ],
     upgradeNudge: 'Upgrade to Complete Pass anytime by paying only the difference!',
   },
@@ -154,10 +154,10 @@ export const COA_MODULE_CATALOG: Record<CoaModuleKey, CoaModuleSpec> = PLAY_STOR
     mrpInr: 199,
     savingsBadge: 'SAVE 50%',
     valuePill: '🌯 Less than 1 Chicken Roll',
-    valueLine: '113-Page DoTE Practical Workbook PDF (Instant Offline Access).',
+    valueLine: '112-Page DoTE Practical Workbook PDF (Instant Offline Access).',
     subtitle: 'All 38 Practical Exercises, NIC e-Office v7 & DoTE Model Forms inside the smooth reader.',
     highlights: [
-      '113-Page DoTE Practical Workbook PDF (Instant Offline Access)',
+      '112-Page DoTE Practical Workbook PDF (Instant Offline Access)',
       '38 Practical Exercises: G.O., Letters, Excel, PPT, e-Office & Internet',
     ],
     missing: ['62 Quizzes & 31 Visual Theory Notes'],
@@ -235,7 +235,7 @@ export function getEffectiveCompletePassPrice(unlocked?: UnlockedModules): {
       creditLabel: 'Upgrade Credit Applied (-₹99)',
       isUpgrade: true,
       label: hasCombo
-        ? 'Pay only ₹50 more to add the 113-Page DoTE Practical Workbook PDF!'
+        ? 'Pay only ₹50 more to add the 112-Page DoTE Practical Workbook PDF!'
         : 'Pay only ₹50 more to add 31 Visual Theory Notes + All 62 Quizzes (2,030 Exam Qs)!',
     };
   }
@@ -246,7 +246,7 @@ export function getEffectiveCompletePassPrice(unlocked?: UnlockedModules): {
       creditAmount: 49,
       creditLabel: 'Upgrade Credit Applied (-₹49)',
       isUpgrade: true,
-      label: 'Pay only ₹100 more to unlock 31 Visual Theory Notes & 113-Page Practical Workbook PDF!',
+      label: 'Pay only ₹100 more to unlock 31 Visual Theory Notes & 112-Page Practical Workbook PDF!',
     };
   }
   return {

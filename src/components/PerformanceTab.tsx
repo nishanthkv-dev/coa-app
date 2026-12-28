@@ -13,6 +13,7 @@ import {
   TrendingUp,
   Trophy,
   XCircle,
+  ZoomIn,
 } from 'lucide-react';
 import {
   UNIT_SHORT_NAMES,
@@ -24,6 +25,12 @@ import { formatStudyTime, getUnitInsights } from '../lib/storage';
 import { computeWeeklySummary, evaluateAchievements, getXpLevel } from '../lib/engagementEngine';
 import { resolveQuestionsMap } from '../lib/bankLoader';
 import { THEORY_NOTES } from '../data/theoryNotes';
+import {
+  getTheoryBookVisuals,
+  resolveSubtopicIdFromQuestion,
+  type TheoryBookVisual,
+} from '../lib/theoryBookVisuals';
+import { VisualLightboxModal } from './VisualLightboxModal';
 
 interface PerformanceTabProps {
   manifest: BankManifest;
@@ -31,6 +38,7 @@ interface PerformanceTabProps {
   onStartWeakestUnit: (unitNum: number) => void;
   onRetryMistakes: () => void;
   onOpenTheoryTab?: () => void;
+  registerBackHandler?: (fn: () => boolean) => void;
 }
 
 export const PerformanceTab: React.FC<PerformanceTabProps> = ({
@@ -39,6 +47,7 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
   onStartWeakestUnit,
   onRetryMistakes,
   onOpenTheoryTab,
+  registerBackHandler,
 }) => {
   const allQuizzes = [
     ...manifest.modules.units,
@@ -74,6 +83,19 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
   );
   const [mistakeMap, setMistakeMap] = useState<Record<string, QuestionItem>>({});
   const [expandedMistakeId, setExpandedMistakeId] = useState<string | null>(null);
+  const [lightboxVisual, setLightboxVisual] = useState<TheoryBookVisual | null>(null);
+  const [failedVisualIds, setFailedVisualIds] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (!registerBackHandler) return;
+    registerBackHandler(() => {
+      if (lightboxVisual) {
+        setLightboxVisual(null);
+        return true;
+      }
+      return false;
+    });
+  }, [registerBackHandler, lightboxVisual]);
 
   useEffect(() => {
     let active = true;
@@ -555,7 +577,7 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
                           </button>
 
                           {isExpanded && q && (
-                            <div className="mt-2.5 space-y-1.5 rounded-xl border border-emerald-200 bg-emerald-50/85 p-3">
+                            <div className="mt-2.5 space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/85 p-3">
                               <div className="text-xs font-extrabold text-emerald-900">
                                 ✓ Correct Answer: {getReadableAnswer(q)}
                               </div>
@@ -564,6 +586,47 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
                                   {q.explanation}
                                 </p>
                               )}
+                              {(() => {
+                                const stId = resolveSubtopicIdFromQuestion(q.subtopic, q.quiz_id);
+                                const vis = getTheoryBookVisuals(stId).find(
+                                  (v) => !failedVisualIds[v.id],
+                                );
+                                if (!vis) return null;
+                                return (
+                                  <div className="overflow-hidden rounded-xl border border-indigo-200 bg-white p-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => setLightboxVisual(vis)}
+                                      aria-label={`Zoom ${vis.title}`}
+                                      className="relative block w-full overflow-hidden rounded-lg"
+                                    >
+                                      <img
+                                        src={vis.src}
+                                        alt={vis.title}
+                                        loading="lazy"
+                                        decoding="async"
+                                        onError={() =>
+                                          setFailedVisualIds((prev) => ({
+                                            ...prev,
+                                            [vis.id]: true,
+                                          }))
+                                        }
+                                        className="mx-auto block max-h-40 w-full rounded-lg object-contain"
+                                      />
+                                      <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 rounded-full bg-[#05166E]/88 px-2 py-0.5 text-[11px] font-extrabold text-white">
+                                        <ZoomIn className="h-3 w-3 text-amber-300" /> Zoom
+                                      </span>
+                                    </button>
+                                    <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] font-bold text-[#05166E]">
+                                      <span className="truncate">{vis.title}</span>
+                                      <span className="shrink-0 text-slate-500">p. {vis.bookPage}</span>
+                                    </div>
+                                    <p className="mt-0.5 text-[11.5px] leading-snug text-slate-600">
+                                      {vis.caption}
+                                    </p>
+                                  </div>
+                                );
+                              })()}
                             </div>
                           )}
                         </div>
@@ -591,6 +654,11 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
           </>
         )}
       </div>
+
+      <VisualLightboxModal
+        visual={lightboxVisual}
+        onClose={() => setLightboxVisual(null)}
+      />
     </div>
   );
 };

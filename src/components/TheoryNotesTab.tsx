@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowRight,
   BookMarked,
+  BookOpen,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -20,6 +21,7 @@ import {
   Terminal,
   X,
   Zap,
+  ZoomIn,
 } from 'lucide-react';
 import {
   UNIT_NAMES,
@@ -37,7 +39,9 @@ import {
   isTheoryUnlocked,
 } from '../lib/phonepeService';
 import { buildVisualTheoryData, getSubtopicShortTitle } from '../lib/theoryVisuals';
+import { getTheoryBookVisuals, type TheoryBookVisual } from '../lib/theoryBookVisuals';
 import { TheoryVisualDiagrams } from './TheoryVisualDiagrams';
+import { VisualLightboxModal } from './VisualLightboxModal';
 import { PaywallCard } from './PaywallCard';
 
 interface TheoryNotesTabProps {
@@ -47,7 +51,7 @@ interface TheoryNotesTabProps {
   onSelectSubtopic: (id: string | null) => void;
   onToggleComplete: (id: string) => void;
   onOpenQuiz: (entry: QuizEntry) => void;
-  onOpenFullPdf: () => void;
+  onOpenFullPdf: (page?: number) => void;
   paymentBusyKey: CoaModuleKey | null;
   paymentError: string | null;
   onBuyModule: (moduleKey: CoaModuleKey) => void;
@@ -94,23 +98,30 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
   const [fontScale, setFontScale] = useState<FontScale>(() => readInitialFontScale());
   const [comfortMode, setComfortMode] = useState<boolean>(() => readInitialComfortMode());
   const [diagramZoomOpen, setDiagramZoomOpen] = useState(false);
+  const [lightboxVisual, setLightboxVisual] = useState<TheoryBookVisual | null>(null);
+  const [failedVisualIds, setFailedVisualIds] = useState<Record<string, boolean>>({});
   const [exampleExpanded, setExampleExpanded] = useState(true);
 
   useEffect(() => {
     setDiagramZoomOpen(false);
+    setLightboxVisual(null);
     setExampleExpanded(true);
   }, [selectedSubtopicId]);
 
   useEffect(() => {
     if (!registerBackHandler) return;
     registerBackHandler(() => {
+      if (lightboxVisual) {
+        setLightboxVisual(null);
+        return true;
+      }
       if (diagramZoomOpen) {
         setDiagramZoomOpen(false);
         return true;
       }
       return false;
     });
-  }, [registerBackHandler, diagramZoomOpen]);
+  }, [registerBackHandler, diagramZoomOpen, lightboxVisual]);
 
   const updateFontScale = (next: FontScale) => {
     setFontScale(next);
@@ -289,7 +300,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
 
               <button
                 type="button"
-                onClick={onOpenFullPdf}
+                onClick={() => onOpenFullPdf()}
                 className="tap-press inline-flex min-h-[44px] items-center gap-1 rounded-full bg-indigo-50 px-2.5 text-[11.5px] font-extrabold text-[#05166E] ring-1 ring-indigo-200"
               >
                 <FileText className="h-3.5 w-3.5 text-[#05166E]" />
@@ -374,6 +385,77 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
             caption={visual.visualCaption}
             onZoom={() => setDiagramZoomOpen(true)}
           />
+
+          {/* 1c-bis. Official COA Theory Book Concept Diagrams & Flowcharts (WebP + Lightbox) */}
+          {(() => {
+            const bookVisuals = getTheoryBookVisuals(note.id).filter(
+              (v) => !failedVisualIds[v.id],
+            );
+            if (!bookVisuals.length) return null;
+            return (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between px-1">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                    Concept Diagrams &amp; Flowcharts ({bookVisuals.length})
+                  </span>
+                  <span className="text-[11px] font-bold text-indigo-600">Tap to zoom</span>
+                </div>
+                {bookVisuals.map((v) => (
+                  <div key={v.id} className="card-bento overflow-hidden border-indigo-200/80 bg-white">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/90 px-3 py-2">
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-black uppercase ${
+                            v.type === 'flowchart'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : v.type === 'plate'
+                                ? 'bg-purple-100 text-purple-800'
+                                : 'bg-blue-100 text-blue-800'
+                          }`}
+                        >
+                          {v.type}
+                        </span>
+                        <span className="truncate text-[12.5px] font-extrabold text-slate-900">
+                          {v.title}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onOpenFullPdf(v.bookPage)}
+                        className="tap-press inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-[#05166E] ring-1 ring-indigo-200/80"
+                      >
+                        <BookOpen className="h-3 w-3 shrink-0" />
+                        From Theory Book · p. {v.bookPage}
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setLightboxVisual(v)}
+                      aria-label={`Zoom into ${v.title}`}
+                      className="group relative block w-full bg-white p-2 text-left"
+                    >
+                      <img
+                        src={v.src}
+                        alt={v.title}
+                        loading="lazy"
+                        decoding="async"
+                        onError={() =>
+                          setFailedVisualIds((prev) => ({ ...prev, [v.id]: true }))
+                        }
+                        className="mx-auto block h-auto w-full rounded-xl object-contain"
+                      />
+                      <span className="absolute bottom-3.5 right-3.5 inline-flex items-center gap-1 rounded-full bg-[#05166E]/88 px-2.5 py-1 text-[11px] font-extrabold text-white shadow-md backdrop-blur-xs">
+                        <ZoomIn className="h-3 w-3 text-amber-300" /> Zoom
+                      </span>
+                    </button>
+                    <p className="border-t border-slate-100 bg-indigo-50/45 px-3 py-2 text-[12px] font-medium leading-snug text-slate-700">
+                      {v.caption}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
 
           {/* 1d. Expandable Worked Exam Example (when present for this subtopic) */}
           {visual.example && (
@@ -707,6 +789,14 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
           </div>
         </div>
 
+        {/* Official Theory Book Visual Lightbox Modal */}
+        <VisualLightboxModal
+          visual={lightboxVisual}
+          onClose={() => setLightboxVisual(null)}
+          onOpenBookPage={(pg) => onOpenFullPdf(pg)}
+          bookUnlocked={hasFullTheory}
+        />
+
         {/* Diagram Enlarge / Zoom Modal (dismisses cleanly with Android Back!) */}
         {diagramZoomOpen && (
           <div
@@ -715,7 +805,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
             aria-label="Enlarged visual diagram"
             className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
           >
-            <div className="shell-scroll max-h-[90dvh] w-full max-w-lg overflow-auto rounded-3xl bg-white p-4 shadow-2xl">
+            <div className="shell-scroll modal-max-h w-full max-w-lg overflow-auto rounded-3xl bg-white p-4 shadow-2xl">
               <div className="mb-3 flex items-center justify-between gap-2 border-b border-slate-200 pb-2">
                 <span className="text-sm font-extrabold text-[#05166E]">
                   {note.id} Visual Guide
@@ -781,7 +871,7 @@ export const TheoryNotesTab: React.FC<TheoryNotesTabProps> = ({
           </div>
           <button
             type="button"
-            onClick={onOpenFullPdf}
+            onClick={() => onOpenFullPdf()}
             className="tap-press flex min-h-[44px] items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-extrabold text-white transition-colors hover:bg-white/10"
           >
             {hasFullTheory ? (
