@@ -923,6 +923,8 @@ export const App: React.FC = () => {
               bookmarks={progress.bookmarks}
               initialReview={activeQuiz.openReview}
               savedAnswers={progress.bestScores[activeQuiz.entry.quiz_id]?.lastAnswers}
+              studentName={progress.profile?.name}
+              streakDays={progress.streak.current}
               nextAction={
                 nextNoteId
                   ? {

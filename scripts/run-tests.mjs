@@ -2738,7 +2738,7 @@ try {
       flagged: {},
       stepIndex: 0,
       secondsLeft: 500,
-      savedAt: '2026-12-28T09:00:00.000Z',
+      savedAt: new Date(Date.now() - 3600_000).toISOString(),
     });
     storage.saveQuizDraft({
       quizId: 'CBT-MOCK-1',
@@ -2746,7 +2746,7 @@ try {
       flagged: {},
       stepIndex: 1,
       secondsLeft: 3200,
-      savedAt: '2026-12-28T10:00:00.000Z',
+      savedAt: new Date(Date.now() - 60_000).toISOString(),
     });
     assert.equal(storage.findLatestQuizDraft()?.quizId, 'CBT-MOCK-1');
     assert.equal(storage.findLatestQuizDraft(new Set(['U1-ST1']))?.quizId, 'U1-ST1');
@@ -3278,6 +3278,113 @@ try {
     } finally {
       globalThis.window = prevWin;
     }
+  });
+
+  console.log('\n=== 11. WHATSAPP SCORECARD SHARE SUITE ===');
+
+  await test('ScorecardShare', 'clean WhatsApp summary, verdict tiers, PII/price stripping, wa.me encoding & post-submit-only gating', async () => {
+    const outShare = path.join(tmpDir, 'scorecardShare.mjs');
+    await esbuild.build({
+      entryPoints: [path.join(ROOT, 'src/lib/scorecardShare.ts')],
+      outfile: outShare,
+      bundle: true,
+      platform: 'node',
+      format: 'esm',
+    });
+    const sc = await import(pathToFileURL(outShare).href);
+
+    // Verdict tiers aligned with TN DoTE 75% Distinction
+    assert.equal(sc.getScorecardVerdict(38, 50).label, 'Distinction');
+    assert.equal(sc.getScorecardVerdict(42, 50).label, 'Distinction');
+    assert.equal(sc.getScorecardVerdict(37, 50).label, 'First Class');
+    assert.equal(sc.getScorecardVerdict(30, 50).label, 'First Class');
+    assert.equal(sc.getScorecardVerdict(20, 50).label, 'Pass');
+    assert.equal(sc.getScorecardVerdict(19, 50).label, 'Keep Going');
+    assert.equal(sc.getScorecardPercentage(Number.NaN, 0), 0);
+
+    // Privacy & fallback handling
+    assert.equal(sc.getScorecardDisplayName('Priya Sharma'), 'Priya');
+    assert.equal(sc.getScorecardDisplayName('student@example.com'), 'COA Topper Student');
+    assert.equal(sc.getScorecardDisplayName('+91 9876543210'), 'COA Topper Student');
+    assert.equal(sc.getScorecardDisplayName(''), 'COA Topper Student');
+
+    // Clean CBT & Quiz share text with zero price/PII/URL/brand leaks
+    const cbtText = sc.buildScorecardShareText({
+      kind: 'cbt',
+      title: 'Mock Test #1 — Official Benchmark',
+      studentName: 'Nishanth K',
+      score: 42,
+      maxMarks: 50,
+      streakDays: 7,
+      durationSeconds: 1845,
+      unitBreakdown: {
+        U1: { earned: 6, total: 6 },
+        U2: { earned: 5, total: 8 },
+        U3: { earned: 8, total: 8 },
+        U4: { earned: 4, total: 10 },
+      },
+    });
+    assert.ok(cbtText.includes('42/50'), cbtText);
+    assert.ok(cbtText.includes('84%'), cbtText);
+    assert.ok(cbtText.includes('Distinction!'), cbtText);
+    assert.ok(cbtText.includes('7-day streak!'), cbtText);
+    assert.ok(cbtText.includes('COA Topper'), cbtText);
+
+    const poisonedText = sc.buildScorecardShareText({
+      kind: 'quiz',
+      title: 'U1 Quiz ₹149 PhonePe UPI KVN Techno test@mail.com 9876543210 https://evil.example',
+      studentName: 'user@mail.com',
+      score: 24,
+      maxMarks: 30,
+      streakDays: 0,
+    });
+    const forbiddenRe = /₹|\b(?:rs\.?|inr|phonepe|gpay|paytm|upi|buy|checkout|kvn\s*techno|coa-buy-course|evil\.example|mail\.com|9876543210)\b/i;
+    assert.equal(forbiddenRe.test(cbtText), false, `Forbidden token leaked in CBT text: ${cbtText}`);
+    assert.equal(forbiddenRe.test(poisonedText), false, `Forbidden token leaked in poisoned text: ${poisonedText}`);
+    assert.ok(!/undefined|NaN/i.test(cbtText + poisonedText));
+
+    const waUrl = sc.buildWhatsAppShareUrl(cbtText);
+    assert.ok(waUrl.startsWith('https://wa.me/?text='), waUrl);
+    assert.equal(decodeURIComponent(waUrl.slice('https://wa.me/?text='.length)), cbtText);
+
+    // Top 3 unit bars sorted cleanly
+    const topUnits = sc.buildTopUnitBars({
+      U1: { earned: 6, total: 6 },
+      U2: { earned: 5, total: 8 },
+      U3: { earned: 8, total: 8 },
+      U4: { earned: 4, total: 10 },
+      U5: { earned: 0, total: 0 },
+    }, 3);
+    assert.equal(topUnits.length, 3);
+    assert.equal(topUnits[0].unit, 'U3'); // 100% (8 marks)
+    assert.equal(topUnits[1].unit, 'U1'); // 100% (6 marks)
+    assert.equal(topUnits[2].unit, 'U2'); // 63%
+
+    // Duration & date formatting
+    assert.equal(sc.formatScoreDuration(125), '02:05');
+    assert.equal(sc.formatScoreDuration(-5), '00:00');
+    assert.equal(sc.formatScorecardDate('2026-12-29T00:00:00Z'), '29 Dec 2026');
+
+    // UI post-submit-only gating check (NEVER inside active exam/quiz)
+    const cbtSrc = fs.readFileSync(path.join(ROOT, 'src/components/CbtExamSimulator.tsx'), 'utf8');
+    const cbtScorecardIdx = cbtSrc.indexOf("if (phase === 'scorecard' && attempt && paper)");
+    const cbtReviewIdx = cbtSrc.indexOf("if (phase === 'review' && attempt && paper)");
+    const cbtShareIdx = cbtSrc.indexOf('<ShareScorecardBar');
+    assert.ok(cbtScorecardIdx > 0 && cbtShareIdx > cbtScorecardIdx && (cbtReviewIdx < 0 || cbtShareIdx < cbtReviewIdx),
+      'CbtExamSimulator must render ShareScorecardBar strictly inside post-submit scorecard phase');
+    assert.equal((cbtSrc.match(/<ShareScorecardBar/g) || []).length, 1);
+
+    const quizSrc = fs.readFileSync(path.join(ROOT, 'src/components/QuizEngine.tsx'), 'utf8');
+    const quizSummaryIdx = quizSrc.indexOf('if (submitted && !showReview && summaryAttempt)');
+    const quizReviewIdx = quizSrc.indexOf('if (submitted && showReview)');
+    const quizShareIdx = quizSrc.indexOf('<ShareScorecardBar');
+    assert.ok(quizSummaryIdx > 0 && quizShareIdx > quizSummaryIdx && quizShareIdx < quizReviewIdx,
+      'QuizEngine must render ShareScorecardBar strictly inside post-submit score summary');
+    assert.equal((quizSrc.match(/<ShareScorecardBar/g) || []).length, 1);
+
+    const barSrc = fs.readFileSync(path.join(ROOT, 'src/components/ShareScorecardBar.tsx'), 'utf8');
+    assert.ok(!/₹|phonepe|kvn techno|coa-buy-course|api\/coa\/pricing/i.test(barSrc), 'ShareScorecardBar must stay Reader Mode safe');
+    assert.ok(barSrc.includes('min-h-[44px]'), 'ShareScorecardBar buttons must be >= 44px');
   });
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });

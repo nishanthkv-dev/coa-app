@@ -63,6 +63,7 @@ import {
   type TheoryBookVisual,
 } from '../lib/theoryBookVisuals';
 import { MatchBlockCard } from './MatchBlockCard';
+import { ShareScorecardBar } from './ShareScorecardBar';
 import { VisualLightboxModal } from './VisualLightboxModal';
 
 export interface CbtExamSimulatorProps {
@@ -877,6 +878,22 @@ export const CbtExamSimulator: React.FC<CbtExamSimulatorProps> = ({
               </div>
             </div>
           </div>
+
+          <ShareScorecardBar
+            payload={{
+              kind: 'cbt',
+              title: paper.title,
+              studentName: progress.profile?.name,
+              score: attempt.score,
+              maxMarks: attempt.max_marks,
+              correctCount,
+              totalQuestions: paper.questions.length,
+              durationSeconds: attempt.duration_seconds,
+              streakDays: progress.streak?.current ?? 0,
+              dateIso: attempt.attempted_at,
+              unitBreakdown: attempt.unit_breakdown,
+            }}
+          />
 
           {wrongCount > 0 && (
             <div className="flex items-start gap-2.5 rounded-2xl border border-indigo-200 bg-indigo-50 p-3.5 text-[12px] font-semibold text-indigo-950">

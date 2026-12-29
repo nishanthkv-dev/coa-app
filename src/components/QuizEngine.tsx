@@ -29,6 +29,7 @@ import {
 } from '../lib/theoryBookVisuals';
 import { clearQuizDraft, readQuizDraft, saveQuizDraft } from '../lib/storage';
 import { MatchBlockCard } from './MatchBlockCard';
+import { ShareScorecardBar } from './ShareScorecardBar';
 import { VisualLightboxModal } from './VisualLightboxModal';
 
 interface QuizEngineProps {
@@ -37,6 +38,8 @@ interface QuizEngineProps {
   bookmarks: string[];
   initialReview?: boolean;
   savedAnswers?: Record<string, string>;
+  studentName?: string | null;
+  streakDays?: number;
   nextAction?: { label: string; onClick: () => void };
   onToggleBookmark: (questionId: string) => void;
   onComplete: (attempt: QuizAttempt) => void;
@@ -67,6 +70,8 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   bookmarks,
   initialReview = false,
   savedAnswers,
+  studentName,
+  streakDays = 0,
   nextAction,
   onToggleBookmark,
   onComplete,
@@ -430,6 +435,22 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
                   : 'Good warmup! Read the topic notes once, review mistakes & retake — your best score counts.'}
             </p>
           </div>
+
+          <ShareScorecardBar
+            payload={{
+              kind: 'quiz',
+              title: getSubtopicShortTitle(entry.quiz_id, entry.title),
+              studentName,
+              score: attempt.score,
+              maxMarks: attempt.max_marks,
+              correctCount: attempt.correct_question_ids?.length ?? 0,
+              totalQuestions: questions.length,
+              durationSeconds: attempt.duration_seconds,
+              streakDays,
+              dateIso: attempt.attempted_at,
+              unitBreakdown: attempt.unit_breakdown,
+            }}
+          />
 
           {/* Section Breakdown */}
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
